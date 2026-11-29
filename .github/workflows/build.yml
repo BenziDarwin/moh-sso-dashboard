@@ -203,7 +203,9 @@ jobs:
   bundle:
     name: Package verified image pair and deployment configuration
     needs: docker-build-push
-    if: github.ref == 'refs/heads/main'
+    # Explicit status check: without one, the skipped validate job upstream
+    # (main pushes are validated in the merge queue) skips this job too.
+    if: ${{ !cancelled() && needs.docker-build-push.result == 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
