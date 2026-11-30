@@ -44,7 +44,11 @@ The import map shares these platform dependencies, so every microfrontend and pa
 - `@carbon/react` and `@carbon/react/icons` contain only the exports that the staged shell, `dist/mf` and `dist/packages` bundles import. If a bundle references either module in any other way (a namespace, default, dynamic or `export *` import), the script bundles the whole module instead.
 - File names carry a content hash, so nginx serves them with `Cache-Control: public, max-age=31536000, immutable`.
 
-The shell uses the same copies. `npm run build:shell` sets `FRONTEND_SHARED_VENDORS=true`, so `vite.config.ts` leaves every non-`@moh-sso` entry of `public/import-map.json` as a bare import instead of bundling it. The script also scans the shell's `dist/assets` for the Carbon exports it needs, and fails the build if the shell imports a bare module that the import map doesn't provide. A shell built without the flag (for example the shell package's own `npm run build`) bundles its dependencies and runs without an import map.
+The shell uses the same copies. `npm run build:shell` sets `FRONTEND_SHARED_VENDORS=true`, so `vite.config.ts` leaves every non-`@moh-sso` entry of `public/import-map.json` as a bare import instead of bundling it. It does the same for the shared packages, so the shell and the apps use one `@moh-sso/state` store, one `@moh-sso/api` cache and one token-refresh path. Two packages stay bundled into the shell:
+
+- `@moh-sso/ui`, because its styles reach the page only through the shell's CSS. `/packages/ui/index.js` doesn't load `ui.css`.
+- `@moh-sso/microfrontend`, because it imports `@moh-sso/ui`. Loading it from `/packages/` would add a second copy of `@moh-sso/ui` to every page, for helpers the shell needs only a few bytes of.
+ The script also scans the shell's `dist/assets` for the Carbon exports it needs, and fails the build if the shell imports a bare module that the import map doesn't provide. A shell built without the flag (for example the shell package's own `npm run build`) bundles its dependencies and runs without an import map.
 
 `scripts/inline-import-map.mjs` adds a `<link rel="modulepreload">` after the inlined map for each self-hosted dependency that the shell entry imports statically, and for the dependencies those import in turn. The browser then fetches them in parallel with the entry. The links must follow the import map, because a module fetch that starts before the map is parsed makes browsers ignore the map.
 
