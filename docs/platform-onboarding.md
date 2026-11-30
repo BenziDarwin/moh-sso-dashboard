@@ -625,6 +625,10 @@ metadata may be sufficient after authorization and approval are verified.
 
 ## 10. Connect shared services
 
+For a Go backend integration, follow [Connect another backend with the platform
+client](integrations/platform-client.md). It covers package installation, token
+configuration, current-user access, notifications and verification.
+
 ### 10.1 Bind the optional machine identity
 
 This operation currently uses the administration API; the registry form does not

@@ -393,6 +393,10 @@ A new capability is a routine, reviewed change in one pull request:
 
 ## 10. Go client
 
+For a step-by-step integration in another repository, including startup checks,
+user authorization, notifications and deployment verification, follow
+[Connect another backend with the platform client](platform-client.md).
+
 Go backends don't need to implement sections 4 to 7 themselves. The standard-library-only
 package `github.com/mohuganda/moh-sso-dashboard/backend/core/platform/client` does it:
 

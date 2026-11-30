@@ -6,6 +6,8 @@ tests. This page focuses on running the reference integrations after that setup.
 
 These examples use only supported HTTP contracts or published frontend packages. They never import backend internals or read platform tables. The Python client and pilot require Python 3.10+ and its standard library; no React adoption is required for an external application.
 
+For Go application backends, use the [platform client integration guide](../../docs/integrations/platform-client.md). The Python pilot below remains a separate example with its own URL/configuration conventions.
+
 ## Prepare one pilot
 
 1. Run a backend that includes migrations 48–51 and 59 (backend release `backend/v1.3.0` or later; `--check-workers` reads the worker heartbeats added by migration 51) and configure the dedicated introspection client described in [Identity contracts](../../docs/platform-identity.md). Configure SMTP and the existing notification-delivery/email workers if testing delivery.

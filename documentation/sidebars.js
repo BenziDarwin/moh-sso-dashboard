@@ -71,6 +71,11 @@ export default {
             },
             {
               type: 'doc',
+              id: 'docs/integrations/platform-client',
+              label: 'Connect a backend with the Go client',
+            },
+            {
+              type: 'doc',
               id: 'docs/integrations/connected-applications',
               label: 'Connected applications',
             },
