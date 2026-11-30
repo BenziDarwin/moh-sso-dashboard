@@ -285,6 +285,10 @@ type Querier interface {
 	RemoveIHPSystemAccessRole(ctx context.Context, arg RemoveIHPSystemAccessRoleParams) error
 	ReorderDocumentTemplateColumns(ctx context.Context, arg ReorderDocumentTemplateColumnsParams) error
 	ReorderDocumentTemplateSheets(ctx context.Context, arg ReorderDocumentTemplateSheetsParams) error
+	// Releases emails left PROCESSING by a worker that stopped mid-batch. The
+	// interrupted send counts as an attempt, so an email that keeps crashing the
+	// worker ends FAILED instead of looping; a batch never runs anywhere near 15
+	// minutes (20 sends with a 15-second SMTP timeout each).
 	ResetStuckEmailOutboxJobs(ctx context.Context) (int64, error)
 	ResolveDiseaseByName(ctx context.Context, lower string) (Disease, error)
 	ResolveDistrictByName(ctx context.Context, lower string) (District, error)

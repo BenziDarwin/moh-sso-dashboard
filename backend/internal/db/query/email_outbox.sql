@@ -70,7 +70,6 @@ WITH picked AS (
   WHERE status IN ('PENDING', 'RETRYING')
     AND (scheduled_at IS NULL OR scheduled_at <= now())
     AND attempts < max_attempts
-    AND (locked_at IS NULL OR locked_at < now() - interval '5 minutes')
   ORDER BY created_at ASC
   LIMIT $1
   FOR UPDATE SKIP LOCKED
@@ -123,14 +122,19 @@ SET
 WHERE id = $1;
 
 -- name: ResetStuckEmailOutboxJobs :execrows
+-- Releases emails left PROCESSING by a worker that stopped mid-batch. The
+-- interrupted send counts as an attempt, so an email that keeps crashing the
+-- worker ends FAILED instead of looping; a batch never runs anywhere near 15
+-- minutes (20 sends with a 15-second SMTP timeout each).
 UPDATE email_outbox
 SET
-  status = 'RETRYING',
+  status = CASE WHEN attempts + 1 >= max_attempts THEN 'FAILED' ELSE 'RETRYING' END,
+  attempts = attempts + 1,
+  last_error = 'Sending was interrupted: the worker stopped before finishing',
   locked_at = NULL,
   updated_at = now()
 WHERE status = 'PROCESSING'
-  AND locked_at IS NOT NULL
-  AND locked_at < now() - interval '15 minutes';
+  AND COALESCE(locked_at, updated_at) < now() - interval '15 minutes';
 
 
 -- name: DeleteEmailOutboxByID :exec

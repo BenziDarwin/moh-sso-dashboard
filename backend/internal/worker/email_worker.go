@@ -23,7 +23,13 @@ type EmailWorker struct {
 	pollEvery time.Duration
 	batchSize int32
 	logger    *logger.Logger
+	// lastStuckReset is when emails stuck in PROCESSING were last released.
+	lastStuckReset time.Time
 }
+
+// stuckResetInterval is how often the worker releases emails another worker
+// left PROCESSING when it stopped mid-batch.
+const stuckResetInterval = time.Minute
 
 func NewEmailWorker(
 	repo repository.EmailRepository,
@@ -93,6 +99,8 @@ func (w *EmailWorker) process(ctx context.Context) {
 		return
 	default:
 	}
+
+	w.releaseStuck(ctx)
 
 	items, err := w.repo.ClaimNextBatch(ctx, w.batchSize)
 	if ctx.Err() == nil {
@@ -193,6 +201,25 @@ func (w *EmailWorker) process(ctx context.Context) {
 			"email sent successfully",
 			"email_id", item.ID,
 		)
+	}
+}
+
+// releaseStuck returns emails stuck in PROCESSING (their worker stopped
+// mid-send) to the queue, at most once per stuckResetInterval.
+func (w *EmailWorker) releaseStuck(ctx context.Context) {
+	now := time.Now()
+	if !w.lastStuckReset.IsZero() && now.Sub(w.lastStuckReset) < stuckResetInterval {
+		return
+	}
+	w.lastStuckReset = now
+
+	released, err := w.repo.ResetStuckJobs(ctx)
+	if err != nil {
+		w.logger.Error("email worker failed to release stuck emails", "error", err)
+		return
+	}
+	if released > 0 {
+		w.logger.Warn("email worker released emails stuck in processing", "count", released)
 	}
 }
 

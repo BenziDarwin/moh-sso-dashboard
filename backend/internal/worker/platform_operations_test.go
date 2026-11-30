@@ -114,3 +114,5 @@ func TestEmailWorkerRestoresTraceAndRedactsPlatformFailure(t *testing.T) {
 		t.Fatal("successful mail not marked sent")
 	}
 }
+
+func (r *platformEmailRepository) ResetStuckJobs(context.Context) (int64, error) { return 0, nil }

@@ -17,6 +17,12 @@ type retryRecordingEmailRepository struct {
 	retried    []time.Duration
 	retryCount []int32
 	failed     []int32
+	resets     int
+}
+
+func (r *retryRecordingEmailRepository) ResetStuckJobs(context.Context) (int64, error) {
+	r.resets++
+	return 0, nil
 }
 
 func (r *retryRecordingEmailRepository) ClaimNextBatch(context.Context, int32) ([]emailrepo.OutboxMessage, error) {
@@ -67,5 +73,25 @@ func TestEmailWorkerBacksOffAndHonoursMaxAttempts(t *testing.T) {
 	worker.process(context.Background())
 	if len(repo.retried) != 0 || len(repo.failed) != 1 || repo.failed[0] != 5 {
 		t.Fatalf("final attempt: retried=%v failed=%v, want failed on attempt 5", repo.retried, repo.failed)
+	}
+}
+
+// Emails a stopped worker left PROCESSING are released before claiming, at
+// most once a minute.
+func TestEmailWorkerReleasesStuckEmailsOncePerInterval(t *testing.T) {
+	repo := &retryRecordingEmailRepository{}
+	worker, err := NewEmailWorker(repo, failingEmailSender{}, time.Second, 20, logger.NewLogger())
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker.process(context.Background())
+	worker.process(context.Background())
+	if repo.resets != 1 {
+		t.Fatalf("released %d times in one interval, want 1", repo.resets)
+	}
+	worker.lastStuckReset = time.Now().Add(-stuckResetInterval)
+	worker.process(context.Background())
+	if repo.resets != 2 {
+		t.Fatalf("released %d times after the interval, want 2", repo.resets)
 	}
 }
