@@ -42,6 +42,8 @@ export const issuesApi = baseApi.injectEndpoints({
           if (params.district) queryParams.append("district", params.district);
           if (params.orgUnit) queryParams.append("org_unit", params.orgUnit);
           if (params.assignedTo) queryParams.append("assigned_to", params.assignedTo);
+          if (params.status) queryParams.append("status", params.status);
+          if (params.unassigned) queryParams.append("unassigned", "true");
           if (params.search) queryParams.append("search", params.search);
         }
         const queryString = queryParams.toString();
@@ -142,9 +144,11 @@ export const issuesApi = baseApi.injectEndpoints({
       transformResponse: (res: ApiEnvelope<KeycloakGroup[]>) => res.data ?? [],
     }),
 
+    // Returns every member of the group (no paging); the assign modal
+    // filters the list client-side as the user types.
     getKeycloakGroupMembers: builder.query<KeycloakGroupMember[], string>({
       query: (groupId) => ({
-        url: `${API.issue.list()}/keycloak-groups/${groupId}/members`,
+        url: `${API.issue.list()}/keycloak-groups/${encodeURIComponent(groupId)}/members`,
         method: "GET",
         credentials: "include",
       }),
