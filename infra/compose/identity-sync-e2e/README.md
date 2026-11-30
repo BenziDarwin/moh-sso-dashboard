@@ -98,11 +98,9 @@ Do not edit `/etc/hosts`. Map the names per command instead:
 
 `scripts/build-portal.sh` builds `frontend/` on the host with the workspace
 micro-frontends and assembles it in `generated/portal-root`, which git ignores.
-The production import map loads React and its peers from esm.sh. This stack
-must not reach external services, so, as in the frontend's own browser tests,
-the import map is rewritten to bundles built from the installed lockfile
-(`frontend/scripts/prepare-browser-dependencies.mjs`). `config.js` points the
-portal at the same origin (`/api`). The build rewrites two tracked files under
+The production build self-hosts React and its peers
+(`frontend/scripts/build-vendor-modules.mjs`), so the stack reaches no external
+service. `config.js` points the portal at the same origin (`/api`). The build rewrites two tracked files under
 `frontend/public`, and the script restores them afterwards. It reuses an
 existing build unless `IDSYNC_E2E_REBUILD_PORTAL=1`.
 

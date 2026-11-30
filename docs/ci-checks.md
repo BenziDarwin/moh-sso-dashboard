@@ -112,9 +112,8 @@ after the production build. Playwright (`frontend/playwright.config.mjs`) starts
 `frontend/dist` with SPA fallback and replaces `/config.js` with a fixture
 that sets the API URL to `/ssobackend` (a prefixed service base, which the frontend still supports) and selects remote, orchestrated
 microfrontend mode. API/session responses are local fixtures; no real credentials
-or application API are used. `scripts/prepare-browser-dependencies.mjs` mirrors the
-import map's `esm.sh` shared modules from `node_modules` for the test server, so no
-CDN access is needed; production artifacts and import maps are unchanged.
+or application API are used. The production build self-hosts the import map's shared
+dependencies, so the tests run the same bundles as production and need no CDN access.
 
 Specs live in `frontend/tests/browser/` and cover shell and portal startup,
 navigation and deep links, microfrontend layout and lifecycle, application

@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """Serve built portal assets locally, with SPA fallback and a local-only API URL."""
 import argparse
-import json
-import re
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -10,7 +8,6 @@ from urllib.parse import urlsplit
 
 FRONTEND = Path(__file__).resolve().parents[2] / 'frontend'
 ROOT = FRONTEND / 'dist'
-DEPENDENCIES = FRONTEND / 'node_modules/.cache/browser-dependencies'
 
 
 class FixtureServer(ThreadingHTTPServer):
@@ -29,29 +26,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(content)
             return
-        if path.startswith('/__browser_dependencies__/'):
-            filename = path.removeprefix('/__browser_dependencies__/')
-            if '/' in filename or not re.fullmatch(r'dependency-[0-9]+\.js', filename):
-                self.send_error(404)
-                return
-            target = DEPENDENCIES / filename
-            if not target.is_file():
-                self.send_error(404)
-                return
-            self.send_content(target.read_bytes(), 'application/javascript')
-            return
         if path == '/index.html' or not Path(path).suffix:
-            html = (ROOT / 'index.html').read_text()
-            local_imports = json.loads((DEPENDENCIES / 'import-map.json').read_text())['imports']
-            def replace_import_map(match):
-                import_map = json.loads(match.group(1))
-                import_map['imports'].update(local_imports)
-                return '<script type="importmap">' + json.dumps(import_map) + '</script>'
-            html, replacements = re.subn(r'<script type="importmap">(.*?)</script>', replace_import_map, html, flags=re.S)
-            if replacements != 1:
-                self.send_error(500, 'Expected one production import map')
-                return
-            self.send_content(html.encode(), 'text/html')
+            self.send_content((ROOT / 'index.html').read_bytes(), 'text/html')
             return
         super().do_GET()
 

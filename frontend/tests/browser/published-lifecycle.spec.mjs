@@ -6,12 +6,9 @@ import { test, expect } from "@playwright/test";
 test("staged published lifecycle mounts with the host React runtime", async ({ page }) => {
   const failures = [];
   page.on("pageerror", (error) => failures.push(error.message));
-  const imports = {
-    ...JSON.parse(readFileSync(new URL("../../dist/import-map.json", import.meta.url))).imports,
-    ...JSON.parse(readFileSync(new URL(
-      "../../node_modules/.cache/browser-dependencies/import-map.json", import.meta.url,
-    ))).imports,
-  };
+  const { imports } = JSON.parse(
+    readFileSync(new URL("../../dist/import-map.json", import.meta.url)),
+  );
   await page.route("**/__published-lifecycle.html", (route) => route.fulfill({
     contentType: "text/html",
     // Match the production host's environment shim, without its bundled React.

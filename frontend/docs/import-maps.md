@@ -22,7 +22,7 @@ The production Docker images (`infra/docker/frontend/Dockerfile`, `Dockerfile.ng
 
 ## Vendor dependencies
 
-The production import map uses pinned ESM CDN URLs for shared platform dependencies:
+The import map shares these platform dependencies, so every microfrontend and package uses one instance of each:
 
 - `react`
 - `react/jsx-runtime`
@@ -37,7 +37,14 @@ The production import map uses pinned ESM CDN URLs for shared platform dependenc
 - `single-spa`
 - `single-spa-react`
 
-The URLs point at `esm.sh`. Entries for packages with a React peer dependency carry `?external=react,react-dom` (or `?external=react`) so that a single shared React instance is used in remote mode.
+`public/import-map.json` points them at `esm.sh`. Production builds don't use those URLs. After staging, `scripts/build-vendor-modules.mjs` bundles each one from the installed lockfile into a single file, `dist/assets/vendor/<name>-<hash>.js`, and rewrites `dist/import-map.json` before it is inlined into `index.html`. So production runs the dependency versions that the apps were built and tested with, from the portal's own origin, in one request per dependency.
+
+- Each bundle keeps the other shared dependencies external, so the page still resolves a single React, Carbon, Redux and router.
+- CommonJS packages such as `react-dom/client` call `require()` for their peers. The script bridges those calls to the shared ESM instances.
+- `@carbon/react` and `@carbon/react/icons` contain only the exports that the staged `dist/mf` and `dist/packages` bundles import. If a bundle references either module in any other way (a namespace, default, dynamic or `export *` import), the script bundles the whole module instead.
+- File names carry a content hash, so nginx serves them with `Cache-Control: public, max-age=31536000, immutable`.
+
+In `public/import-map.json`, entries for packages with a React peer dependency carry `?external=react,react-dom` (or `?external=react`). Without it, esm.sh embeds its own React and a second instance breaks hooks.
 
 ## App and package entries
 
@@ -158,9 +165,9 @@ Use one of these strategies:
 - hashed deployment folders
 - immutable CDN assets plus mutable import map
 
-## CDN vs self-hosted vendors
+## Self-hosted vendors
 
-The current map uses pinned CDN ESM URLs for simplicity. If an offline or fully self-hosted deployment is required, replace vendor entries with self-hosted files and ensure those files are served with the shell.
+Production builds self-host the shared dependencies (see [Vendor dependencies](#vendor-dependencies)). To share another dependency, add it to `scripts/generate-import-map.mjs` and to the `external` lists in `build/vite.microfrontend.config.ts` and `build/vite-package.config.ts`.
 
 ## Rollback
 

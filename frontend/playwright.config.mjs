@@ -16,8 +16,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command:
-      "node scripts/prepare-browser-dependencies.mjs && python3 ../infra/scripts/serve-browser-fixture.py",
+    command: "python3 ../infra/scripts/serve-browser-fixture.py",
     url: "http://127.0.0.1:5417/",
     reuseExistingServer: false,
     timeout: 120_000,
