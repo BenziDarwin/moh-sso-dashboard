@@ -1,5 +1,32 @@
 # @moh-sso/clients
 
+## 1.12.0
+
+### Minor Changes
+
+- Automatic minor release of all frontend apps and shared packages.
+
+### Patch Changes
+
+- Updated dependencies [27bae43]
+- Updated dependencies
+- Updated dependencies [f07f989]
+- Updated dependencies [9a4d49a]
+  - @moh-sso/ui@1.13.0
+  - @moh-sso/rbac@1.12.0
+  - @moh-sso/api@1.13.0
+  - @moh-sso/auth@1.13.0
+  - @moh-sso/config@1.13.0
+  - @moh-sso/microfrontend@1.13.0
+  - @moh-sso/types@1.13.0
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.11.0`.
+
+- No direct source changes; this release updates version or dependency metadata.
+
 ## 1.11.0
 
 ### Minor Changes
@@ -22,6 +49,7 @@
   - @moh-sso/ui@1.12.0
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.10.0`.
