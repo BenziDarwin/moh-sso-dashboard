@@ -191,9 +191,7 @@ for (const [route, navLabel] of [
     const link = nav.getByRole("link", { name: destination, exact: true });
     await expect(link).toHaveAttribute(
       "href",
-      navLabel === "Admin navigation"
-        ? "/admin/clients"
-        : "/apps/dwh/data-visualizer",
+      navLabel === "Admin navigation" ? "/admin/clients" : "/apps/dwh/data-visualizer",
     );
     await link.focus();
     await page.keyboard.press("Enter");
@@ -219,7 +217,13 @@ for (const [route, navLabel] of [
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(toggle).toBeVisible();
     await page.setViewportSize({ width: 1440, height: 900 });
-    await expect(page.getByRole("navigation", { name: navLabel })).toHaveCount(0);
+    if (navLabel === "Admin navigation") {
+      const rail = page.getByRole("navigation", { name: navLabel });
+      await expect(rail).toBeVisible();
+      await expect(rail).toHaveClass(/admin-layout__sidenav--collapsed/);
+    } else {
+      await expect(page.getByRole("navigation", { name: navLabel })).toHaveCount(0);
+    }
     await expect(
       page.getByRole("button", { name: "Expand navigation", exact: true }),
     ).toBeVisible();
@@ -489,7 +493,9 @@ test("nested sidebar groups and pages share label columns at every level", async
 });
 
 for (const sidePanelDocking of [true, false]) {
-  test(`account panel respects desktop docking configuration (${sidePanelDocking})`, async ({ page }) => {
+  test(`account panel respects desktop docking configuration (${sidePanelDocking})`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await fixture(page);
@@ -526,3 +532,48 @@ for (const sidePanelDocking of [true, false]) {
     expect((await main.boundingBox()).width).toBe(initialWidth);
   });
 }
+
+test("collapsed admin navigation keeps an accessible icon rail and restores its width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const failures = await fixture(page);
+  await page.goto("/admin");
+  const nav = page.getByRole("navigation", { name: "Admin navigation" });
+  const expanded = await nav.boundingBox();
+  await nav.getByRole("button", { name: "Collapse navigation", exact: true }).click();
+  await expect(nav).toBeVisible();
+  await expect(nav).toHaveClass(/admin-layout__sidenav--collapsed/);
+  await expect(nav).toHaveCSS("width", "76px");
+  await expect(page.locator(".admin-layout__brand-logo")).toBeVisible();
+  await expect(page.locator(".admin-layout__brand-logo")).toHaveCount(1);
+  await expect(nav.locator("img")).toHaveCount(0);
+  const arrow = await nav
+    .getByRole("button", { name: "Expand navigation", exact: true })
+    .boundingBox();
+  const collapsedBounds = await nav.boundingBox();
+  expect(arrow.y + arrow.height).toBeGreaterThanOrEqual(
+    collapsedBounds.y + collapsedBounds.height - 2,
+  );
+  const clients = nav.getByRole("link", { name: "Clients", exact: true });
+  await expect(clients).toHaveAttribute("title", "Clients");
+  await expect(clients.locator("svg")).toBeVisible();
+  await clients.focus();
+  await expect(clients).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/admin\/clients$/);
+  await expect(clients).toHaveAttribute("aria-current", "page");
+  await expect(nav).toHaveCSS("width", "76px");
+  await page.reload();
+  await expect(nav).toHaveCSS("width", "76px");
+  const rail = await nav.boundingBox();
+  const content = await page.locator(".admin-layout__content-shell").boundingBox();
+  expect(rail.x).toBe(0);
+  expect(content.x).toBeGreaterThanOrEqual(rail.width);
+  await page.screenshot({ path: "/tmp/moh-admin-icon-rail.png" });
+  await nav.getByRole("button", { name: "Expand navigation", exact: true }).click();
+  await expect(nav).not.toHaveClass(/admin-layout__sidenav--collapsed/);
+  await expect.poll(async () => (await nav.boundingBox()).width).toBe(expanded.width);
+  await expect(nav.locator(".admin-layout__sidenav-heading")).toBeVisible();
+  expect(failures).toEqual([]);
+});
