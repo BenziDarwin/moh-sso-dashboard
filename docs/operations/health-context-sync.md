@@ -35,6 +35,44 @@ members of those groups; health context does not become an identity provider.
 
 ## Operational procedure
 
+### Seed the shipped Uganda geography
+
+Primary migration 60 already installs the repository's geography reference
+snapshot and creates the corresponding health-context nodes through database
+triggers. To restore missing reference rows or missing context links after that
+migration, generate and apply the repeatable seed:
+
+```sh
+python3 infra/scripts/seed-health-context.py > /tmp/health-context.seed.sql
+psql "$PRIMARY_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f /tmp/health-context.seed.sql
+```
+
+`PRIMARY_DATABASE_URL` must identify the portal's primary PostgreSQL database.
+Apply primary migrations through version 60 first. The generator only emits
+SQL; review the generated file before applying it. The seed runs in one
+transaction, serializes concurrent seed runs, inserts missing reference rows,
+and uses the existing geography triggers to populate contexts and closure links.
+Existing matching geography rows, context IDs, disabled states, and user/group
+assignments are retained. No user or group assignments are added.
+
+The source is the historical snapshot embedded in
+`backend/internal/db/migrations/000060_primary_geography_registry.up.sql`,
+recovered from repository commit `34e056ce1df7514a639841971bfbcc108364bf00`:
+17 regions, 146 districts, 177 legacy sub-county/reporting labels, and 6,150
+facilities. These are the repository's existing reference labels, not a claim
+of current administrative boundaries or facility completeness. Geographic
+nodes use `geography-*` aliases and source `PRIMARY_GEOGRAPHY`; the seed does
+not manufacture DHIS2 or warehouse aliases where the dataset lacks them.
+Future authoritative dataset updates should be reviewed separately.
+
+Run the PostgreSQL regression test with Docker available:
+
+```sh
+python3 infra/scripts/test-health-context-seed.py
+```
+
+### Review assignments and mappings
+
 1. Synchronize Keycloak groups into the portal RBAC registry.
 2. Create or import health-context nodes.
 3. Add stable aliases for surveillance, DHIS2, DWH, or other identifiers.

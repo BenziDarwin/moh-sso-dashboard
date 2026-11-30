@@ -125,17 +125,24 @@ for (const width of [1440, 390]) {
       if (path.startsWith("/admin/")) {
         // Fields must remain inside the workspace; Carbon Stack uses a grid
         // unless wrapping filter layouts explicitly choose flex.
-        const filters = main.locator(".user-filters, .client-filters, .audit-log-filters, .announcement-filter-grid, .email-outbox-filter-grid, .notification-delivery-filters");
+        const filters = main.locator(
+          ".user-filters, .client-filters, .audit-log-filters, .announcement-filter-grid, .email-outbox-filter-grid, .notification-delivery-filters",
+        );
         if (await filters.count()) {
-          const fields = await filters.locator(":scope > *").evaluateAll((elements) => elements.map((element) => {
-            const { x, y, width, height } = element.getBoundingClientRect();
-            return { x, y, width, height };
-          }));
+          const fields = await filters.locator(":scope > *").evaluateAll((elements) =>
+            elements.map((element) => {
+              const { x, y, width, height } = element.getBoundingClientRect();
+              return { x, y, width, height };
+            }),
+          );
           for (const [index, field] of fields.entries()) {
             expect(field.x + field.width).toBeLessThanOrEqual(width);
             for (const other of fields.slice(index + 1)) {
-              const overlapX = Math.min(field.x + field.width, other.x + other.width) - Math.max(field.x, other.x);
-              const overlapY = Math.min(field.y + field.height, other.y + other.height) - Math.max(field.y, other.y);
+              const overlapX =
+                Math.min(field.x + field.width, other.x + other.width) - Math.max(field.x, other.x);
+              const overlapY =
+                Math.min(field.y + field.height, other.y + other.height) -
+                Math.max(field.y, other.y);
               expect(overlapX > 1 && overlapY > 1).toBe(false);
             }
           }
@@ -148,15 +155,10 @@ for (const width of [1440, 390]) {
 
 // Like Report Scheduler, these apps show only a loading indicator until their
 // first data load finishes, then the full page, including after an API error.
+// RBAC keeps its workspace visible during section loads; rbac-loading.spec.mjs covers it.
 for (const width of [1440, 390]) {
   for (const [path, title] of rootPages.filter(([path]) =>
-    [
-      "/admin/users",
-      "/admin/clients",
-      "/admin/announcements",
-      "/admin/emails",
-      "/admin/rbac",
-    ].includes(path),
+    ["/admin/users", "/admin/clients", "/admin/announcements", "/admin/emails"].includes(path),
   )) {
     test(`${title} shows only a loading indicator until its first load, then its page after an API error at ${width}px`, async ({
       page,
@@ -191,17 +193,12 @@ for (const width of [1440, 390]) {
       release();
       await expect(heading).toBeVisible();
       await expect(shell).toHaveCount(1);
-      if (path !== "/admin/rbac") {
-        await expect(main.getByRole("heading", { name: /Failed to load/ })).toBeVisible();
-      } else {
-        await expect(main.getByText("Loading RBAC mappings...", { exact: true })).toHaveCount(0);
-      }
+      await expect(main.getByRole("heading", { name: /Failed to load/ })).toBeVisible();
       fail = false;
       await page.reload();
       await expect(heading).toBeVisible();
       await expect(shell).toHaveCount(1);
-      if (path !== "/admin/rbac")
-        await expect(main.getByRole("heading", { name: /Failed to load/ })).toHaveCount(0);
+      await expect(main.getByRole("heading", { name: /Failed to load/ })).toHaveCount(0);
       expect(errors).toEqual([]);
     });
   }
@@ -262,10 +259,16 @@ for (const width of [1440, 390]) {
   }
 }
 
-test("Systems panel docks beside the table and becomes an overlay on narrow screens", async ({ page }) => {
+test("Systems panel docks beside the table and becomes an overlay on narrow screens", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  const system = { clientId: "dashboard-web", displayName: "Integrated Health Portal", enabled: true };
+  const system = {
+    clientId: "dashboard-web",
+    displayName: "Integrated Health Portal",
+    enabled: true,
+  };
   await page.route("**/ssobackend/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     const data = path.endsWith("/admin/rbac/systems")
