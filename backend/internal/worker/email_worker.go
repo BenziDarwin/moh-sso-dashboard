@@ -2,6 +2,7 @@ package worker
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"time"
 
@@ -25,7 +26,13 @@ type EmailWorker struct {
 	logger    *logger.Logger
 	// lastStuckReset is when emails stuck in PROCESSING were last released.
 	lastStuckReset time.Time
+	// sentRetention is how long SENT emails are kept; 0 keeps them forever.
+	sentRetention time.Duration
+	lastPrune     time.Time
 }
+
+// pruneInterval is how often sent emails past their retention are deleted.
+const pruneInterval = time.Hour
 
 // stuckResetInterval is how often the worker releases emails another worker
 // left PROCESSING when it stopped mid-batch.
@@ -101,6 +108,7 @@ func (w *EmailWorker) process(ctx context.Context) {
 	}
 
 	w.releaseStuck(ctx)
+	w.pruneSent(ctx)
 
 	items, err := w.repo.ClaimNextBatch(ctx, w.batchSize)
 	if ctx.Err() == nil {
@@ -220,6 +228,32 @@ func (w *EmailWorker) releaseStuck(ctx context.Context) {
 	}
 	if released > 0 {
 		w.logger.Warn("email worker released emails stuck in processing", "count", released)
+	}
+}
+
+// SetSentRetention makes the worker delete SENT emails this long after they
+// were sent. Zero or less keeps them forever.
+func (w *EmailWorker) SetSentRetention(retention time.Duration) { w.sentRetention = retention }
+
+// pruneSent deletes SENT emails older than the retention, at most once per
+// pruneInterval.
+func (w *EmailWorker) pruneSent(ctx context.Context) {
+	if w.sentRetention <= 0 {
+		return
+	}
+	now := time.Now()
+	if !w.lastPrune.IsZero() && now.Sub(w.lastPrune) < pruneInterval {
+		return
+	}
+	w.lastPrune = now
+
+	deleted, err := w.repo.DeleteSentOlderThan(ctx, sql.NullTime{Time: now.Add(-w.sentRetention), Valid: true})
+	if err != nil {
+		w.logger.Error("email worker failed to delete old sent emails", "error", err)
+		return
+	}
+	if deleted > 0 {
+		w.logger.Info("email worker deleted old sent emails", "count", deleted)
 	}
 }
 

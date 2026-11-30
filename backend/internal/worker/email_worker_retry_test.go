@@ -2,6 +2,7 @@ package worker
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"testing"
 	"time"
@@ -18,6 +19,12 @@ type retryRecordingEmailRepository struct {
 	retryCount []int32
 	failed     []int32
 	resets     int
+	prunedTo   []time.Time
+}
+
+func (r *retryRecordingEmailRepository) DeleteSentOlderThan(_ context.Context, before sql.NullTime) (int64, error) {
+	r.prunedTo = append(r.prunedTo, before.Time)
+	return 0, nil
 }
 
 func (r *retryRecordingEmailRepository) ResetStuckJobs(context.Context) (int64, error) {
@@ -93,5 +100,29 @@ func TestEmailWorkerReleasesStuckEmailsOncePerInterval(t *testing.T) {
 	worker.process(context.Background())
 	if repo.resets != 2 {
 		t.Fatalf("released %d times after the interval, want 2", repo.resets)
+	}
+}
+
+// Sent emails are deleted only when a retention is set, at most once an hour,
+// and only those sent before the retention window.
+func TestEmailWorkerPrunesSentEmailsOnlyWithRetention(t *testing.T) {
+	repo := &retryRecordingEmailRepository{}
+	worker, err := NewEmailWorker(repo, failingEmailSender{}, time.Second, 20, logger.NewLogger())
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker.process(context.Background())
+	if len(repo.prunedTo) != 0 {
+		t.Fatal("pruned with no retention set")
+	}
+
+	worker.SetSentRetention(30 * 24 * time.Hour)
+	worker.process(context.Background())
+	worker.process(context.Background())
+	if len(repo.prunedTo) != 1 {
+		t.Fatalf("pruned %d times in one interval, want 1", len(repo.prunedTo))
+	}
+	if age := time.Since(repo.prunedTo[0]); age < 30*24*time.Hour-time.Minute || age > 30*24*time.Hour+time.Minute {
+		t.Fatalf("pruned emails sent before %s ago, want 30 days", age)
 	}
 }

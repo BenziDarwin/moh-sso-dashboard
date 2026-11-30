@@ -44,6 +44,7 @@ Groups follow the section headings in `infra/env/dev.env.example`.
 | File storage | `STORAGE_PROVIDER` (`local`, `nfs`, `s3` or `minio`), `LOCAL_BASE_PATH`, `NFS_BASE_PATH`, `S3_*`, `MINIO_*` | [Storage provider](#storage-provider) |
 | Primary SMTP | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME`, `SMTP_CONNECT_TIMEOUT`, `SMTP_SEND_TIMEOUT` | |
 | Email attachment limits | `EMAIL_MAX_ATTACHMENTS`, `EMAIL_MAX_ATTACHMENT_BYTES`, `EMAIL_ALLOWED_ATTACHMENT_TYPES`, `EMAIL_ATTACHMENT_BASE_DIR` | [Attachment limits](#attachment-limits) |
+| Email outbox retention | `EMAIL_OUTBOX_SENT_RETENTION_DAYS` | Deletes sent emails this many days after sending. `0` (the default) keeps them. Deleted emails show as `EXPIRED` in the platform notification status API. |
 | Announcement attachment limits | `ANNOUNCEMENT_MAX_ATTACHMENTS`, `ANNOUNCEMENT_MAX_ATTACHMENT_BYTES`, `ANNOUNCEMENT_ALLOWED_ATTACHMENT_TYPES` | [Attachment limits](#attachment-limits) |
 | SMS delivery and providers | `SMS_ENABLED`, `SMS_PROVIDER`, `SMS_*`, `AFRICASTALKING_*`, `TWILIO_*` | [SMS delivery](sms-delivery.md) |
 | Notification delivery worker and retries | `NOTIFICATION_DELIVERY_WORKER_ENABLED`, `NOTIFICATION_DELIVERY_WORKER_INTERVAL`, `NOTIFICATION_DELIVERY_BATCH_SIZE`, `RETRY_MAX_ATTEMPTS`, `RETRY_BASE_DELAY` | [Notification delivery runbook](operations/notification-delivery-runbook.md) |
