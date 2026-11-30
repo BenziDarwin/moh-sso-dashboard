@@ -837,8 +837,50 @@ func (c *KeyAdminClient) FindUsers(
 	return out, nil
 }
 
+// ListUsers returns every user in the realm. Keycloak returns at most 100
+// users when a request has no "max", so this pages through with first/max.
+// Each request advances by the number of users actually returned, so a server
+// or proxy that caps pages below the requested size cannot truncate the list.
+// It stops at an empty page, or when a page adds no new users (a server that
+// ignores "first").
 func (c *KeyAdminClient) ListUsers() ([]UserInfo, error) {
-	res, err := c.Get("users")
+	const (
+		pageSize = 100
+		maxPages = 10000 // safety stop against a server that ignores "first"
+	)
+
+	users := make([]UserInfo, 0)
+	seen := make(map[string]struct{})
+	first := 0
+	for pageNum := 0; pageNum < maxPages; pageNum++ {
+		page, err := c.listUsersPage(first, pageSize)
+		if err != nil {
+			return nil, err
+		}
+		if len(page) == 0 {
+			break
+		}
+
+		added := 0
+		for _, user := range page {
+			if _, dup := seen[user.ID]; dup {
+				continue
+			}
+			seen[user.ID] = struct{}{}
+			users = append(users, user)
+			added++
+		}
+		if added == 0 {
+			break
+		}
+		first += len(page)
+	}
+
+	return users, nil
+}
+
+func (c *KeyAdminClient) listUsersPage(first, max int) ([]UserInfo, error) {
+	res, err := c.Get(fmt.Sprintf("users?first=%d&max=%d", first, max))
 	if err != nil {
 		return nil, err
 	}
