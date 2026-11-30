@@ -19,6 +19,7 @@ Related pages:
 | --- | --- |
 | [Connected applications](connected-applications.md) | CLIMS and POES values side by side, registration commands |
 | [Platform API for application backends](platform-api.md) | Calling the portal from your backend: tokens, scopes, endpoints, errors |
+| [Connect a backend with the platform client](platform-client.md) | Install and use the Go client for shared services and current user access |
 | [Connecting Alerts Manager](alerts-integration.md) | A worked plan for a new application on production, including network and DNS prerequisites |
 | [Identity-sync contract (v1.1)](identity-sync-contract.md) | Exact request and response formats of the API the application implements |
 | [Adapter and conformance suite](identity-sync-adapter.md) | The Go adapter, and the conformance suite for any language |
