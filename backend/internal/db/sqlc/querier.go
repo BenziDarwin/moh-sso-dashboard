@@ -270,6 +270,8 @@ type Querier interface {
 	MarkDocumentProcessing(ctx context.Context, id uuid.UUID) (Document, error)
 	MarkEmailOutboxFailed(ctx context.Context, arg MarkEmailOutboxFailedParams) error
 	MarkEmailOutboxProcessing(ctx context.Context, id uuid.UUID) error
+	// The email is not claimed again until the backoff has passed, so a short SMTP
+	// outage does not use up every attempt within a few polls.
 	MarkEmailOutboxRetry(ctx context.Context, arg MarkEmailOutboxRetryParams) error
 	MarkEmailOutboxSent(ctx context.Context, id uuid.UUID) error
 	MarkNotificationDeliveryFailed(ctx context.Context, arg MarkNotificationDeliveryFailedParams) error

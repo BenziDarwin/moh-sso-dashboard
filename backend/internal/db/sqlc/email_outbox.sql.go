@@ -621,19 +621,28 @@ SET
   status = 'RETRYING',
   attempts = $1,
   last_error = $2,
+  scheduled_at = now() + make_interval(secs => $3::double precision),
   locked_at = NULL,
   updated_at = now()
-WHERE id = $3
+WHERE id = $4
 `
 
 type MarkEmailOutboxRetryParams struct {
-	Attempts  int32          `json:"attempts"`
-	LastError sql.NullString `json:"last_error"`
-	ID        uuid.UUID      `json:"id"`
+	Attempts          int32          `json:"attempts"`
+	LastError         sql.NullString `json:"last_error"`
+	RetryAfterSeconds float64        `json:"retry_after_seconds"`
+	ID                uuid.UUID      `json:"id"`
 }
 
+// The email is not claimed again until the backoff has passed, so a short SMTP
+// outage does not use up every attempt within a few polls.
 func (q *Queries) MarkEmailOutboxRetry(ctx context.Context, arg MarkEmailOutboxRetryParams) error {
-	_, err := q.db.ExecContext(ctx, markEmailOutboxRetry, arg.Attempts, arg.LastError, arg.ID)
+	_, err := q.db.ExecContext(ctx, markEmailOutboxRetry,
+		arg.Attempts,
+		arg.LastError,
+		arg.RetryAfterSeconds,
+		arg.ID,
+	)
 	return err
 }
 

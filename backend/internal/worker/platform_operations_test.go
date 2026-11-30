@@ -100,7 +100,7 @@ func (s *platformSender) Send(ctx context.Context, _ model.Message) error {
 func TestEmailWorkerRestoresTraceAndRedactsPlatformFailure(t *testing.T) {
 	repo := &platformEmailRepository{item: emailrepo.OutboxMessage{ID: "message", MaxAttempts: 1, Message: model.Message{Metadata: map[string]string{"application_id": "pilot", "request_id": "req-1", "correlation_id": "corr-1"}}}}
 	sender := &platformSender{err: errors.New("provider echoed private recipient/content")}
-	worker := &EmailWorker{repo: repo, sender: sender, maxRetries: 1, logger: logger.NewLogger()}
+	worker := &EmailWorker{repo: repo, sender: sender, logger: logger.NewLogger()}
 	worker.process(context.Background())
 	if sender.application != "pilot" || sender.request != "req-1" || sender.correlation != "corr-1" {
 		t.Fatal("trace not restored before SMTP")

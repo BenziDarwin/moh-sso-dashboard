@@ -3,6 +3,7 @@ package email
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"github.com/moh-sso-dashboard/internal/model"
 )
@@ -15,7 +16,7 @@ type EmailRepository interface {
 	ClaimNextBatch(ctx context.Context, limit int32) ([]OutboxMessage, error)
 	MarkProcessing(ctx context.Context, id string) error
 	MarkSent(ctx context.Context, id string) error
-	MarkRetry(ctx context.Context, id string, attempts int32, lastErr string) error
+	MarkRetry(ctx context.Context, id string, attempts int32, lastErr string, retryAfter time.Duration) error
 	MarkFailed(ctx context.Context, id string, attempts int32, lastErr string) error
 	ResetStuckJobs(ctx context.Context) (int64, error)
 	DeleteByID(ctx context.Context, id string) error

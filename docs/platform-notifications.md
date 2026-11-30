@@ -38,7 +38,7 @@ Requires `notifications:read`. Responses expose identifiers, channel, status, di
 
 ### Status meanings and retries
 
-`status` follows the existing delivery queue until email handoff, then follows the email outbox. `dispatchStatus:SENT` means handed to the email queue; it is not a claim that SMTP sent the message. `status:SENT` reflects the email worker's completed send, not a mailbox delivery/read receipt. `dispatchAttempts` and `deliveryAttempts` report the two retry stages separately. Existing workers enforce bounded attempts, retry scheduling and failed-state handling. New rows cap attempts at five, while current bootstrap workers impose a three-attempt cap; the smaller cap applies at each stage.
+`status` follows the existing delivery queue until email handoff, then follows the email outbox. `dispatchStatus:SENT` means handed to the email queue; it is not a claim that SMTP sent the message. `status:SENT` reflects the email worker's completed send, not a mailbox delivery/read receipt. `dispatchAttempts` and `deliveryAttempts` report the two retry stages separately. Both workers enforce bounded attempts, retry scheduling and failed-state handling. New rows allow five attempts at each stage. The email outbox waits 30 seconds, 2 minutes, then 5 minutes between SMTP attempts, so a short SMTP outage delays mail rather than failing it.
 
 ### Expiry and duplicate delivery
 

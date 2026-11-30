@@ -92,11 +92,14 @@ SET status = 'SENT',
 WHERE id = $1;
 
 -- name: MarkEmailOutboxRetry :exec
+-- The email is not claimed again until the backoff has passed, so a short SMTP
+-- outage does not use up every attempt within a few polls.
 UPDATE email_outbox
 SET
   status = 'RETRYING',
   attempts = sqlc.arg(attempts),
   last_error = sqlc.arg(last_error),
+  scheduled_at = now() + make_interval(secs => sqlc.arg(retry_after_seconds)::double precision),
   locked_at = NULL,
   updated_at = now()
 WHERE id = sqlc.arg(id);

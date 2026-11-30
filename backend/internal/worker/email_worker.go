@@ -16,14 +16,13 @@ type EmailSender interface {
 }
 
 type EmailWorker struct {
-	status     *core.WorkerStatus
-	heartbeat  func(context.Context)
-	repo       repository.EmailRepository
-	sender     EmailSender
-	pollEvery  time.Duration
-	batchSize  int32
-	maxRetries int32
-	logger     *logger.Logger
+	status    *core.WorkerStatus
+	heartbeat func(context.Context)
+	repo      repository.EmailRepository
+	sender    EmailSender
+	pollEvery time.Duration
+	batchSize int32
+	logger    *logger.Logger
 }
 
 func NewEmailWorker(
@@ -31,7 +30,6 @@ func NewEmailWorker(
 	sender EmailSender,
 	pollEvery time.Duration,
 	batchSize int32,
-	maxRetries int32,
 	logger *logger.Logger,
 ) (*EmailWorker, error) {
 	if repo == nil {
@@ -54,17 +52,12 @@ func NewEmailWorker(
 		batchSize = 20
 	}
 
-	if maxRetries <= 0 {
-		maxRetries = 3
-	}
-
 	return &EmailWorker{
-		repo:       repo,
-		sender:     sender,
-		pollEvery:  pollEvery,
-		batchSize:  batchSize,
-		maxRetries: maxRetries,
-		logger:     logger,
+		repo:      repo,
+		sender:    sender,
+		pollEvery: pollEvery,
+		batchSize: batchSize,
+		logger:    logger,
 	}, nil
 }
 
@@ -143,7 +136,8 @@ func (w *EmailWorker) process(ctx context.Context) {
 			}
 			attempts := item.Attempts + 1
 
-			if attempts >= item.MaxAttempts || attempts >= w.maxRetries {
+			// Each email carries its own limit (max_attempts, default 5).
+			if attempts >= item.MaxAttempts {
 				if markErr := w.repo.MarkFailed(ctx, item.ID, attempts, err.Error()); markErr != nil {
 					w.logger.Error(
 						"email worker failed to mark email as failed",
@@ -164,7 +158,8 @@ func (w *EmailWorker) process(ctx context.Context) {
 				continue
 			}
 
-			if markErr := w.repo.MarkRetry(ctx, item.ID, attempts, err.Error()); markErr != nil {
+			delay := retryDelay(attempts)
+			if markErr := w.repo.MarkRetry(ctx, item.ID, attempts, err.Error(), delay); markErr != nil {
 				w.logger.Error(
 					"email worker failed to mark email for retry",
 					"email_id", item.ID,
@@ -178,6 +173,7 @@ func (w *EmailWorker) process(ctx context.Context) {
 				"email send failed and scheduled for retry",
 				"email_id", item.ID,
 				"attempts", attempts,
+				"retry_after", delay.String(),
 				"error", err,
 			)
 

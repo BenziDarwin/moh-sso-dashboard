@@ -1,0 +1,71 @@
+package worker
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	logger "github.com/moh-sso-dashboard/internal/log"
+	"github.com/moh-sso-dashboard/internal/model"
+	emailrepo "github.com/moh-sso-dashboard/internal/repository/email"
+)
+
+type retryRecordingEmailRepository struct {
+	emailrepo.EmailRepository
+	items      []emailrepo.OutboxMessage
+	retried    []time.Duration
+	retryCount []int32
+	failed     []int32
+}
+
+func (r *retryRecordingEmailRepository) ClaimNextBatch(context.Context, int32) ([]emailrepo.OutboxMessage, error) {
+	items := r.items
+	r.items = nil
+	return items, nil
+}
+
+func (r *retryRecordingEmailRepository) MarkRetry(_ context.Context, _ string, attempts int32, _ string, retryAfter time.Duration) error {
+	r.retryCount = append(r.retryCount, attempts)
+	r.retried = append(r.retried, retryAfter)
+	return nil
+}
+
+func (r *retryRecordingEmailRepository) MarkFailed(_ context.Context, _ string, attempts int32, _ string) error {
+	r.failed = append(r.failed, attempts)
+	return nil
+}
+
+type failingEmailSender struct{}
+
+func (failingEmailSender) Send(context.Context, model.Message) error {
+	return errors.New("smtp unavailable")
+}
+
+// A failed send is retried after a backoff, and only the email's own
+// max_attempts ends it: there is no separate, lower worker cap.
+func TestEmailWorkerBacksOffAndHonoursMaxAttempts(t *testing.T) {
+	worker, err := NewEmailWorker(&retryRecordingEmailRepository{}, failingEmailSender{}, time.Second, 20, logger.NewLogger())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for attempts, want := range map[int32]time.Duration{0: 30 * time.Second, 1: 2 * time.Minute, 3: 5 * time.Minute} {
+		repo := &retryRecordingEmailRepository{items: []emailrepo.OutboxMessage{{ID: "m", Attempts: attempts, MaxAttempts: 5}}}
+		worker.repo = repo
+		worker.process(context.Background())
+		if len(repo.failed) != 0 || len(repo.retried) != 1 {
+			t.Fatalf("after %d earlier attempts: retried=%v failed=%v, want one retry", attempts, repo.retried, repo.failed)
+		}
+		if repo.retried[0] != want || repo.retryCount[0] != attempts+1 {
+			t.Fatalf("after %d earlier attempts: retry attempt %d after %s, want attempt %d after %s", attempts, repo.retryCount[0], repo.retried[0], attempts+1, want)
+		}
+	}
+
+	repo := &retryRecordingEmailRepository{items: []emailrepo.OutboxMessage{{ID: "m", Attempts: 4, MaxAttempts: 5}}}
+	worker.repo = repo
+	worker.process(context.Background())
+	if len(repo.retried) != 0 || len(repo.failed) != 1 || repo.failed[0] != 5 {
+		t.Fatalf("final attempt: retried=%v failed=%v, want failed on attempt 5", repo.retried, repo.failed)
+	}
+}

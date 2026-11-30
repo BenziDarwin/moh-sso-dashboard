@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/moh-sso-dashboard/internal/config"
@@ -118,11 +119,12 @@ func (r *emailRepository) MarkSent(ctx context.Context, id string) error {
 	return nil
 }
 
-func (r *emailRepository) MarkRetry(ctx context.Context, id string, attempts int32, lastErr string) error {
+func (r *emailRepository) MarkRetry(ctx context.Context, id string, attempts int32, lastErr string, retryAfter time.Duration) error {
 	err := r.db.MarkEmailOutboxRetry(ctx, db.MarkEmailOutboxRetryParams{
-		ID:        parseUUID(id),
-		Attempts:  attempts,
-		LastError: sql.NullString{String: lastErr, Valid: lastErr != ""},
+		ID:                parseUUID(id),
+		Attempts:          attempts,
+		LastError:         sql.NullString{String: lastErr, Valid: lastErr != ""},
+		RetryAfterSeconds: retryAfter.Seconds(),
 	})
 	if err != nil {
 		return fmt.Errorf("mark email outbox retry: %w", err)
