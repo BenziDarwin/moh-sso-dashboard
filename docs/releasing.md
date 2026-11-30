@@ -139,6 +139,8 @@ backend/CHANGELOG.md
 .release/notes/manifest.json
 ```
 
+The documentation site publishes every one of these `CHANGELOG.md` files, plus `backend/core/CHANGELOG.md`, under [Changelogs](changelogs.md); it rebuilds when any of them changes. Write backend upgrade notes, such as new settings or changed defaults, above the `<!-- scoped-source-changes -->` marker in the version's entry so they appear there and survive regeneration.
+
 Each component uses the previous reachable component release tag as its history baseline. Frontend commit lists are filtered to each module's directory; backend commit lists are filtered to `backend/`. The current release tag is excluded when regenerating in CI. Initial releases use available source history. Automatically generated preparation commits are omitted. Modules with no direct source changes explicitly describe version/dependency updates rather than inventing changes.
 
 Frontend notes preserve the current version's Changesets changelog text, including authored summaries and dependency updates, and add scoped source commit subjects. For polished frontend notes, record clear descriptions with `cd frontend && npm run changeset` before releasing. Backend notes use scoped commit subjects by default and preserve authored text in the corresponding version's backend changelog entry. Commit subjects are the source of automatic summaries; the generator does not infer undocumented functionality.

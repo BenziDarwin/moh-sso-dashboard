@@ -1,3 +1,24 @@
+import {existsSync, readdirSync, readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+
+const repositoryRoot = fileURLToPath(new URL('../', import.meta.url));
+
+// One sidebar entry per frontend app or shared package that has a changelog,
+// labelled with its package name, so new modules appear without editing this file.
+function frontendChangelogs(group) {
+  const folder = `${repositoryRoot}frontend/${group}`;
+  return readdirSync(folder, {withFileTypes: true})
+    .filter((entry) => entry.isDirectory() && existsSync(`${folder}/${entry.name}/CHANGELOG.md`))
+    .map((entry) => {
+      const manifest = `${folder}/${entry.name}/package.json`;
+      const label = existsSync(manifest)
+        ? JSON.parse(readFileSync(manifest, 'utf8')).name
+        : entry.name;
+      return {type: 'doc', id: `frontend/${group}/${entry.name}/CHANGELOG`, label};
+    })
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
 export default {
   // Group guides by reader task while retaining their existing document IDs and URLs.
   // Each category starts with the page a new reader should open first.
@@ -207,6 +228,25 @@ export default {
           label: 'Versioning and image tags',
         },
         'docs/ci-checks',
+      ],
+    },
+    {
+      type: 'category',
+      label: 'Changelogs',
+      link: {type: 'doc', id: 'docs/changelogs'},
+      items: [
+        {type: 'doc', id: 'backend/CHANGELOG', label: 'Backend'},
+        {type: 'doc', id: 'backend/core/CHANGELOG', label: 'Platform core (backend/core)'},
+        {
+          type: 'category',
+          label: 'Frontend apps',
+          items: frontendChangelogs('apps'),
+        },
+        {
+          type: 'category',
+          label: 'Shared frontend packages',
+          items: frontendChangelogs('packages'),
+        },
       ],
     },
     {
