@@ -152,6 +152,14 @@ func (r *emailRepository) ResetStuckJobs(ctx context.Context) (int64, error) {
 	return n, nil
 }
 
+func (r *emailRepository) RequeueFailed(ctx context.Context, id string) (bool, error) {
+	n, err := r.db.RequeueFailedEmailOutbox(ctx, parseUUID(id))
+	if err != nil {
+		return false, fmt.Errorf("requeue failed email outbox: %w", err)
+	}
+	return n > 0, nil
+}
+
 func (r *emailRepository) DeleteByID(ctx context.Context, id string) error {
 	err := r.db.DeleteEmailOutboxByID(ctx, parseUUID(id))
 	if err != nil {

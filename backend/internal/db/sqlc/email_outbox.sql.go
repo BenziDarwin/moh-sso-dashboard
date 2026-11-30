@@ -659,6 +659,29 @@ func (q *Queries) MarkEmailOutboxSent(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const requeueFailedEmailOutbox = `-- name: RequeueFailedEmailOutbox :execrows
+UPDATE email_outbox
+SET
+  status = 'PENDING',
+  attempts = 0,
+  scheduled_at = NULL,
+  locked_at = NULL,
+  updated_at = now()
+WHERE id = $1
+  AND status = 'FAILED'
+`
+
+// An administrator's retry puts a FAILED email back in the queue with a fresh
+// set of attempts. Only FAILED rows qualify, so retrying an email that is
+// queued, sending or already sent cannot send it twice.
+func (q *Queries) RequeueFailedEmailOutbox(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.ExecContext(ctx, requeueFailedEmailOutbox, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const resetStuckEmailOutboxJobs = `-- name: ResetStuckEmailOutboxJobs :execrows
 UPDATE email_outbox
 SET

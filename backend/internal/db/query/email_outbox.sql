@@ -113,6 +113,20 @@ SET
   updated_at = now()
 WHERE id = sqlc.arg(id);
 
+-- name: RequeueFailedEmailOutbox :execrows
+-- An administrator's retry puts a FAILED email back in the queue with a fresh
+-- set of attempts. Only FAILED rows qualify, so retrying an email that is
+-- queued, sending or already sent cannot send it twice.
+UPDATE email_outbox
+SET
+  status = 'PENDING',
+  attempts = 0,
+  scheduled_at = NULL,
+  locked_at = NULL,
+  updated_at = now()
+WHERE id = $1
+  AND status = 'FAILED';
+
 -- name: MarkEmailOutboxProcessing :exec
 UPDATE email_outbox
 SET

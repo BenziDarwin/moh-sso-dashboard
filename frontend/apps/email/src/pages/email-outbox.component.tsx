@@ -407,16 +407,27 @@ export default function EmailOutbox() {
                     emails={selectedEmails}
                     loadingAction={bulkAction}
                     onRetry={async () => {
+                      // Only failed emails can be retried; others are skipped.
+                      const failed = selectedEmails.filter((email) => email.status === "FAILED");
+                      const skipped = selectedEmails.length - failed.length;
+                      if (failed.length === 0) {
+                        toast.error({
+                          title: "Nothing to retry",
+                          subtitle: "Only failed emails can be retried.",
+                        });
+                        return;
+                      }
                       try {
                         setBulkAction("retry");
 
-                        await Promise.all(
-                          selectedEmails.map((email) => retryEmail(email.id).unwrap()),
-                        );
+                        await Promise.all(failed.map((email) => retryEmail(email.id).unwrap()));
 
                         toast.success({
                           title: "Emails re-queued",
-                          subtitle: `${selectedEmails.length} email(s) re-queued.`,
+                          subtitle:
+                            skipped > 0
+                              ? `${failed.length} failed email(s) re-queued; ${skipped} not failed, skipped.`
+                              : `${failed.length} email(s) re-queued.`,
                         });
                       } catch {
                         toast.error({

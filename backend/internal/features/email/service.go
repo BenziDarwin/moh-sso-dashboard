@@ -370,6 +370,31 @@ func (s *Service) GetByID(ctx context.Context, id string) (*repository.OutboxMes
 	return s.repo.GetByID(ctx, strings.TrimSpace(id))
 }
 
+// Retry puts a FAILED email back in the queue in place. It returns
+// ErrEmailNotRetryable for an email that is queued, sending or already sent,
+// and ErrEmailNotFound when there is no such email.
+func (s *Service) Retry(ctx context.Context, id string) error {
+	id = strings.TrimSpace(id)
+	requeued, err := s.repo.RequeueFailed(ctx, id)
+	if err != nil {
+		return err
+	}
+	if requeued {
+		return nil
+	}
+	if _, err := s.repo.GetByID(ctx, id); err != nil {
+		return ErrEmailNotFound
+	}
+	return ErrEmailNotRetryable
+}
+
+var (
+	// ErrEmailNotFound is returned when no outbox email has the given ID.
+	ErrEmailNotFound = errors.New("email not found")
+	// ErrEmailNotRetryable is returned when retrying an email that is not FAILED.
+	ErrEmailNotRetryable = errors.New("only failed emails can be retried")
+)
+
 func (s *Service) ListByStatus(ctx context.Context, status string, limit, offset int32) ([]repository.OutboxMessage, error) {
 	return s.repo.ListByStatus(ctx, strings.TrimSpace(strings.ToUpper(status)), limit, offset)
 }

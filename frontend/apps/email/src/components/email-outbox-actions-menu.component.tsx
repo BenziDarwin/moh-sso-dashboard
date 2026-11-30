@@ -17,7 +17,8 @@ export function EmailOutboxActionsMenu({
   onRetry,
   onDelete,
 }: EmailOutboxActionsMenuProps) {
-  const canRetry = email.status === "FAILED" || email.status === "RETRY";
+  // Only a failed email can be retried; the backend refuses any other status.
+  const canRetry = email.status === "FAILED";
 
   return (
     <OverflowMenu size="sm" flipped>
