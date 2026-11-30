@@ -175,6 +175,17 @@ export function rewriteVisualizerProxyPath(path: string, target: string): string
   return `/api/v1${normalizedPath}`;
 }
 
+// Staged production builds (`npm run build:shell`, followed by stage:mf) load the
+// import map's shared dependencies from /assets/vendor/ instead of bundling a
+// second copy into the shell. A plain shell build stays self-contained, so it
+// also runs without an import map (for example under `vite preview`).
+const sharedVendors =
+  process.env.FRONTEND_SHARED_VENDORS === "true"
+    ? Object.keys(
+        JSON.parse(readFileSync(pathFromRoot("./public/import-map.json"), "utf8")).imports,
+      ).filter((name) => !name.startsWith("@moh-sso/"))
+    : [];
+
 const getDirectories = (source: string) =>
   readdirSync(pathFromRoot(source), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -458,6 +469,10 @@ export default defineConfig(({ mode }) => {
       commonjsOptions: {
         include: [/react-pivottable/, /node_modules/],
         transformMixedEsModules: true,
+      },
+
+      rollupOptions: {
+        external: sharedVendors,
       },
     },
   };

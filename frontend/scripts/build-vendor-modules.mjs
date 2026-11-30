@@ -7,7 +7,7 @@
 // Every other shared dependency stays external in each bundle, so the import
 // map still resolves one React, one Carbon, and so on, for the whole page.
 // Carbon is large, so its two entries only carry the exports that the staged
-// microfrontends and packages import.
+// shell, microfrontends and packages import.
 import { createHash } from "node:crypto";
 import {
   cpSync,
@@ -47,18 +47,23 @@ function escapeRegExp(value) {
 }
 
 // Returns the names imported from `specifier` across the staged bundles, or
-// null when any reference is not a plain named import or re-export (namespace,
-// default, `export *`, dynamic or side-effect imports, or the specifier in a
-// string elsewhere). Null means the whole module is bundled, so an unexpected
-// reference can only cost size, never a missing export.
+// null when any reference is not a plain named import, re-export or
+// side-effect import (namespace, default, `export *` or dynamic imports, or
+// the specifier in a string elsewhere). Null means the whole module is
+// bundled, so an unexpected reference can only cost size, never a missing
+// export. Rollup emits side-effect imports of externals in shared chunks to
+// keep their execution order; those need the module but none of its exports.
 function importedNames(specifier, sources) {
   const names = new Set();
   const quoted = new RegExp(`(["'])${escapeRegExp(specifier)}\\1`, "g");
   const named = /(?:^|[\s;{}()])(?:import|export)\s*\{([^{}]*)\}\s*from\s*$/;
+  const sideEffect = /(?:^|[\s;{}()])import\s*$/;
 
   for (const source of sources) {
     for (const match of source.matchAll(quoted)) {
-      const clause = source.slice(Math.max(0, match.index - 20000), match.index).match(named);
+      const before = source.slice(Math.max(0, match.index - 20000), match.index);
+      if (sideEffect.test(before)) continue;
+      const clause = before.match(named);
       if (!clause) return null;
 
       for (const item of clause[1].split(",")) {
@@ -86,7 +91,9 @@ async function bundle(name, exportNames, shared) {
   const result = await build({
     absWorkingDir: root,
     stdin: {
-      contents: `export { ${exportNames.join(", ")} } from ${JSON.stringify(name)};`,
+      contents: exportNames.length
+        ? `export { ${exportNames.join(", ")} } from ${JSON.stringify(name)};`
+        : `import ${JSON.stringify(name)};`,
       resolveDir: root,
     },
     outfile: "vendor.js",
@@ -145,10 +152,32 @@ if (!existsSync(importMapPath)) {
 const importMap = JSON.parse(readFileSync(importMapPath, "utf8"));
 const dependencies = Object.keys(importMap.imports).filter((name) => !name.startsWith("@moh-sso/"));
 const shared = new Set(dependencies);
+const outDir = join(distDir, vendorPath);
+const shellSources = jsFiles(join(distDir, "assets"))
+  .filter((file) => !file.startsWith(`${outDir}/`))
+  .map((file) => readFileSync(file, "utf8"));
 const sources = [join(distDir, "mf"), join(distDir, "packages")]
   .flatMap((directory) => jsFiles(directory))
-  .map((file) => readFileSync(file, "utf8"));
-const outDir = join(distDir, vendorPath);
+  .map((file) => readFileSync(file, "utf8"))
+  .concat(shellSources);
+
+// A shell built with FRONTEND_SHARED_VENDORS=true leaves the shared
+// dependencies as bare imports. Each one must resolve through the import map,
+// or the page cannot start.
+const unresolved = new Set();
+const bareImport =
+  /(?:^|[\s;{}()])(?:import|export)\s*(?:[\w$*{}\s,]+?from\s*)?["']((?:@[\w.-]+\/)?\w[\w.-]*(?:\/[\w.@-]+)*)["']|\bimport\(\s*["']((?:@[\w.-]+\/)?\w[\w.-]*(?:\/[\w.@-]+)*)["']\s*\)/g;
+for (const source of shellSources) {
+  for (const match of source.matchAll(bareImport)) {
+    const specifier = match[1] ?? match[2];
+    if (!importMap.imports[specifier]) unresolved.add(specifier);
+  }
+}
+if (unresolved.size > 0) {
+  throw new Error(
+    `The shell imports modules that the import map does not provide: ${[...unresolved].join(", ")}`,
+  );
+}
 
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
@@ -156,7 +185,8 @@ mkdirSync(outDir, { recursive: true });
 for (const name of dependencies) {
   const used = treeShaken.has(name) ? importedNames(name, sources) : null;
   const exportNames = used ? [...used].sort() : allExports(name);
-  if (exportNames.length === 0) {
+  const quoted = new RegExp(`(["'])${escapeRegExp(name)}\\1`);
+  if (used && !sources.some((source) => quoted.test(source))) {
     delete importMap.imports[name];
     console.log(`  ${name}: not imported by any staged bundle; dropped from the import map`);
     continue;
