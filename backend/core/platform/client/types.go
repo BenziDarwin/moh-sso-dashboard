@@ -63,7 +63,7 @@ func (n Notification) validate() error {
 	}
 	email := strings.TrimSpace(n.Recipient.Email)
 	address, err := mail.ParseAddress(email)
-	if err != nil || address.Address != email || len(email) > 254 {
+	if err != nil || address.Address != email || len(email) > 254 || strings.ContainsAny(n.Recipient.Email, "\r\n") {
 		return invalid("the recipient email must be one plain address")
 	}
 	return nil

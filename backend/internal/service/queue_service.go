@@ -34,7 +34,18 @@ func NewQueueService(
 	}, nil
 }
 
-func (q *QueueService) Enqueue(ctx context.Context, msg model.Message) error {
+func (q *QueueService) Enqueue(ctx context.Context, msg model.Message) (enqueueErr error) {
+	logSubject := msg.Subject
+	safeLogError := func(err error) error { return err }
+	if msg.Metadata["application_id"] != "" {
+		logSubject = "[platform notification]"
+		safeLogError = func(error) error { return errors.New("platform email queue operation failed") }
+		defer func() {
+			if enqueueErr != nil {
+				enqueueErr = errors.New("platform email queue operation failed")
+			}
+		}()
+	}
 	if q == nil {
 		return errors.New("queue service is nil")
 	}
@@ -42,8 +53,8 @@ func (q *QueueService) Enqueue(ctx context.Context, msg model.Message) error {
 	if err := utils.ValidateMessage(msg); err != nil {
 		q.logger.Error(
 			"email message validation failed",
-			"error", err,
-			"subject", msg.Subject,
+			"error", safeLogError(err),
+			"subject", logSubject,
 		)
 
 		return fmt.Errorf("validate email message: %w", err)
@@ -53,8 +64,8 @@ func (q *QueueService) Enqueue(ctx context.Context, msg model.Message) error {
 	if err != nil {
 		q.logger.Error(
 			"failed to enqueue email message",
-			"error", err,
-			"subject", msg.Subject,
+			"error", safeLogError(err),
+			"subject", logSubject,
 		)
 
 		return fmt.Errorf("enqueue email message: %w", err)
@@ -63,7 +74,7 @@ func (q *QueueService) Enqueue(ctx context.Context, msg model.Message) error {
 	q.logger.Info(
 		"email message queued successfully",
 		"email_id", queued.ID,
-		"subject", msg.Subject,
+		"subject", logSubject,
 	)
 
 	return nil

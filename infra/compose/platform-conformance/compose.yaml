@@ -1,11 +1,12 @@
 # CI-only stack for the platform API conformance suite (backend/core/platform/conformance).
-# Keycloak, Postgres, Redis and the portal backend (core profile), seeded with a test
+# Keycloak, Postgres, Redis and the portal backend (full profile), seeded with a test
 # application and two bound machine clients. Every secret here is a FAKE fixture value
 # ("ci-fake-...") valid only inside this stack. Databases live on tmpfs.
 #
 #   infra/scripts/test-platform-conformance.sh   # up, run the suite, down -v
 #
-# Only loopback ports are published: Keycloak 18080, the portal 19000, Postgres 15432.
+# Only loopback ports are published: Keycloak 18080, portal 19000, Postgres 15432,
+# and Mailpit HTTP 18025. SMTP is reachable only inside this isolated stack.
 # Keycloak's hostname is fixed to http://127.0.0.1:18080, so tokens fetched from the host
 # carry the issuer the backend expects even though it introspects at http://keycloak:8080.
 name: platform-conformance
@@ -44,6 +45,8 @@ services:
       POSTGRES_USER: sso_ci
       POSTGRES_PASSWORD: ci-fake-db-password
     tmpfs: ["/var/lib/postgresql/data"]
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/conformance.sql:ro
     ports: ["127.0.0.1:15432:5432"]
     healthcheck:
       test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
@@ -61,6 +64,20 @@ services:
       timeout: 3s
       retries: 30
 
+  mailpit:
+    image: axllent/mailpit:v1.27
+    # Existing local-SMTP policy recognizes mailhog as an unencrypted test sink.
+    networks:
+      default:
+        aliases: [mailhog]
+    logging: *logging
+    ports: ["127.0.0.1:18025:8025"]
+    healthcheck:
+      test: [CMD, /mailpit, readyz]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   backend:
     image: platform-conformance-backend:local
     build:
@@ -69,7 +86,29 @@ services:
     logging: *logging
     init: true
     environment:
-      PLATFORM_PROFILE: core
+      PLATFORM_PROFILE: full
+      DISABLED_MODULES: metrics,audit,geojson,report-scheduler,announcements,admin-units
+      STORAGE_PROVIDER: local
+      LOCAL_BASE_PATH: /data/uploads
+      SMTP_HOST: mailhog
+      SMTP_PORT: "1025"
+      SMTP_FROM_EMAIL: portal@conformance.test
+      SMTP_FROM_NAME: Conformance Portal
+      REMOTE_DB_HOST: postgres
+      REMOTE_DB_PORT: "5432"
+      REMOTE_DB_USER: sso_ci
+      REMOTE_DB_PASSWORD: ci-fake-db-password
+      REMOTE_DB_NAME: sso_conformance
+      DWH_HOST: postgres
+      DWH_PORT: "5432"
+      DWH_USERNAME: sso_ci
+      DWH_PASSWORD: ci-fake-db-password
+      DWH_DB: sso_conformance
+      OBSERVATORY_DB_HOST: postgres
+      OBSERVATORY_DB_PORT: "5432"
+      OBSERVATORY_DB_USER: sso_ci
+      OBSERVATORY_DB_PASSWORD: ci-fake-db-password
+      OBSERVATORY_DB_NAME: observatory_conformance
       ENVIRONMENT: test
       GIN_MODE: release
       SERVER_PORT: "9000"
@@ -113,6 +152,7 @@ services:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
       keycloak: { condition: service_healthy }
+      mailpit: { condition: service_healthy }
     healthcheck:
       test: [CMD-SHELL, "wget -q -O /dev/null http://127.0.0.1:9000/health/ready"]
       start_period: 30s

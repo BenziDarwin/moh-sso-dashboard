@@ -473,7 +473,10 @@ non-zero when a check fails. Teams in other languages can run the same command a
 the portal to confirm their Keycloak client and binding before testing their own code.
 
 **In the portal's CI**, the *Platform API conformance* workflow runs the full suite,
-including the revocation checks, against Keycloak and the portal backend started by
+including revocation and notification checks, against Keycloak and a full-profile
+portal with local SMTP capture. A separate Go-client test verifies delivery through
+both workers, the captured email content, and replay without duplicate queueing.
+The stack is started by
 `infra/scripts/test-platform-conformance.sh` (stack in
 `infra/compose/platform-conformance`). Run the script locally with Docker and Go to
 reproduce a failure; `KEEP_STACK=1` leaves the stack running.

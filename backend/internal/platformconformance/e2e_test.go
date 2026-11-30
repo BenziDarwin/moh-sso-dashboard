@@ -3,7 +3,11 @@ package platformconformance
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"fmt"
+	"net/http"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -53,7 +57,7 @@ func TestPlatformConformanceE2E(t *testing.T) {
 			WrongAudience: clientToken(keycloak, "moh-test", "conformance-noaudience", "ci-fake-noaudience-secret", scopes...),
 			WrongIssuer:   clientToken(keycloak, "conformance-other", "conformance-other-issuer", "ci-fake-other-secret", scopes...),
 		},
-		Expect: conformance.Expect{Application: application, ClientID: boundClient, Scopes: scopes},
+		Expect: conformance.Expect{Application: application, ClientID: boundClient, Scopes: scopes, NotificationRecipient: "conformance@e2e.test"},
 		Controls: conformance.Controls{
 			SetBindingEnabled: func(ctx context.Context, enabled bool) error {
 				_, err := db.ExecContext(ctx, `UPDATE ihp_application_identities SET enabled = $1, updated_at = now() WHERE oauth_client_id = $2`, enabled, boundClient)
@@ -80,16 +84,121 @@ func TestPlatformConformanceE2E(t *testing.T) {
 	if report.Failed() {
 		t.Fatal("platform API conformance failed")
 	}
-	// The core profile serves no notifications and the stack has no user token;
-	// everything else must actually run.
+	// Only the user-token check is optional; email checks must run against SMTP.
 	for _, res := range report.Results {
 		switch res.ID {
-		case conformance.IDAccessUser, conformance.IDNotifyValidation, conformance.IDNotifySubmit,
-			conformance.IDNotifyConflict, conformance.IDNotifyStatus, conformance.IDNotifyOther, conformance.IDNarrowRefused:
+		case conformance.IDAccessUser:
 		default:
 			if res.Status != conformance.Pass {
 				t.Errorf("%s was %s (%s); the CI stack must exercise it", res.ID, res.Status, res.Detail)
 			}
 		}
+	}
+}
+
+// Exercise the public SDK through both persistent queues and the real SMTP
+// adapter. Mailpit captures messages locally; no external mail is sent.
+func TestPlatformEmailDeliveryE2E(t *testing.T) {
+	portal := os.Getenv("PLATFORM_CONFORMANCE_PORTAL")
+	if portal == "" {
+		t.Skip("run infra/scripts/test-platform-conformance.sh")
+	}
+	mailpit := os.Getenv("PLATFORM_CONFORMANCE_MAILPIT")
+	if mailpit == "" {
+		t.Fatal("SMTP capture URL is required")
+	}
+	keycloak := os.Getenv("PLATFORM_CONFORMANCE_KEYCLOAK")
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	client, err := platform.New(platform.Config{PortalURL: portal, Tokens: &platform.ClientCredentials{
+		TokenURL: keycloak + "/realms/moh-test/protocol/openid-connect/token",
+		ClientID: boundClient, ClientSecret: "ci-fake-bound-secret",
+		Scopes: []string{"notifications:read", "notifications:write"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := fmt.Sprintf("smtp-e2e-%d", time.Now().UnixNano())
+	message := platform.Notification{Title: key, Message: "External backend email delivery fixture.", Recipient: platform.Recipient{Email: "external-backend@e2e.test", Name: "External backend"}}
+	submitted, err := client.Notify(ctx, key, message)
+	if err != nil {
+		t.Fatal(err)
+	}
+	replay, err := client.Notify(ctx, key, message)
+	if err != nil || replay.ID != submitted.ID || !replay.Replayed {
+		t.Fatalf("replay: %+v, %v", replay, err)
+	}
+	for {
+		status, err := client.Notification(ctx, submitted.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if status.Status == "SENT" {
+			break
+		}
+		if status.Status == "FAILED" || status.Status == "CANCELLED" {
+			t.Fatalf("delivery failed: %+v", status)
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatalf("SMTP delivery did not complete: %+v", status)
+		case <-time.After(time.Second):
+		}
+	}
+	// The API replay must not enqueue a second SMTP message. Match the unique
+	// subject so conformance-suite messages do not affect this assertion.
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, mailpit+"/api/v1/messages", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("Mailpit: HTTP %d", resp.StatusCode)
+	}
+	var inbox struct {
+		Messages []struct {
+			ID      string
+			Subject string
+			From    struct{ Address string }
+			To      []struct{ Address string }
+		}
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&inbox); err != nil {
+		t.Fatal(err)
+	}
+	matches := 0
+	for _, mail := range inbox.Messages {
+		if mail.Subject != key {
+			continue
+		}
+		matches++
+		if mail.From.Address != "portal@conformance.test" || len(mail.To) != 1 || mail.To[0].Address != message.Recipient.Email {
+			t.Fatalf("unexpected SMTP envelope: %+v", mail)
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, mailpit+"/api/v1/message/"+mail.ID, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		detail, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var content struct{ Text string }
+		if detail.StatusCode != http.StatusOK {
+			detail.Body.Close()
+			t.Fatalf("Mailpit message: HTTP %d", detail.StatusCode)
+		}
+		err = json.NewDecoder(detail.Body).Decode(&content)
+		detail.Body.Close()
+		if err != nil || strings.TrimSuffix(content.Text, "\r\n") != message.Message {
+			t.Fatalf("SMTP body: %q, %v", content.Text, err)
+		}
+	}
+	if matches != 1 {
+		t.Fatalf("received %d matching SMTP messages, want 1", matches)
 	}
 }

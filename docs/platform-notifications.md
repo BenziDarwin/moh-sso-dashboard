@@ -8,6 +8,47 @@ assumes a bound machine identity; see the [identity contract](platform-identity.
 
 This first shared notification adapter delivers plain-text email through the existing notification-delivery and email-outbox workers. It does not expose arbitrary templates, attachments, HTML, SMS, webhooks, or broadcast role audiences. Existing admin notification features keep their current behavior.
 
+## Use email from an independently deployed application
+
+Your backend can use this API without running inside the portal or opening a
+portal browser session. It needs network access to the portal and Keycloak.
+
+1. Register and activate your application, then bind a dedicated Keycloak
+   service-account identity using the [platform client setup guide](integrations/platform-client.md#2-agree-the-identifiers-and-configure-the-portal).
+   Grant `notifications:write` and `notifications:read` in both Keycloak and the
+   portal binding. Add `identity:read` if you need identity/readiness checks.
+2. The portal operator runs the full profile, configures its SMTP account and
+   starts both delivery workers. SMTP credentials stay with the portal operator.
+3. Your backend obtains a client-credentials token and submits the JSON below
+   using the [Go client](integrations/platform-client.md) or any HTTP client.
+   Keep its client secret on the backend. Authenticate and authorize your own
+   users before allowing them to trigger an email.
+4. Persist the returned notification ID alongside your business event. Reuse a
+   stable event key and identical payload when retrying; poll the status resource
+   to distinguish acceptance from SMTP completion. Treat 409 as a conflicting
+   event payload, and respect `Retry-After` on 429.
+
+Email uses the portal's configured sender. A caller cannot select another SMTP
+account or override the sender. The public API currently accepts one recipient
+and plain text; use links to your application's authenticated pages for detail.
+See the [HTTP examples and error responses](integrations/platform-api.md#53-post-platformnotifications).
+
+## Verify the complete email flow
+
+Run `infra/scripts/test-platform-conformance.sh` with Docker and Go. Its isolated
+full-profile portal, Keycloak, PostgreSQL, Redis and Mailpit exercise real machine
+authentication, missing-scope denial, validation, idempotent replay, payload
+conflicts and status reads. Notification checks must pass; they cannot silently
+skip because email routes are absent. A separate Go-client test waits for
+`status:SENT` and verifies the sender, recipient, plain-text body and one captured
+SMTP message after replay. Mailpit keeps all fixture email local.
+
+The CI workflow also runs this stack when shared email services, workers or their
+configuration change. Unit tests guard against subjects, recipients and provider
+errors leaking into platform queue diagnostics. Real-provider inbox delivery,
+bounces and spam placement still need verification in your deployment; SMTP
+acceptance is not an inbox receipt.
+
 ## Submit a notification
 
 `POST /api/v1/platform/notifications`

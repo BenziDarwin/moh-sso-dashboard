@@ -19,6 +19,9 @@ stable within a minor version.
 
 ### Platform API client
 
+- Reject line breaks in recipient email addresses before sending, matching the
+  server validation even when a line break is trailing whitespace.
+
 - `platform/client`: a standard-library-only client for the portal's platform
   API (`Identity`, `Readiness`, `Notify`, `Notification`, `Access`).
   `ClientCredentials` obtains Keycloak client-credentials tokens and caches
