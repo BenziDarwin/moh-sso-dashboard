@@ -133,3 +133,52 @@
     font-weight: 600;
   }
 }
+
+// Keep the footer control visible while long application trees scroll.
+.moh-client-sidenav {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  > .cds--side-nav__items {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .moh-client-sidenav__tree[hidden] {
+    display: none;
+  }
+
+  .moh-client-sidenav__footer {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: flex-end;
+    padding: 0.25rem 0.5rem;
+    border-top: 1px solid var(--cds-border-subtle-01, #e0e0e0);
+    background: var(--cds-layer-01, #f4f4f4);
+  }
+
+  &.moh-client-sidenav--collapsed {
+    .moh-client-sidenav__rail-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 3rem;
+      padding: 0;
+    }
+
+    .moh-client-sidenav__rail-link .cds--side-nav__icon {
+      margin: 0;
+    }
+
+    .moh-client-sidenav__rail-link .cds--side-nav__link-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+}

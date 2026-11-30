@@ -58,3 +58,19 @@ Leaf links have document icons and retain the selected-page highlight.
 Its scoped stylesheet travels with the component; the shell controls placement
 and drawer sizing. Existing permission filtering, menu ordering, URL handling,
 keyboard expansion, and mobile focus trapping remain in the component.
+
+
+### Application navigation rail
+
+`ClientSideNav` supports an optional `collapsed` presentation flag. The shell
+sets `visible={false}` and `collapsed={true}` on desktop to retain a compact
+rail of page links. Nested destinations use the same permission filtering as
+the expanded tree; hover titles include their application/folder path. The
+expanded tree stays mounted so open folders survive collapse/expand cycles.
+Mobile drawers leave `collapsed` false and retain their existing focus and
+Escape behavior. The footer control expands or collapses navigation.
+
+This is a shared UI package change. Publish the shared-package release recorded
+in the Changeset and update the production module pins before deploying the
+rail through npm-backed builds. Workspace builds use the change immediately;
+older pinned UI packages retain their existing navigation behavior.

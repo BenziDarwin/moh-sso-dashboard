@@ -217,13 +217,13 @@ for (const [route, navLabel] of [
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(toggle).toBeVisible();
     await page.setViewportSize({ width: 1440, height: 900 });
-    if (navLabel === "Admin navigation") {
-      const rail = page.getByRole("navigation", { name: navLabel });
-      await expect(rail).toBeVisible();
-      await expect(rail).toHaveClass(/admin-layout__sidenav--collapsed/);
-    } else {
-      await expect(page.getByRole("navigation", { name: navLabel })).toHaveCount(0);
-    }
+    const rail = page.getByRole("navigation", { name: navLabel });
+    await expect(rail).toBeVisible();
+    await expect(rail).toHaveClass(
+      navLabel === "Admin navigation"
+        ? /admin-layout__sidenav--collapsed/
+        : /moh-client-sidenav--collapsed/,
+    );
     await expect(
       page.getByRole("button", { name: "Expand navigation", exact: true }),
     ).toBeVisible();
@@ -575,5 +575,78 @@ test("collapsed admin navigation keeps an accessible icon rail and restores its 
   await expect(nav).not.toHaveClass(/admin-layout__sidenav--collapsed/);
   await expect.poll(async () => (await nav.boundingBox()).width).toBe(expanded.width);
   await expect(nav.locator(".admin-layout__sidenav-heading")).toBeVisible();
+  expect(failures).toEqual([]);
+});
+
+test("application icon rail preserves permitted nested destinations, navigation and layout", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const account = {
+    ...user,
+    accessibleSystems: [
+      {
+        ...user.accessibleSystems[0],
+        navigation: JSON.stringify([
+          ...JSON.parse(navigation),
+          {
+            id: "reference",
+            label: "Reference",
+            children: [
+              {
+                id: "reference-library",
+                label: "Reference Library",
+                path: "/apps/reference-registers/library",
+                permission: "documents:read",
+              },
+              {
+                id: "private-reference",
+                label: "Restricted Reference",
+                path: "/apps/reference-registers/private",
+                permission: "ungranted:read",
+              },
+            ],
+          },
+        ]),
+      },
+    ],
+  };
+  const failures = await fixture(page, account);
+  await page.goto("/apps/dwh/data-validation");
+  const nav = page.getByRole("navigation", { name: "Application navigation" });
+  const folder = nav.getByRole("button", { name: "Reference", exact: true });
+  await folder.click();
+  await nav.getByRole("button", { name: "Collapse navigation", exact: true }).click();
+  await expect(nav).toBeVisible();
+  await expect(nav).toHaveClass(/moh-client-sidenav--collapsed/);
+  await expect(nav).toHaveCSS("width", "76px");
+  const nested = nav.getByRole("link", { name: "Reference Library", exact: true });
+  await expect(nested).toHaveAttribute(
+    "title",
+    "Data & Statistics › Reference › Reference Library",
+  );
+  await expect(nested.locator("svg")).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Restricted Reference", exact: true })).toHaveCount(0);
+  const destination = nav.getByRole("link", { name: "Data Visualizer", exact: true });
+  await destination.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/apps\/dwh\/data-visualizer$/);
+  await expect(destination).toHaveAttribute("aria-current", "page");
+  await expect(nav).toHaveCSS("width", "76px");
+  const arrow = await nav
+    .getByRole("button", { name: "Expand navigation", exact: true })
+    .boundingBox();
+  const rail = await nav.boundingBox();
+  expect(arrow.y + arrow.height).toBeGreaterThanOrEqual(rail.y + rail.height - 2);
+  const content = await page.locator(".user-layout__content-shell").boundingBox();
+  expect(content.x).toBeGreaterThanOrEqual(rail.width);
+  await expect(nav.locator("img")).toHaveCount(0);
+  await nav.getByRole("button", { name: "Expand navigation", exact: true }).click();
+  await expect(folder).toHaveAttribute("aria-expanded", "true");
+  await nav.getByRole("button", { name: "Collapse navigation", exact: true }).click();
+  await page.reload();
+  await expect(nav).toHaveClass(/moh-client-sidenav--collapsed/);
+  await expect(nav).toHaveCSS("width", "76px");
+  await page.screenshot({ path: "/tmp/moh-application-icon-rail.png" });
   expect(failures).toEqual([]);
 });
