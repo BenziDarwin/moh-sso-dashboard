@@ -1,6 +1,18 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, type ComponentType } from "react";
 import { SideNav, SideNavItems, SideNavLink, SideNavMenu } from "@carbon/react";
-import { ChevronLeft, ChevronRight, Document, Folder, FolderOpen } from "@carbon/react/icons";
+import {
+  ChartLineData,
+  ChevronLeft,
+  ChevronRight,
+  Document,
+  Folder,
+  FolderOpen,
+  IbmJrs,
+  Settings,
+  Task,
+  User,
+  WarningAlt,
+} from "@carbon/react/icons";
 
 import type { Client, SystemNavigationItem } from "@moh-sso/types";
 import { useFocusTrap } from "../../accessibility";
@@ -302,6 +314,39 @@ function getClientLabel(client: Client): string {
   return client.name || client.clientId || "Application";
 }
 
+type RailItem = { item: SideNavItem; trail: string[] };
+
+// The input has already passed the same permission filtering as the tree.
+// Include nested destinations without depending on an expanded folder.
+function collectRailItems(items: SideNavItem[], trail: string[] = []): RailItem[] {
+  return sortItems(items).flatMap((item) => {
+    const nextTrail = [...trail, item.label];
+    return [
+      ...(normalizePath(item.path) ? [{ item, trail: nextTrail }] : []),
+      ...collectRailItems(item.children ?? [], nextTrail),
+    ];
+  });
+}
+
+const railIcons: Record<string, ComponentType<{ size?: number | string }>> = {
+  dashboard: ChartLineData,
+  dashboards: ChartLineData,
+  chart: ChartLineData,
+  "data-visualizer": ChartLineData,
+  action: Task,
+  tracker: Task,
+  "data-validation": Task,
+  "issue-summary": Task,
+  "registered-issues": Task,
+  reporting: IbmJrs,
+  "report-scheduler": IbmJrs,
+  "warning-alt": WarningAlt,
+  surveillance: WarningAlt,
+  settings: Settings,
+  user: User,
+  profile: User,
+};
+
 /* --------------------------------
  * Recursive item
  * -------------------------------- */
@@ -383,6 +428,8 @@ type ClientSideNavProps = {
   hrefPrefix?: string;
   hasPermission?: (permission: string) => boolean;
   visible?: boolean;
+  /** Retain page icons when hidden on desktop. Mobile drawers leave this false. */
+  collapsed?: boolean;
   onToggleVisibility?: () => void;
 };
 
@@ -393,9 +440,12 @@ export function ClientSideNav({
   onNavigate,
   hasPermission,
   visible = true,
+  collapsed = false,
   onToggleVisibility,
   hrefPrefix = "",
 }: ClientSideNavProps) {
+  const showRail = collapsed && !visible;
+  const hidden = !visible && !showRail;
   const navRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const shouldTrapFocus =
@@ -424,6 +474,18 @@ export function ClientSideNav({
       });
   }, [clients, hasPermission]);
 
+  const railItems = useMemo(() => {
+    const seen = new Set<string>();
+    return navClients.flatMap(({ client, items }) =>
+      collectRailItems(items, [getClientLabel(client)]).filter(({ item }) => {
+        const path = normalizePath(item.path);
+        if (seen.has(path)) return false;
+        seen.add(path);
+        return true;
+      }),
+    );
+  }, [navClients]);
+
   useFocusTrap({
     active: shouldTrapFocus,
     containerRef: navRef,
@@ -444,7 +506,7 @@ export function ClientSideNav({
 
   return (
     <>
-      {!visible && onToggleVisibility ? (
+      {hidden && onToggleVisibility ? (
         <button
           type="button"
           className="moh-client-sidenav__toggle moh-client-sidenav__toggle--rail"
@@ -463,61 +525,95 @@ export function ClientSideNav({
         id="user-sidenav"
         isFixedNav
         expanded
-        aria-hidden={!visible}
-        inert={!visible}
+        aria-hidden={hidden}
+        inert={hidden}
         aria-label="Application navigation"
-        className="moh-client-sidenav"
+        className={`moh-client-sidenav${showRail ? " moh-client-sidenav--collapsed" : ""}`}
       >
         <SideNavItems>
-          <div className="moh-client-sidenav__header">
-            <div className="moh-client-sidenav__heading">
-              <span className="moh-client-sidenav__kicker">Applications</span>
-              <span className="moh-client-sidenav__title">Workspace</span>
+          <div className="moh-client-sidenav__tree" hidden={showRail}>
+            <div className="moh-client-sidenav__header">
+              <div className="moh-client-sidenav__heading">
+                <span className="moh-client-sidenav__kicker">Applications</span>
+                <span className="moh-client-sidenav__title">Workspace</span>
+              </div>
             </div>
 
-            {onToggleVisibility ? (
-              <button
-                ref={closeButtonRef}
-                type="button"
-                className="moh-client-sidenav__toggle"
-                aria-label="Collapse navigation"
-                title="Collapse navigation"
-                aria-controls="user-sidenav"
-                aria-expanded={visible}
-                onClick={onToggleVisibility}
-              >
-                <ChevronLeft size={20} aria-hidden="true" />
-              </button>
-            ) : null}
+            {navClients.map(({ client, items }) => {
+              const clientActive =
+                client.clientId === activeClient?.clientId ||
+                items.some((item) => hasActiveChild(item, currentPath));
+
+              return (
+                <SideNavMenu
+                  key={client.clientId}
+                  className="moh-portal-nav-folder"
+                  renderIcon={PortalFolderIcon}
+                  title={getClientLabel(client)}
+                  defaultExpanded={clientActive}
+                  isActive={clientActive}
+                >
+                  {items.map((item) => (
+                    <RenderSideNavItem
+                      key={item.id}
+                      item={item}
+                      currentPath={currentPath}
+                      onNavigate={handleNavigate}
+                      hrefPrefix={hrefPrefix}
+                    />
+                  ))}
+                </SideNavMenu>
+              );
+            })}
           </div>
-
-          {navClients.map(({ client, items }) => {
-            const clientActive =
-              client.clientId === activeClient?.clientId ||
-              items.some((item) => hasActiveChild(item, currentPath));
-
-            return (
-              <SideNavMenu
-                key={client.clientId}
-                className="moh-portal-nav-folder"
-                renderIcon={PortalFolderIcon}
-                title={getClientLabel(client)}
-                defaultExpanded={clientActive}
-                isActive={clientActive}
-              >
-                {items.map((item) => (
-                  <RenderSideNavItem
-                    key={item.id}
-                    item={item}
-                    currentPath={currentPath}
-                    onNavigate={handleNavigate}
-                    hrefPrefix={hrefPrefix}
-                  />
-                ))}
-              </SideNavMenu>
-            );
-          })}
+          {showRail
+            ? railItems.map(({ item, trail }) => {
+                const path = normalizePath(item.path);
+                const active = isActivePath(currentPath, path);
+                const Icon =
+                  railIcons[item.icon?.toLowerCase() ?? ""] ?? railIcons[item.id] ?? Document;
+                return (
+                  <SideNavLink
+                    key={path}
+                    className="moh-client-sidenav__rail-link"
+                    renderIcon={Icon}
+                    aria-label={item.label}
+                    title={trail.join(" › ")}
+                    isActive={active}
+                    aria-current={active ? "page" : undefined}
+                    href={`${hrefPrefix.replace(/\/$/, "")}${path}`}
+                    onClick={(event) => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      handleNavigate(path);
+                    }}
+                  >
+                    {item.label}
+                  </SideNavLink>
+                );
+              })
+            : null}
         </SideNavItems>
+        <div className="moh-client-sidenav__footer">
+          {onToggleVisibility ? (
+            <button
+              ref={closeButtonRef}
+              type="button"
+              className="moh-client-sidenav__toggle"
+              aria-label={showRail ? "Expand navigation" : "Collapse navigation"}
+              title={showRail ? "Expand navigation" : "Collapse navigation"}
+              aria-controls="user-sidenav"
+              aria-expanded={visible}
+              onClick={onToggleVisibility}
+            >
+              {showRail ? (
+                <ChevronRight size={20} aria-hidden="true" />
+              ) : (
+                <ChevronLeft size={20} aria-hidden="true" />
+              )}
+            </button>
+          ) : null}
+        </div>
       </SideNav>
     </>
   );

@@ -48,6 +48,7 @@ export default function UserLayout() {
           {hasSideNav && (
             <ConnectedClientSideNav
               visible={isSideNavVisible}
+              collapsed={!isSideNavVisible && !navigation.compact}
               onToggleVisibility={navigation.toggle}
             />
           )}
