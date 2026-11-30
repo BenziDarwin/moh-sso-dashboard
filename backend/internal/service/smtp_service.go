@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/moh-sso-dashboard/internal/config"
 	emailutil "github.com/moh-sso-dashboard/internal/email"
@@ -225,8 +226,11 @@ func (s *SMTPService) Send(ctx context.Context, msg model.Message) (sendErr erro
 		hostLower == "localhost" ||
 		hostLower == "127.0.0.1"
 
+	connectTimeout, sendTimeout := smtpTimeouts(s.cfg.SMTP.ConnectTimeout, s.cfg.SMTP.SendTimeout)
 	clientOptions := []mail.Option{
 		mail.WithPort(s.cfg.SMTP.Port),
+		mail.WithTimeout(connectTimeout),
+		mail.WithDialContextFunc(emailutil.DialWithDeadline(connectTimeout + sendTimeout)),
 	}
 
 	tlsPolicy := "TLSMandatory"
@@ -270,7 +274,9 @@ func (s *SMTPService) Send(ctx context.Context, msg model.Message) (sendErr erro
 		return fmt.Errorf("create smtp client: %w", err)
 	}
 
-	if err := client.DialAndSendWithContext(ctx, m); err != nil {
+	sendCtx, cancel := context.WithTimeout(ctx, connectTimeout+sendTimeout)
+	defer cancel()
+	if err := client.DialAndSendWithContext(sendCtx, m); err != nil {
 		s.logger.Error(
 			"failed to send email",
 			"error", safeLogError(err),
@@ -296,6 +302,18 @@ func (s *SMTPService) Send(ctx context.Context, msg model.Message) (sendErr erro
 	)
 
 	return nil
+}
+
+// smtpTimeouts returns the connection timeout (dial and each SMTP command) and
+// the extra time allowed for the whole send, falling back to 10s and 15s.
+func smtpTimeouts(connect, send time.Duration) (time.Duration, time.Duration) {
+	if connect <= 0 {
+		connect = 10 * time.Second
+	}
+	if send <= 0 {
+		send = 15 * time.Second
+	}
+	return connect, send
 }
 
 func normalizeFromAddress(from *model.Address, cfg *config.Config) *model.Address {

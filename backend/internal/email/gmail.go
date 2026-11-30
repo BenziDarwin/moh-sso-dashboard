@@ -136,6 +136,7 @@ func SendEmailViaGM(ctx context.Context, msg model.Message, appCfg *config.Confi
 	clientOptions := []mail.Option{
 		mail.WithPort(port),
 		mail.WithTimeout(15 * time.Second),
+		mail.WithDialContextFunc(DialWithDeadline(30 * time.Second)),
 	}
 
 	if isLocal {
