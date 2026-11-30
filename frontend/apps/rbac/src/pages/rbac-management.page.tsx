@@ -18,7 +18,7 @@ import {
   useListRbacSystemsQuery,
 } from "../api";
 import { PERMISSIONS, useAuthorization } from "@moh-sso/auth";
-import { PageLoading, PageShell } from "@moh-sso/ui";
+import { PageShell } from "@moh-sso/ui";
 
 import { EffectiveAccessPanel } from "../components/EffectiveAccessPanel";
 import { GovernanceToolsPanel } from "../components/GovernanceToolsPanel";
@@ -94,8 +94,6 @@ function RbacWorkspace() {
   const canWritePermissions = can(PERMISSIONS.rbacPermissionsWrite);
 
   const { data: systems = [], isLoading: systemsLoading } = useListRbacSystemsQuery();
-  const { data: permissions = [], isLoading: permissionsLoading } = useListRbacPermissionsQuery();
-  const categories = useMemo(() => groupPermissions(permissions), [permissions]);
 
   const [scope, setScope] = useState<Scope>("application");
   const [applicationSection, setApplicationSection] = useState<ApplicationSection>("settings");
@@ -104,6 +102,15 @@ function RbacWorkspace() {
   const [opened, setOpened] = useState<Set<string>>(() => new Set(["settings"]));
   const [selectedClientId, setSelectedClientId] = useState("");
   const [registering, setRegistering] = useState(false);
+  const needsPermissions =
+    opened.has("system-roles") || opened.has("realm-roles") || opened.has("groups");
+  const { data: permissions = [], isLoading: permissionsLoading } = useListRbacPermissionsQuery(
+    undefined,
+    {
+      skip: !needsPermissions,
+    },
+  );
+  const categories = useMemo(() => groupPermissions(permissions), [permissions]);
 
   const activeClientId = registering ? "" : selectedClientId || systems[0]?.clientId || "";
   const { currentData: system, isFetching: systemLoading } = useGetRbacSystemQuery(activeClientId, {
@@ -143,11 +150,8 @@ function RbacWorkspace() {
       showApplicationSection("settings");
     });
 
-  if (systemsLoading || permissionsLoading) {
-    return <PageLoading description="Loading RBAC mappings..." />;
-  }
-
   const needsApplication = (content: ReactNode) => {
+    if (systemsLoading) return <InlineLoading description="Loading applications..." />;
     if (registering) {
       return (
         <p className="rbac-empty rbac-empty--card">
@@ -210,14 +214,18 @@ function RbacWorkspace() {
       ),
     "system-roles": () =>
       needsApplication(
-        system && (
-          <SystemRolesPanel
-            key={system.clientId}
-            system={system}
-            categories={categories}
-            canWriteRoles={canWriteRoles}
-            canWritePermissions={canWritePermissions}
-          />
+        permissionsLoading ? (
+          <InlineLoading description="Loading permissions..." />
+        ) : (
+          system && (
+            <SystemRolesPanel
+              key={system.clientId}
+              system={system}
+              categories={categories}
+              canWriteRoles={canWriteRoles}
+              canWritePermissions={canWritePermissions}
+            />
+          )
         ),
       ),
     "identity-sync": () => (
@@ -235,17 +243,23 @@ function RbacWorkspace() {
   };
 
   const portalContent: Record<PortalSection, () => ReactNode> = {
-    "realm-roles": () => (
-      <RealmPermissionsPanel categories={categories} canWritePermissions={canWritePermissions} />
-    ),
-    groups: () => (
-      <GroupsPanel
-        systems={systems}
-        categories={categories}
-        canWriteRoles={canWriteRoles}
-        canWritePermissions={canWritePermissions}
-      />
-    ),
+    "realm-roles": () =>
+      permissionsLoading ? (
+        <InlineLoading description="Loading permissions..." />
+      ) : (
+        <RealmPermissionsPanel categories={categories} canWritePermissions={canWritePermissions} />
+      ),
+    groups: () =>
+      permissionsLoading ? (
+        <InlineLoading description="Loading permissions..." />
+      ) : (
+        <GroupsPanel
+          systems={systems}
+          categories={categories}
+          canWriteRoles={canWriteRoles}
+          canWritePermissions={canWritePermissions}
+        />
+      ),
     "effective-access": () => <EffectiveAccessPanel />,
     sync: () => <SyncDriftPanel />,
     governance: () => <GovernanceToolsPanel activeClientId={activeClientId} />,

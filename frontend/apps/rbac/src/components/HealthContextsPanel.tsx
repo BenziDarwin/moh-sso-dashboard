@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import {
   Button,
   InlineLoading,
   InlineNotification,
+  Pagination,
   Search,
   Select,
   SelectItem,
@@ -11,6 +12,8 @@ import {
   Toggle,
 } from "@carbon/react";
 import { Add, Save, TrashCan } from "@carbon/react/icons";
+
+import { HealthContextPicker } from "./HealthContextPicker";
 
 import { useListUsersQuery } from "@moh-sso/users";
 import { useModal, useToast } from "@moh-sso/ui";
@@ -42,11 +45,7 @@ import type {
   HealthContextType,
 } from "../types";
 
-function HealthContextDriftPanel({
-  contexts,
-}: {
-  contexts: HealthContextNode[];
-}) {
+function HealthContextDriftPanel({ contexts }: { contexts: HealthContextNode[] }) {
   const toast = useToast();
   const { openModal, closeModal } = useModal();
   const drift = useGetHealthContextDriftQuery();
@@ -55,15 +54,10 @@ function HealthContextDriftPanel({
   const [mappings, setMappings] = useState<Record<string, HealthContextSyncMapping>>({});
 
   const driftedItems = (drift.data?.items ?? []).filter((item) => item.status !== "IN_SYNC");
-  const selectedMappings = Object.values(mappings).filter(
-    (mapping) => mapping.contextNodeId,
-  );
+  const selectedMappings = Object.values(mappings).filter((mapping) => mapping.contextNodeId);
   const request = { mappings: selectedMappings, replaceExisting: false };
 
-  const updateMapping = (
-    groupId: string,
-    values: Partial<HealthContextSyncMapping>,
-  ) => {
+  const updateMapping = (groupId: string, values: Partial<HealthContextSyncMapping>) => {
     setMappings((current) => ({
       ...current,
       [groupId]: {
@@ -83,8 +77,8 @@ function HealthContextDriftPanel({
       content: (
         <p>
           Apply {selectedMappings.length} explicit group mapping
-          {selectedMappings.length === 1 ? "" : "s"}? Existing mappings not listed here
-          will be retained.
+          {selectedMappings.length === 1 ? "" : "s"}? Existing mappings not listed here will be
+          retained.
         </p>
       ),
       primaryAction: {
@@ -100,10 +94,7 @@ function HealthContextDriftPanel({
               `${result.appliedMappings} mappings across ${result.affectedGroups} groups.`,
             );
           } catch (error) {
-            toast.error(
-              "Unable to apply mappings",
-              apiError(error, "No mappings were changed."),
-            );
+            toast.error("Unable to apply mappings", apiError(error, "No mappings were changed."));
           }
         },
       },
@@ -143,7 +134,10 @@ function HealthContextDriftPanel({
       ) : null}
       <div className="health-context-drift__items">
         {driftedItems.map((item) => (
-          <div className="health-context-drift__item" key={`${item.groupId}:${item.contextNodeId ?? "none"}`}>
+          <div
+            className="health-context-drift__item"
+            key={`${item.groupId}:${item.contextNodeId ?? "none"}`}
+          >
             <div>
               <strong>{item.groupPath}</strong>
               <p>{item.recommendedAction}</p>
@@ -151,29 +145,15 @@ function HealthContextDriftPanel({
                 {item.status.replaceAll("_", " ")}
               </Tag>
             </div>
-            <Select
+            <HealthContextPicker
               id={`health-context-drift-context-${item.groupId}`}
-              labelText="Health context"
+              titleText="Health context"
+              contexts={contexts}
+              enabledOnly
               value={mappings[item.groupId]?.contextNodeId ?? ""}
-              disabled={
-                item.status === "MISSING_KEYCLOAK_LINK" ||
-                item.status === "DISABLED_GROUP"
-              }
-              onChange={(event) =>
-                updateMapping(item.groupId, { contextNodeId: event.target.value })
-              }
-            >
-              <SelectItem value="" text="Select context" />
-              {contexts
-                .filter((context) => context.enabled)
-                .map((context) => (
-                  <SelectItem
-                    key={context.id}
-                    value={context.id}
-                    text={`${context.name} (${context.code})`}
-                  />
-                ))}
-            </Select>
+              disabled={item.status === "MISSING_KEYCLOAK_LINK" || item.status === "DISABLED_GROUP"}
+              onChange={(contextNodeId) => updateMapping(item.groupId, { contextNodeId })}
+            />
             <Select
               id={`health-context-drift-scope-${item.groupId}`}
               labelText="Scope"
@@ -186,10 +166,7 @@ function HealthContextDriftPanel({
               }
             >
               <SelectItem value="NODE_ONLY" text="Node only" />
-              <SelectItem
-                value="NODE_AND_DESCENDANTS"
-                text="Node and descendants"
-              />
+              <SelectItem value="NODE_AND_DESCENDANTS" text="Node and descendants" />
             </Select>
           </div>
         ))}
@@ -215,10 +192,7 @@ function HealthContextDriftPanel({
         >
           Preview changes
         </Button>
-        <Button
-          disabled={!preview.data?.valid || applyState.isLoading}
-          onClick={confirmApply}
-        >
+        <Button disabled={!preview.data?.valid || applyState.isLoading} onClick={confirmApply}>
           Apply previewed mappings
         </Button>
       </div>
@@ -259,9 +233,7 @@ function apiError(error: unknown, fallback: string) {
   return value.data?.error?.message || value.data?.message || fallback;
 }
 
-function assignmentPayload(
-  assignment: HealthContextAssignment,
-): HealthContextAssignmentPayload {
+function assignmentPayload(assignment: HealthContextAssignment): HealthContextAssignmentPayload {
   return {
     contextNodeId: assignment.contextNodeId,
     scopeMode: assignment.scopeMode,
@@ -281,8 +253,8 @@ function ContextAssignmentEditor({
   contexts: HealthContextNode[];
 }) {
   const toast = useToast();
-  const { data: users = [] } = useListUsersQuery();
-  const { data: groups = [] } = useListRbacGroupsQuery();
+  const { data: users = [] } = useListUsersQuery(undefined, { skip: kind !== "user" });
+  const { data: groups = [] } = useListRbacGroupsQuery(undefined, { skip: kind !== "group" });
   const targets =
     kind === "user"
       ? users.map((user) => ({
@@ -295,8 +267,7 @@ function ContextAssignmentEditor({
         }));
   const [targetId, setTargetId] = useState("");
   const [contextId, setContextId] = useState("");
-  const [scopeMode, setScopeMode] =
-    useState<HealthContextScopeMode>("NODE_ONLY");
+  const [scopeMode, setScopeMode] = useState<HealthContextScopeMode>("NODE_ONLY");
 
   const userAssignments = useListUserHealthContextsQuery(targetId, {
     skip: kind !== "user" || !targetId,
@@ -306,8 +277,7 @@ function ContextAssignmentEditor({
   });
   const assignments =
     kind === "user" ? (userAssignments.data ?? []) : (groupAssignments.data ?? []);
-  const loading =
-    kind === "user" ? userAssignments.isFetching : groupAssignments.isFetching;
+  const loading = kind === "user" ? userAssignments.isFetching : groupAssignments.isFetching;
   const [replaceUser, userMutation] = useReplaceUserHealthContextsMutation();
   const [replaceGroup, groupMutation] = useReplaceGroupHealthContextsMutation();
 
@@ -343,9 +313,7 @@ function ContextAssignmentEditor({
 
   const removeAssignment = (assignmentId: string) => {
     void replace(
-      assignments
-        .filter((assignment) => assignment.id !== assignmentId)
-        .map(assignmentPayload),
+      assignments.filter((assignment) => assignment.id !== assignmentId).map(assignmentPayload),
     );
   };
 
@@ -367,36 +335,22 @@ function ContextAssignmentEditor({
       {targetId ? (
         <>
           <div className="health-context-assignments__add">
-            <Select
+            <HealthContextPicker
               id={`health-context-${kind}-node`}
-              labelText="Health context"
+              titleText="Health context"
+              contexts={contexts}
+              enabledOnly
               value={contextId}
-              onChange={(event) => setContextId(event.target.value)}
-            >
-              <SelectItem value="" text="Select context" />
-              {contexts
-                .filter((context) => context.enabled)
-                .map((context) => (
-                  <SelectItem
-                    key={context.id}
-                    value={context.id}
-                    text={`${context.name} (${context.code})`}
-                  />
-                ))}
-            </Select>
+              onChange={setContextId}
+            />
             <Select
               id={`health-context-${kind}-scope`}
               labelText="Scope"
               value={scopeMode}
-              onChange={(event) =>
-                setScopeMode(event.target.value as HealthContextScopeMode)
-              }
+              onChange={(event) => setScopeMode(event.target.value as HealthContextScopeMode)}
             >
               <SelectItem value="NODE_ONLY" text="This context only" />
-              <SelectItem
-                value="NODE_AND_DESCENDANTS"
-                text="Context and descendants"
-              />
+              <SelectItem value="NODE_AND_DESCENDANTS" text="Context and descendants" />
             </Select>
             <Button
               size="md"
@@ -417,9 +371,7 @@ function ContextAssignmentEditor({
               <p>No direct assignments. Group-derived access remains separate.</p>
             ) : (
               assignments.map((assignment) => {
-                const context = contexts.find(
-                  (item) => item.id === assignment.contextNodeId,
-                );
+                const context = contexts.find((item) => item.id === assignment.contextNodeId);
                 return (
                   <div key={assignment.id}>
                     <span>
@@ -452,11 +404,19 @@ function ContextAssignmentEditor({
 export function HealthContextsPanel() {
   const toast = useToast();
   const { openModal, closeModal } = useModal();
-  const { data: contexts = [], isLoading } = useListHealthContextsQuery({
+  const {
+    data: contexts = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useListHealthContextsQuery({
     includeDisabled: true,
   });
   const [selectedId, setSelectedId] = useState("");
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
   const [creating, setCreating] = useState(false);
   const selected = contexts.find((context) => context.id === selectedId);
   const [draft, setDraft] = useState<HealthContextNodePayload>(emptyDraft);
@@ -486,15 +446,15 @@ export function HealthContextsPanel() {
   }, [creating, selected]);
 
   const visibleContexts = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    const term = deferredSearch.trim().toLowerCase();
     if (!term) return contexts;
     return contexts.filter((context) =>
-      [context.code, context.name, context.contextType]
-        .join(" ")
-        .toLowerCase()
-        .includes(term),
+      [context.code, context.name, context.contextType].join(" ").toLowerCase().includes(term),
     );
-  }, [contexts, search]);
+  }, [contexts, deferredSearch]);
+
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(visibleContexts.length / pageSize)));
+  const pageContexts = visibleContexts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const beginCreate = () => {
     setCreating(true);
@@ -530,8 +490,8 @@ export function HealthContextsPanel() {
       title: "Delete health context",
       content: (
         <p>
-          Delete <strong>{selected.name}</strong>? Contexts with children or assignments
-          cannot be deleted.
+          Delete <strong>{selected.name}</strong>? Contexts with children or assignments cannot be
+          deleted.
         </p>
       ),
       primaryAction: {
@@ -580,18 +540,43 @@ export function HealthContextsPanel() {
             <h3>Health hierarchy</h3>
             <p>Authorization scopes managed by the portal database.</p>
           </div>
-          <Button hasIconOnly kind="ghost" renderIcon={Add} iconDescription="Create context" onClick={beginCreate} />
+          <Button
+            hasIconOnly
+            kind="ghost"
+            renderIcon={Add}
+            iconDescription="Create context"
+            onClick={beginCreate}
+          />
         </div>
         <Search
           id="health-context-search"
           labelText="Search health contexts"
           placeholder="Search code, name, or type"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setPage(1);
+          }}
         />
         {isLoading ? <InlineLoading description="Loading hierarchy" /> : null}
+        {isError ? (
+          <>
+            <InlineNotification
+              kind="error"
+              title="Unable to load hierarchy"
+              subtitle="Try loading the health contexts again."
+              hideCloseButton
+            />
+            <Button kind="ghost" onClick={() => void refetch()}>
+              Retry hierarchy
+            </Button>
+          </>
+        ) : null}
+        {!isLoading && !isError && visibleContexts.length === 0 ? (
+          <p>No health contexts match your search.</p>
+        ) : null}
         <div className="health-context-admin__nodes">
-          {visibleContexts.map((context) => (
+          {pageContexts.map((context) => (
             <button
               type="button"
               key={context.id}
@@ -609,6 +594,16 @@ export function HealthContextsPanel() {
             </button>
           ))}
         </div>
+        <Pagination
+          page={currentPage}
+          pageSize={pageSize}
+          pageSizes={[25, 50, 100]}
+          totalItems={visibleContexts.length}
+          onChange={({ page: nextPage, pageSize: nextSize }) => {
+            setPage(nextPage);
+            setPageSize(nextSize);
+          }}
+        />
       </div>
 
       <div className="health-context-admin__detail">
@@ -657,26 +652,23 @@ export function HealthContextsPanel() {
                   <SelectItem key={type} value={type} text={type.replaceAll("_", " ")} />
                 ))}
               </Select>
-              <Select
+              <HealthContextPicker
                 id="health-context-parent"
-                labelText="Parent"
+                titleText="Parent"
+                contexts={contexts}
+                excludeId={selectedId}
                 value={draft.parentId ?? ""}
-                onChange={(event) =>
-                  setDraft((value) => ({ ...value, parentId: event.target.value || null }))
+                onChange={(parentId) =>
+                  setDraft((value) => ({ ...value, parentId: parentId || null }))
                 }
-              >
-                <SelectItem value="" text="No parent" />
-                {contexts
-                  .filter((context) => context.id !== selectedId)
-                  .map((context) => (
-                    <SelectItem key={context.id} value={context.id} text={`${context.name} (${context.code})`} />
-                  ))}
-              </Select>
+              />
               <TextInput
                 id="health-context-source"
                 labelText="Source"
                 value={draft.source}
-                onChange={(event) => setDraft((value) => ({ ...value, source: event.target.value }))}
+                onChange={(event) =>
+                  setDraft((value) => ({ ...value, source: event.target.value }))
+                }
               />
               <Toggle
                 id="health-context-enabled"
@@ -688,7 +680,12 @@ export function HealthContextsPanel() {
               />
               <Button
                 renderIcon={Save}
-                disabled={!draft.code.trim() || !draft.name.trim() || createState.isLoading || updateState.isLoading}
+                disabled={
+                  !draft.code.trim() ||
+                  !draft.name.trim() ||
+                  createState.isLoading ||
+                  updateState.isLoading
+                }
                 onClick={() => void save()}
               >
                 Save context
@@ -700,9 +697,21 @@ export function HealthContextsPanel() {
                 <section className="health-context-aliases">
                   <h4>External identifiers</h4>
                   <div className="health-context-aliases__form">
-                    <TextInput id="health-context-alias-namespace" labelText="Namespace" value={aliasNamespace} onChange={(event) => setAliasNamespace(event.target.value)} />
-                    <TextInput id="health-context-alias-id" labelText="External ID" value={aliasExternalId} onChange={(event) => setAliasExternalId(event.target.value)} />
-                    <Button kind="tertiary" onClick={() => void saveAlias()}>Map identifier</Button>
+                    <TextInput
+                      id="health-context-alias-namespace"
+                      labelText="Namespace"
+                      value={aliasNamespace}
+                      onChange={(event) => setAliasNamespace(event.target.value)}
+                    />
+                    <TextInput
+                      id="health-context-alias-id"
+                      labelText="External ID"
+                      value={aliasExternalId}
+                      onChange={(event) => setAliasExternalId(event.target.value)}
+                    />
+                    <Button kind="tertiary" onClick={() => void saveAlias()}>
+                      Map identifier
+                    </Button>
                   </div>
                   <div className="health-context-aliases__list">
                     {(aliases.data ?? []).map((alias) => (
@@ -710,7 +719,9 @@ export function HealthContextsPanel() {
                         key={alias.id}
                         type="blue"
                         filter
-                        onClose={() => void deleteAlias({ contextId: selected.id, aliasId: alias.id })}
+                        onClose={() =>
+                          void deleteAlias({ contextId: selected.id, aliasId: alias.id })
+                        }
                       >
                         {alias.namespace}: {alias.externalId}
                       </Tag>

@@ -53,11 +53,20 @@ type GovernanceToolsPanelProps = {
 
 export function GovernanceToolsPanel({ activeClientId }: GovernanceToolsPanelProps) {
   const confirmAction = useConfirm();
+  const [activeSection, setActiveSection] = useState<GovernanceSection>("permissions");
   const { data: permissions = [] } = useListRbacPermissionsQuery();
-  const { data: templates = [] } = useListRbacRoleTemplatesQuery();
-  const { data: accessRequests = [] } = useListAccessRequestsQuery();
-  const { data: changeRequests = [] } = useListChangeRequestsQuery();
-  const { data: exportedSeed } = useExportRbacSeedQuery();
+  const { data: templates = [] } = useListRbacRoleTemplatesQuery(undefined, {
+    skip: activeSection !== "templates",
+  });
+  const { data: accessRequests = [] } = useListAccessRequestsQuery(undefined, {
+    skip: activeSection !== "access",
+  });
+  const { data: changeRequests = [] } = useListChangeRequestsQuery(undefined, {
+    skip: activeSection !== "changes",
+  });
+  const { data: exportedSeed } = useExportRbacSeedQuery(undefined, {
+    skip: activeSection !== "import-export",
+  });
 
   const [selectedPermission, setSelectedPermission] = useState("");
   const [permissionDescription, setPermissionDescription] = useState("");
@@ -73,7 +82,6 @@ export function GovernanceToolsPanel({ activeClientId }: GovernanceToolsPanelPro
   const [removePermissions, setRemovePermissions] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [simulation, setSimulation] = useState<RbacSimulationResult | null>(null);
-  const [activeSection, setActiveSection] = useState<GovernanceSection>("permissions");
 
   const [updatePermission] = useUpdateRbacPermissionMetadataMutation();
   const [previewImport, { data: importPreview }] = usePreviewRbacImportMutation();
