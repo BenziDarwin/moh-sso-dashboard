@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"github.com/moh-sso-dashboard/internal/service"
 	"net"
 	"strings"
 	"time"
@@ -144,7 +145,8 @@ func emailConfigCheck(cfg *config.Config) checkResult {
 		}
 		return checkResult{Name: "email", OK: false, Message: "missing " + strings.Join(missing, ", ")}
 	}
-	return checkResult{Name: "email", OK: true, Message: fmt.Sprintf("%s:%d configured", cfg.SMTP.Host, cfg.SMTP.Port)}
+	account := service.PlatformSMTPAccount(cfg)
+	return checkResult{Name: "email", OK: true, Message: fmt.Sprintf("%s:%d configured (%s account)", account.Host, account.Port, account.Name)}
 }
 
 func storageConfigCheck(cfg *config.Config) checkResult {

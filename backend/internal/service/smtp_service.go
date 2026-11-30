@@ -18,6 +18,7 @@ import (
 
 type SMTPService struct {
 	cfg       *config.Config
+	account   SMTPAccount
 	templates *TemplateManager
 	logger    *logger.Logger
 }
@@ -35,24 +36,28 @@ func NewSMTPService(
 		return nil, errors.New("logger is required")
 	}
 
-	if strings.TrimSpace(cfg.SMTP.Host) == "" {
+	account := PlatformSMTPAccount(cfg)
+	if account.Host == "" {
 		return nil, errors.New("smtp host is required")
 	}
 
-	if cfg.SMTP.Port <= 0 {
+	if account.Port <= 0 {
 		return nil, errors.New("smtp port is required")
 	}
 
-	if strings.TrimSpace(cfg.SMTP.FromEmail) == "" {
+	if account.FromEmail == "" {
 		return nil, errors.New("smtp from email is required")
 	}
 
-	if strings.TrimSpace(cfg.SMTP.FromName) == "" {
+	if account.FromName == "" {
 		return nil, errors.New("smtp from name is required")
 	}
 
+	logger.Info("platform email uses the " + account.Name + " SMTP account")
+
 	return &SMTPService{
 		cfg:       cfg,
+		account:   account,
 		templates: tm,
 		logger:    logger,
 	}, nil
@@ -135,7 +140,7 @@ func (s *SMTPService) Send(ctx context.Context, msg model.Message) (sendErr erro
 
 	m := mail.NewMsg()
 
-	from := normalizeFromAddress(msg.From, s.cfg)
+	from := normalizeFromAddress(msg.From, s.account)
 	if err := setFromAddress(m, from); err != nil {
 		s.logger.Error(
 			"failed to set email from address",
@@ -219,16 +224,16 @@ func (s *SMTPService) Send(ctx context.Context, msg model.Message) (sendErr erro
 		return err
 	}
 
-	host := strings.TrimSpace(s.cfg.SMTP.Host)
+	host := s.account.Host
 	hostLower := strings.ToLower(host)
 
 	isLocalSMTP := hostLower == "mailhog" ||
 		hostLower == "localhost" ||
 		hostLower == "127.0.0.1"
 
-	connectTimeout, sendTimeout := smtpTimeouts(s.cfg.SMTP.ConnectTimeout, s.cfg.SMTP.SendTimeout)
+	connectTimeout, sendTimeout := smtpTimeouts(s.account.ConnectTimeout, s.account.SendTimeout)
 	clientOptions := []mail.Option{
-		mail.WithPort(s.cfg.SMTP.Port),
+		mail.WithPort(s.account.Port),
 		mail.WithTimeout(connectTimeout),
 		mail.WithDialContextFunc(emailutil.DialWithDeadline(connectTimeout + sendTimeout)),
 	}
@@ -241,11 +246,11 @@ func (s *SMTPService) Send(ctx context.Context, msg model.Message) (sendErr erro
 		clientOptions = append(clientOptions, mail.WithTLSPolicy(mail.TLSMandatory))
 	}
 
-	if strings.TrimSpace(s.cfg.SMTP.Username) != "" {
+	if s.account.Username != "" {
 		clientOptions = append(
 			clientOptions,
-			mail.WithUsername(strings.TrimSpace(s.cfg.SMTP.Username)),
-			mail.WithPassword(s.cfg.SMTP.Password),
+			mail.WithUsername(s.account.Username),
+			mail.WithPassword(s.account.Password),
 			mail.WithSMTPAuth(mail.SMTPAuthAutoDiscover),
 		)
 	}
@@ -253,9 +258,10 @@ func (s *SMTPService) Send(ctx context.Context, msg model.Message) (sendErr erro
 	s.logger.Info(
 		"creating smtp client",
 		"smtp_host", host,
-		"smtp_port", s.cfg.SMTP.Port,
+		"smtp_port", s.account.Port,
 		"tls_policy", tlsPolicy,
-		"auth_enabled", strings.TrimSpace(s.cfg.SMTP.Username) != "",
+		"auth_enabled", s.account.Username != "",
+		"smtp_account", s.account.Name,
 	)
 
 	client, err := mail.NewClient(
@@ -267,7 +273,7 @@ func (s *SMTPService) Send(ctx context.Context, msg model.Message) (sendErr erro
 			"failed to create smtp client",
 			"error", safeLogError(err),
 			"smtp_host", host,
-			"smtp_port", s.cfg.SMTP.Port,
+			"smtp_port", s.account.Port,
 			"tls_policy", tlsPolicy,
 		)
 
@@ -282,7 +288,7 @@ func (s *SMTPService) Send(ctx context.Context, msg model.Message) (sendErr erro
 			"error", safeLogError(err),
 			"subject", logSubject,
 			"smtp_host", host,
-			"smtp_port", s.cfg.SMTP.Port,
+			"smtp_port", s.account.Port,
 			"tls_policy", tlsPolicy,
 		)
 
@@ -297,7 +303,7 @@ func (s *SMTPService) Send(ctx context.Context, msg model.Message) (sendErr erro
 		"cc_count", len(msg.Cc),
 		"bcc_count", len(msg.Bcc),
 		"smtp_host", host,
-		"smtp_port", s.cfg.SMTP.Port,
+		"smtp_port", s.account.Port,
 		"tls_policy", tlsPolicy,
 	)
 
@@ -316,7 +322,7 @@ func smtpTimeouts(connect, send time.Duration) (time.Duration, time.Duration) {
 	return connect, send
 }
 
-func normalizeFromAddress(from *model.Address, cfg *config.Config) *model.Address {
+func normalizeFromAddress(from *model.Address, account SMTPAccount) *model.Address {
 	if from != nil && strings.TrimSpace(from.Email) != "" {
 		return &model.Address{
 			Name:  strings.TrimSpace(from.Name),
@@ -325,8 +331,8 @@ func normalizeFromAddress(from *model.Address, cfg *config.Config) *model.Addres
 	}
 
 	return &model.Address{
-		Name:  strings.TrimSpace(cfg.SMTP.FromName),
-		Email: strings.TrimSpace(cfg.SMTP.FromEmail),
+		Name:  account.FromName,
+		Email: account.FromEmail,
 	}
 }
 
