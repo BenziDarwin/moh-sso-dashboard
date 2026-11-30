@@ -236,6 +236,7 @@ func TestNotifyValidatesBeforeSending(t *testing.T) {
 		"title line break":   {"k", Notification{Title: "a\nb", Message: "m", Recipient: good.Recipient}},
 		"long title":         {"k", Notification{Title: strings.Repeat("t", 201), Message: "m", Recipient: good.Recipient}},
 		"long message":       {"k", Notification{Title: "t", Message: strings.Repeat("m", 10001), Recipient: good.Recipient}},
+		"email line break":   {"k", Notification{Title: "t", Message: "m", Recipient: Recipient{Email: "a@example.org\r\n"}}},
 		"display-name email": {"k", Notification{Title: "t", Message: "m", Recipient: Recipient{Email: "DHO <a@example.org>"}}},
 		"no email":           {"k", Notification{Title: "t", Message: "m"}},
 	} {
