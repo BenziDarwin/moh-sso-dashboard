@@ -1,40 +1,18 @@
-# Backend 1.11.0
+# Backend 1.12.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `backend/v1.10.0`.
+Changes since `backend/v1.11.0`.
 
-- Document the platform API conformance suite (`9ac8a351`)
-- Run the platform API conformance suite against a real stack (`92be3910`)
-- Add moh-sso platform conformance (`7d9c5d70`)
-- Add a conformance suite for the platform API (`af5394f1`)
-- Merge main into feat/platform-scope-catalogue (`94a5ee28`)
-- Merge pull request #403 from jabahum/feat/platform-go-client (`96d207c7`)
-- Add the platform scope catalogue (`c03c2f3f`)
-- Add a Go client for the platform API (`46987f55`)
-- Publish the platform API contract with a breaking-change check (`22c58102`)
-- Add an admin network-check endpoint for identity sync (`b1a05691`)
-- Add a network check for identity-sync applications (`6efaae75`)
-- Explain network failures when saving identity sync (`a10967bd`)
-- Merge remote-tracking branch 'upstream/main' into feat/module-migration-streams (`8833a588`)
-- Format the module migrator integration test (`1bbd6e33`)
-- Let compiled modules own their schema through migration streams (`e7692b40`)
-- Add a standard platform capability set for compiled modules (`88ad430d`)
-- feat(announcements): integrate v0.3.0 and run the scheduled publisher (`b75850b3`)
-- Ship the project license inside the announcements module (`fd1f2487`)
-- release(announcements): prepare v0.3.0 (`dc81063c`)
-- Merge branch 'fix/announcement-remaining' into release/announcements-v0.3.0 (`73d4d52a`)
-- Merge branch 'fix/announcement-create-status' into release/announcements-v0.3.0 (`c4511ff0`)
-- Merge branch 'fix/announcement-scheduling' into release/announcements-v0.3.0 (`dd53af40`)
-- Remove Service.ListMyAnnouncements, which ignored audience targeting (`d83f07c5`)
-- Stop attaching the same file twice to announcement emails (`2425b0f8`)
-- Hide only the affected announcement when its audience check fails (`b3c97c33`)
-- Mark announcement email/SMS as sent only after they are handed off (`4616b602`)
-- Apply the status sent with an announcement update (`dff9c962`)
-- Stop announcement updates from silently widening the audience (`3fd81371`)
-- Require the publish permission to create published or scheduled announcements (`a89bd4e0`)
-- Publish scheduled announcements when due and stop pre-queuing their notifications (`ed3a1f48`)
-- Stop email attachments from reading arbitrary server files (`ddc79c55`)
-- Let a deployment declare its realm for client onboarding (`8f7164d9`)
-- Serve the backend at /api instead of /ssobackend (`236e8a3f`)
+- fix(platform): verify and harden external application email (`16be13f5`)
+- Test the email outbox queries against PostgreSQL (`cad1b03e`)
+- Send platform email through the Gmail SMTP account when it is configured (`89b85566`)
+- Optionally delete sent outbox emails after a retention period (`41d71aba`)
+- Retry only failed outbox emails, in place (`a7bce7ec`)
+- Apply SMTP timeouts so a silent server cannot stall email sending (`741ca35e`)
+- Release email outbox rows left PROCESSING by a stopped worker (`32ec598b`)
+- Back off between email outbox retries and allow each email's max\_attempts (`48d36118`)
+- Merge branch 'main' of https://github.com/akileng56/moh-sso-dashboard into fix/biostat-listing (`b64f4da8`)
+- Fix group member lists returned (`0ee2fa46`)
+- Add status, assignment filters & action unassigned issues (`ed622c0a`)
