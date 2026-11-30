@@ -3,6 +3,7 @@ import {
   Button,
   ComboBox,
   InlineLoading,
+  InlineNotification,
   Tab,
   TabList,
   TabPanel,
@@ -93,7 +94,12 @@ function RbacWorkspace() {
   const canWriteRoles = can(PERMISSIONS.rbacRolesWrite);
   const canWritePermissions = can(PERMISSIONS.rbacPermissionsWrite);
 
-  const { data: systems = [], isLoading: systemsLoading } = useListRbacSystemsQuery();
+  const {
+    data: systems = [],
+    isLoading: systemsLoading,
+    isError: systemsError,
+    refetch: refetchSystems,
+  } = useListRbacSystemsQuery();
 
   const [scope, setScope] = useState<Scope>("application");
   const [applicationSection, setApplicationSection] = useState<ApplicationSection>("settings");
@@ -152,6 +158,20 @@ function RbacWorkspace() {
 
   const needsApplication = (content: ReactNode) => {
     if (systemsLoading) return <InlineLoading description="Loading applications..." />;
+    if (systemsError)
+      return (
+        <>
+          <InlineNotification
+            kind="error"
+            title="Unable to load applications"
+            subtitle="Try loading the application list again."
+            hideCloseButton
+          />
+          <Button kind="ghost" onClick={() => void refetchSystems()}>
+            Retry applications
+          </Button>
+        </>
+      );
     if (registering) {
       return (
         <p className="rbac-empty rbac-empty--card">

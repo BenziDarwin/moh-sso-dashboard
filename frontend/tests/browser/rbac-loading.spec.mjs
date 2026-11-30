@@ -108,3 +108,61 @@ test("RBAC defers unused requests and keeps a full geography registry manageable
     releasePermissions();
   }
 });
+
+for (const width of [1440, 390]) {
+  test(`RBAC workspace stays available while applications load and recovers from errors at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    let release;
+    const pending = new Promise((resolve) => {
+      release = resolve;
+    });
+    let fail = true;
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.route("**/*", async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (!path.includes("/api/v1/") && !path.includes("/ssobackend/")) return route.continue();
+      if (path.endsWith("/auth/me"))
+        return route.fulfill({ json: { success: true, data: { user } } });
+      if (path.endsWith("/admin/rbac/systems")) {
+        await pending;
+        if (fail)
+          return route.fulfill({
+            status: 500,
+            json: { success: false, error: { message: "Fixture unavailable" } },
+          });
+      }
+      return route.fulfill({
+        json: { success: true, data: path.includes("unread") ? { count: 0 } : [] },
+      });
+    });
+    try {
+      await page.goto("/admin/rbac");
+      const main = page.locator("#main-content");
+      await expect(
+        main.getByRole("heading", { name: "RBAC Management", exact: true }),
+      ).toBeVisible();
+      await expect(main.getByText("Loading applications...", { exact: true })).toBeVisible();
+      await main.getByRole("button", { name: "Portal-wide", exact: true }).click();
+      await expect(main.getByRole("tab", { name: "Governance", exact: true })).toBeVisible();
+      await main.getByRole("button", { name: "This application", exact: true }).click();
+      release();
+      await expect(main.getByText("Unable to load applications", { exact: true })).toBeVisible();
+      await expect(
+        main.getByText("No applications are registered yet.", { exact: false }),
+      ).toHaveCount(0);
+      fail = false;
+      await main.getByRole("button", { name: "Retry applications", exact: true }).click();
+      await expect(
+        main.getByText("No applications are registered yet.", { exact: false }),
+      ).toBeVisible();
+      await expect(main.getByText("Unable to load applications", { exact: true })).toHaveCount(0);
+      await expect(main.locator(".moh-page-shell")).toHaveCount(1);
+      expect(errors).toEqual([]);
+    } finally {
+      release();
+    }
+  });
+}
