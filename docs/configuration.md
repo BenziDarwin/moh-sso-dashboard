@@ -42,14 +42,15 @@ Groups follow the section headings in `infra/env/dev.env.example`.
 | Upload management database | `REMOTE_DB_HOST`, `REMOTE_DB_PORT`, `REMOTE_DB_USER`, `REMOTE_DB_PASSWORD`, `REMOTE_DB_NAME` | |
 | Data warehouse / visualizer | `DWH_HOST`, `DWH_PORT`, `DWH_USERNAME`, `DWH_PASSWORD`, `DWH_DB`, `DQA_DB_USERNAME`, `DQA_DB_PASSWORD` | Blank values use the Compose defaults (the upload database); `DQA_DB_*` falls back to the DWH credentials. |
 | File storage | `STORAGE_PROVIDER` (`local`, `nfs`, `s3` or `minio`), `LOCAL_BASE_PATH`, `NFS_BASE_PATH`, `S3_*`, `MINIO_*` | [Storage provider](#storage-provider) |
-| Primary SMTP | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME`, `SMTP_CONNECT_TIMEOUT`, `SMTP_SEND_TIMEOUT` | |
+| Primary SMTP | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME`, `SMTP_CONNECT_TIMEOUT`, `SMTP_SEND_TIMEOUT` | Used for platform email unless `SMTP_HOST_GM` is set. Each SMTP step waits up to `SMTP_CONNECT_TIMEOUT`, and a whole send up to `SMTP_CONNECT_TIMEOUT` + `SMTP_SEND_TIMEOUT`. `SMTP_FROM_NAME` is the display name in either case. |
 | Email attachment limits | `EMAIL_MAX_ATTACHMENTS`, `EMAIL_MAX_ATTACHMENT_BYTES`, `EMAIL_ALLOWED_ATTACHMENT_TYPES`, `EMAIL_ATTACHMENT_BASE_DIR` | [Attachment limits](#attachment-limits) |
+| Email outbox retention | `EMAIL_OUTBOX_SENT_RETENTION_DAYS` | Deletes sent emails this many days after sending. `0` (the default) keeps them. Deleted emails show as `EXPIRED` in the platform notification status API. |
 | Announcement attachment limits | `ANNOUNCEMENT_MAX_ATTACHMENTS`, `ANNOUNCEMENT_MAX_ATTACHMENT_BYTES`, `ANNOUNCEMENT_ALLOWED_ATTACHMENT_TYPES` | [Attachment limits](#attachment-limits) |
 | SMS delivery and providers | `SMS_ENABLED`, `SMS_PROVIDER`, `SMS_*`, `AFRICASTALKING_*`, `TWILIO_*` | [SMS delivery](sms-delivery.md) |
 | Notification delivery worker and retries | `NOTIFICATION_DELIVERY_WORKER_ENABLED`, `NOTIFICATION_DELIVERY_WORKER_INTERVAL`, `NOTIFICATION_DELIVERY_BATCH_SIZE`, `RETRY_MAX_ATTEMPTS`, `RETRY_BASE_DELAY` | [Notification delivery runbook](operations/notification-delivery-runbook.md) |
 | Platform and administrator contact | `PLATFORM_NAME`, `SYSTEM_ADMIN_NAME`, `SYSTEM_ADMIN_EMAIL`, `ADMIN_DASHBOARD_URL` | |
 | Report Scheduler / Health BI | `HEALTH_BI_BASE_URL`, `HEALTH_BI_KEYCLOAK_CLIENT_*`, `HEALTH_BI_TIMEOUT`, `REPORT_SCHEDULER_*` | [Scheduler configuration](scheduler-configuration.md) |
-| Issue-assignment SMTP (optional) | `SMTP_*_GM` | Same fields as the primary SMTP group, used for issue-tracker assignment mail. |
+| Gmail SMTP (optional) | `SMTP_*_GM` | Same fields as the primary SMTP group. When `SMTP_HOST_GM` is set, all platform email (the outbox, notifications, the admin send endpoint and issue-tracker mail) goes through this account, sent from `SMTP_FROM_EMAIL_GM` (or `SMTP_USERNAME_GM`). Unset port and timeouts fall back to 587 and the primary timeouts. `go run ./cmd/cli doctor` (in `backend`) shows which account is in use. |
 | Platform service API (optional) | `PLATFORM_AUTH_CLIENT_ID`, `PLATFORM_AUTH_CLIENT_SECRET`, `PLATFORM_AUTH_AUDIENCE` | [Identity contract](platform-identity.md) |
 | Observatory database (surveillance) | `OBSERVATORY_DB_*` | [Surveillance database](surveillance-database.md) |
 

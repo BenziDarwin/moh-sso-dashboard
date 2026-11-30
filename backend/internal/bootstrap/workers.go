@@ -100,11 +100,12 @@ func startBackgroundWorkers(ctx context.Context, deps workerDependencies) (core.
 		return nil, fmt.Errorf("document worker: %w", err)
 	}
 	tasks = append(tasks, core.WorkerTask{Name: "document", Run: document.Start})
-	email, err := worker.NewEmailWorker(deps.EmailRepository, deps.SMTPService, 3*time.Second, 20, 3, deps.Logger)
+	email, err := worker.NewEmailWorker(deps.EmailRepository, deps.SMTPService, 3*time.Second, 20, deps.Logger)
 	if err != nil {
 		return nil, fmt.Errorf("email worker: %w", err)
 	}
 	email.SetStatus(deps.Statuses["email-outbox"])
+	email.SetSentRetention(time.Duration(deps.Config.Email.OutboxSentRetentionDays) * 24 * time.Hour)
 	email.SetHeartbeat(heartbeat("email-outbox"))
 	tasks = append(tasks, core.WorkerTask{Name: "email-outbox", Run: email.Start})
 	if deps.Config == nil || deps.Config.NotificationDelivery.WorkerEnabled {

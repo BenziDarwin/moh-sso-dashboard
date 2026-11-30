@@ -21,7 +21,6 @@ WITH picked AS (
   WHERE status IN ('PENDING', 'RETRYING')
     AND (scheduled_at IS NULL OR scheduled_at <= now())
     AND attempts < max_attempts
-    AND (locked_at IS NULL OR locked_at < now() - interval '5 minutes')
   ORDER BY created_at ASC
   LIMIT $1
   FOR UPDATE SKIP LOCKED
@@ -621,19 +620,28 @@ SET
   status = 'RETRYING',
   attempts = $1,
   last_error = $2,
+  scheduled_at = now() + make_interval(secs => $3::double precision),
   locked_at = NULL,
   updated_at = now()
-WHERE id = $3
+WHERE id = $4
 `
 
 type MarkEmailOutboxRetryParams struct {
-	Attempts  int32          `json:"attempts"`
-	LastError sql.NullString `json:"last_error"`
-	ID        uuid.UUID      `json:"id"`
+	Attempts          int32          `json:"attempts"`
+	LastError         sql.NullString `json:"last_error"`
+	RetryAfterSeconds float64        `json:"retry_after_seconds"`
+	ID                uuid.UUID      `json:"id"`
 }
 
+// The email is not claimed again until the backoff has passed, so a short SMTP
+// outage does not use up every attempt within a few polls.
 func (q *Queries) MarkEmailOutboxRetry(ctx context.Context, arg MarkEmailOutboxRetryParams) error {
-	_, err := q.db.ExecContext(ctx, markEmailOutboxRetry, arg.Attempts, arg.LastError, arg.ID)
+	_, err := q.db.ExecContext(ctx, markEmailOutboxRetry,
+		arg.Attempts,
+		arg.LastError,
+		arg.RetryAfterSeconds,
+		arg.ID,
+	)
 	return err
 }
 
@@ -651,17 +659,45 @@ func (q *Queries) MarkEmailOutboxSent(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const requeueFailedEmailOutbox = `-- name: RequeueFailedEmailOutbox :execrows
+UPDATE email_outbox
+SET
+  status = 'PENDING',
+  attempts = 0,
+  scheduled_at = NULL,
+  locked_at = NULL,
+  updated_at = now()
+WHERE id = $1
+  AND status = 'FAILED'
+`
+
+// An administrator's retry puts a FAILED email back in the queue with a fresh
+// set of attempts. Only FAILED rows qualify, so retrying an email that is
+// queued, sending or already sent cannot send it twice.
+func (q *Queries) RequeueFailedEmailOutbox(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.ExecContext(ctx, requeueFailedEmailOutbox, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const resetStuckEmailOutboxJobs = `-- name: ResetStuckEmailOutboxJobs :execrows
 UPDATE email_outbox
 SET
-  status = 'RETRYING',
+  status = CASE WHEN attempts + 1 >= max_attempts THEN 'FAILED' ELSE 'RETRYING' END,
+  attempts = attempts + 1,
+  last_error = 'Sending was interrupted: the worker stopped before finishing',
   locked_at = NULL,
   updated_at = now()
 WHERE status = 'PROCESSING'
-  AND locked_at IS NOT NULL
-  AND locked_at < now() - interval '15 minutes'
+  AND COALESCE(locked_at, updated_at) < now() - interval '15 minutes'
 `
 
+// Releases emails left PROCESSING by a worker that stopped mid-batch. The
+// interrupted send counts as an attempt, so an email that keeps crashing the
+// worker ends FAILED instead of looping; a batch never runs anywhere near 15
+// minutes (20 sends with a 15-second SMTP timeout each).
 func (q *Queries) ResetStuckEmailOutboxJobs(ctx context.Context) (int64, error) {
 	result, err := q.db.ExecContext(ctx, resetStuckEmailOutboxJobs)
 	if err != nil {

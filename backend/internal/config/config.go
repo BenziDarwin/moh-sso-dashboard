@@ -223,6 +223,9 @@ type EmailConfig struct {
 	// AttachmentBaseDir is the only directory server-file (path) attachments
 	// may be read from. Empty disables path attachments.
 	AttachmentBaseDir string `mapstructure:"EMAIL_ATTACHMENT_BASE_DIR"`
+	// OutboxSentRetentionDays deletes SENT outbox emails this many days after
+	// they were sent. 0 (the default) keeps them forever.
+	OutboxSentRetentionDays int `mapstructure:"EMAIL_OUTBOX_SENT_RETENTION_DAYS"`
 }
 
 type AnnouncementConfig struct {
@@ -377,6 +380,7 @@ func setDefaults() {
 	viper.SetDefault("EMAIL_MAX_ATTACHMENT_BYTES", 10485760)
 	viper.SetDefault("EMAIL_ALLOWED_ATTACHMENT_TYPES", "pdf,doc,docx,xls,xlsx,csv,png,jpg,jpeg")
 	viper.SetDefault("EMAIL_ATTACHMENT_BASE_DIR", "")
+	viper.SetDefault("EMAIL_OUTBOX_SENT_RETENTION_DAYS", 0)
 	viper.SetDefault("ANNOUNCEMENT_MAX_ATTACHMENTS", 10)
 	viper.SetDefault("ANNOUNCEMENT_MAX_ATTACHMENT_BYTES", 10485760)
 	viper.SetDefault("ANNOUNCEMENT_ALLOWED_ATTACHMENT_TYPES", "pdf,doc,docx,xls,xlsx,csv,png,jpg,jpeg")
@@ -524,6 +528,7 @@ func envBindings() map[string]string {
 		"EMAIL_MAX_ATTACHMENT_BYTES":            "EMAIL_MAX_ATTACHMENT_BYTES",
 		"EMAIL_ALLOWED_ATTACHMENT_TYPES":        "EMAIL_ALLOWED_ATTACHMENT_TYPES",
 		"EMAIL_ATTACHMENT_BASE_DIR":             "EMAIL_ATTACHMENT_BASE_DIR",
+		"EMAIL_OUTBOX_SENT_RETENTION_DAYS":      "EMAIL_OUTBOX_SENT_RETENTION_DAYS",
 		"ANNOUNCEMENT_MAX_ATTACHMENTS":          "ANNOUNCEMENT_MAX_ATTACHMENTS",
 		"ANNOUNCEMENT_MAX_ATTACHMENT_BYTES":     "ANNOUNCEMENT_MAX_ATTACHMENT_BYTES",
 		"ANNOUNCEMENT_ALLOWED_ATTACHMENT_TYPES": "ANNOUNCEMENT_ALLOWED_ATTACHMENT_TYPES",

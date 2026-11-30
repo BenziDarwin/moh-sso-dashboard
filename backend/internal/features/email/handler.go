@@ -1,6 +1,7 @@
 package email
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -320,27 +321,17 @@ func (h *Handler) Retry(c *gin.Context) {
 		return
 	}
 
-	item, err := h.service.GetByID(c.Request.Context(), id)
-	if err != nil {
-		response.Fail(
-			c,
-			http.StatusNotFound,
-			"NOT_FOUND",
-			"Email not found",
-		)
-		return
-	}
-
-	msg := item.Message
-	msg.ID = ""
-
-	if err := h.service.Queue(c.Request.Context(), msg); err != nil {
-		response.Fail(
-			c,
-			http.StatusInternalServerError,
-			"INTERNAL_ERROR",
-			"Failed to retry email",
-		)
+	// The email is requeued in place, and only when it FAILED, so a retry can
+	// never send an email that is queued, sending or already sent a second time.
+	if err := h.service.Retry(c.Request.Context(), id); err != nil {
+		switch {
+		case errors.Is(err, ErrEmailNotFound):
+			response.Fail(c, http.StatusNotFound, "NOT_FOUND", "Email not found")
+		case errors.Is(err, ErrEmailNotRetryable):
+			response.Fail(c, http.StatusConflict, "EMAIL_NOT_RETRYABLE", "Only failed emails can be retried")
+		default:
+			response.Fail(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to retry email")
+		}
 		return
 	}
 

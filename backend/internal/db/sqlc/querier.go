@@ -270,6 +270,8 @@ type Querier interface {
 	MarkDocumentProcessing(ctx context.Context, id uuid.UUID) (Document, error)
 	MarkEmailOutboxFailed(ctx context.Context, arg MarkEmailOutboxFailedParams) error
 	MarkEmailOutboxProcessing(ctx context.Context, id uuid.UUID) error
+	// The email is not claimed again until the backoff has passed, so a short SMTP
+	// outage does not use up every attempt within a few polls.
 	MarkEmailOutboxRetry(ctx context.Context, arg MarkEmailOutboxRetryParams) error
 	MarkEmailOutboxSent(ctx context.Context, id uuid.UUID) error
 	MarkNotificationDeliveryFailed(ctx context.Context, arg MarkNotificationDeliveryFailedParams) error
@@ -283,6 +285,14 @@ type Querier interface {
 	RemoveIHPSystemAccessRole(ctx context.Context, arg RemoveIHPSystemAccessRoleParams) error
 	ReorderDocumentTemplateColumns(ctx context.Context, arg ReorderDocumentTemplateColumnsParams) error
 	ReorderDocumentTemplateSheets(ctx context.Context, arg ReorderDocumentTemplateSheetsParams) error
+	// An administrator's retry puts a FAILED email back in the queue with a fresh
+	// set of attempts. Only FAILED rows qualify, so retrying an email that is
+	// queued, sending or already sent cannot send it twice.
+	RequeueFailedEmailOutbox(ctx context.Context, id uuid.UUID) (int64, error)
+	// Releases emails left PROCESSING by a worker that stopped mid-batch. The
+	// interrupted send counts as an attempt, so an email that keeps crashing the
+	// worker ends FAILED instead of looping; a batch never runs anywhere near 15
+	// minutes (20 sends with a 15-second SMTP timeout each).
 	ResetStuckEmailOutboxJobs(ctx context.Context) (int64, error)
 	ResolveDiseaseByName(ctx context.Context, lower string) (Disease, error)
 	ResolveDistrictByName(ctx context.Context, lower string) (District, error)
