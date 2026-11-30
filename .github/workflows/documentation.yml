@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - 'docs/**'
+      - 'backend/CHANGELOG.md'
+      - 'backend/core/CHANGELOG.md'
+      - 'frontend/apps/*/CHANGELOG.md'
+      - 'frontend/packages/*/CHANGELOG.md'
       - 'frontend/docs/**'
       - 'documentation/**'
       - '.github/workflows/documentation.yml'
@@ -11,6 +15,10 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
+      - 'backend/CHANGELOG.md'
+      - 'backend/core/CHANGELOG.md'
+      - 'frontend/apps/*/CHANGELOG.md'
+      - 'frontend/packages/*/CHANGELOG.md'
       - 'frontend/docs/**'
       - 'documentation/**'
       - '.github/workflows/documentation.yml'

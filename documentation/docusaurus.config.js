@@ -29,6 +29,11 @@ export default {
             'docs/**/*.{md,mdx}',
             'frontend/docs/**/*.{md,mdx}',
             'documentation/pages/index.md',
+            // Release changelogs, published as written by the release tooling.
+            'backend/CHANGELOG.md',
+            'backend/core/CHANGELOG.md',
+            'frontend/apps/*/CHANGELOG.md',
+            'frontend/packages/*/CHANGELOG.md',
           ],
           routeBasePath: '/',
           sidebarPath: './sidebars.js',

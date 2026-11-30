@@ -11,7 +11,8 @@ export function repositoryLinks({repository, repositoryRoot}) {
           const repositoryPath = relative(repositoryRoot, target);
           const isGuide =
             /^(docs|frontend\/docs)\/.+\.mdx?$/.test(repositoryPath) ||
-            repositoryPath === 'documentation/pages/index.md';
+            repositoryPath === 'documentation/pages/index.md' ||
+            /^(backend|backend\/core|frontend\/(apps|packages)\/[^/]+)\/CHANGELOG\.md$/.test(repositoryPath);
 
           if (!isGuide && repositoryPath && !repositoryPath.startsWith('../')) {
             const entry = statSync(target, {throwIfNoEntry: false});
