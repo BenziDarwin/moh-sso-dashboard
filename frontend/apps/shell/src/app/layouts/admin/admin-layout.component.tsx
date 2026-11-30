@@ -207,18 +207,20 @@ function HeaderActions() {
 
 type AdminSideNavProps = {
   visible: boolean;
+  compact: boolean;
   onToggleVisibility: () => void;
   onNavigate?: () => void;
 };
 
-function AdminSideNav({ visible, onToggleVisibility, onNavigate }: AdminSideNavProps) {
+function AdminSideNav({ visible, compact, onToggleVisibility, onNavigate }: AdminSideNavProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { can, canAny } = useAuthorization();
   const navRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
-  const shouldTrapFocus =
-    visible && typeof window !== "undefined" && window.matchMedia("(max-width: 1056px)").matches;
+  const shouldTrapFocus = visible && compact;
+  const hidden = !visible && compact;
+  const collapsed = !visible && !compact;
 
   const navItems = useMemo(
     () =>
@@ -238,7 +240,7 @@ function AdminSideNav({ visible, onToggleVisibility, onNavigate }: AdminSideNavP
 
   return (
     <>
-      {!visible ? (
+      {hidden ? (
         <button
           type="button"
           className="admin-layout__sidenav-toggle admin-layout__sidenav-toggle--rail"
@@ -257,12 +259,23 @@ function AdminSideNav({ visible, onToggleVisibility, onNavigate }: AdminSideNavP
         id="admin-sidenav"
         isFixedNav
         expanded
-        aria-hidden={!visible}
-        inert={!visible}
+        aria-hidden={hidden}
+        inert={hidden}
         aria-label="Admin navigation"
-        className={`admin-layout__sidenav${visible ? "" : " admin-layout__sidenav--hidden"}`}
+        className={`admin-layout__sidenav${hidden ? " admin-layout__sidenav--hidden" : ""}${collapsed ? " admin-layout__sidenav--collapsed" : ""}`}
       >
         <SideNavItems>
+          {collapsed ? (
+            <button
+              type="button"
+              className="admin-layout__rail-brand"
+              aria-label="Go to admin home"
+              title="Admin home"
+              onClick={() => navigate("/admin")}
+            >
+              <img src={imagePath} alt="Uganda coat of arms" />
+            </button>
+          ) : null}
           <div className="admin-layout__sidenav-header">
             <div className="admin-layout__sidenav-heading">
               <span className="admin-layout__sidenav-kicker">Administration</span>
@@ -273,13 +286,17 @@ function AdminSideNav({ visible, onToggleVisibility, onNavigate }: AdminSideNavP
               ref={closeButtonRef}
               type="button"
               className="admin-layout__sidenav-toggle"
-              aria-label="Collapse navigation"
-              title="Collapse navigation"
+              aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
+              title={collapsed ? "Expand navigation" : "Collapse navigation"}
               aria-controls="admin-sidenav"
               aria-expanded={visible}
               onClick={onToggleVisibility}
             >
-              <ChevronLeft size={20} aria-hidden="true" />
+              {collapsed ? (
+                <ChevronRight size={20} aria-hidden="true" />
+              ) : (
+                <ChevronLeft size={20} aria-hidden="true" />
+              )}
             </button>
           </div>
 
@@ -301,6 +318,8 @@ function AdminSideNav({ visible, onToggleVisibility, onNavigate }: AdminSideNavP
                     <SideNavLink
                       key={item.id}
                       isActive={active}
+                      aria-label={item.label}
+                      title={collapsed ? item.label : undefined}
                       aria-current={active ? "page" : undefined}
                       renderIcon={item.icon}
                       href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}${item.path}`}
@@ -382,6 +401,7 @@ export default function AdminLayout() {
 
         <AdminSideNav
           visible={isSideNavVisible}
+          compact={navigation.compact}
           onToggleVisibility={navigation.toggle}
           onNavigate={() => {
             if (window.matchMedia("(max-width: 1056px)").matches) {
