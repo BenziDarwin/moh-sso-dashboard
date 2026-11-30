@@ -144,7 +144,7 @@ function getStatusTagType(status?: string) {
       return "red";
     case "PROCESSING":
       return "blue";
-    case "RETRY":
+    case "RETRYING":
       return "magenta";
     case "PENDING":
       return "gray";

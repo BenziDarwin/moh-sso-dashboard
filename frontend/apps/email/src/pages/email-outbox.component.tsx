@@ -55,7 +55,7 @@ const STATUS_OPTIONS = [
   { id: "processing", label: "Processing" },
   { id: "sent", label: "Sent" },
   { id: "failed", label: "Failed" },
-  { id: "retry", label: "Retry" },
+  { id: "retrying", label: "Retrying" },
 ] as const;
 
 /* -----------------------------
@@ -90,7 +90,7 @@ function getStatusTagType(status?: string) {
       return "red";
     case "PROCESSING":
       return "blue";
-    case "RETRY":
+    case "RETRYING":
       return "magenta";
     case "PENDING":
       return "gray";
