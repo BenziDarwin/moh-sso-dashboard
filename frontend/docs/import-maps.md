@@ -22,7 +22,7 @@ The production Docker images (`infra/docker/frontend/Dockerfile`, `Dockerfile.ng
 
 ## Vendor dependencies
 
-The production import map uses pinned ESM CDN URLs for shared platform dependencies:
+The import map shares these platform dependencies, so every microfrontend and package uses one instance of each:
 
 - `react`
 - `react/jsx-runtime`
@@ -37,7 +37,24 @@ The production import map uses pinned ESM CDN URLs for shared platform dependenc
 - `single-spa`
 - `single-spa-react`
 
-The URLs point at `esm.sh`. Entries for packages with a React peer dependency carry `?external=react,react-dom` (or `?external=react`) so that a single shared React instance is used in remote mode.
+`public/import-map.json` points them at `esm.sh`. Production builds don't use those URLs. After staging, `scripts/build-vendor-modules.mjs` bundles each one from the installed lockfile into a single file, `dist/assets/vendor/<name>-<hash>.js`, and rewrites `dist/import-map.json` before it is inlined into `index.html`. So production runs the dependency versions that the apps were built and tested with, from the portal's own origin, in one request per dependency.
+
+- Each bundle keeps the other shared dependencies external, so the page still resolves a single React, Carbon, Redux and router.
+- CommonJS packages such as `react-dom/client` call `require()` for their peers. The script bridges those calls to the shared ESM instances.
+- `@carbon/react` and `@carbon/react/icons` contain only the exports that the staged shell, `dist/mf` and `dist/packages` bundles import. If a bundle references either module in any other way (a namespace, default, dynamic or `export *` import), the script bundles the whole module instead.
+- File names carry a content hash, so nginx serves them with `Cache-Control: public, max-age=31536000, immutable`.
+
+The shell uses the same copies. `npm run build:shell` sets `FRONTEND_SHARED_VENDORS=true`, so `vite.config.ts` leaves every non-`@moh-sso` entry of `public/import-map.json` as a bare import instead of bundling it. It does the same for the shared packages, so the shell and the apps use one `@moh-sso/state` store, one `@moh-sso/api` cache and one token-refresh path. Two packages stay bundled into the shell:
+
+- `@moh-sso/ui`, because its styles reach the page only through the shell's CSS. `/packages/ui/index.js` doesn't load `ui.css`.
+- `@moh-sso/microfrontend`, because it imports `@moh-sso/ui`. Loading it from `/packages/` would add a second copy of `@moh-sso/ui` to every page, for helpers the shell needs only a few bytes of.
+ The script also scans the shell's `dist/assets` for the Carbon exports it needs, and fails the build if the shell imports a bare module that the import map doesn't provide. A shell built without the flag (for example the shell package's own `npm run build`) bundles its dependencies and runs without an import map.
+
+`scripts/inline-import-map.mjs` adds a `<link rel="modulepreload">` after the inlined map for each self-hosted dependency that the shell entry imports statically, and for the dependencies those import in turn. The browser then fetches them in parallel with the entry. The links must follow the import map, because a module fetch that starts before the map is parsed makes browsers ignore the map.
+
+The same script writes a `moh-microfrontend-preloads` JSON block after the links. For each app, it lists the static module graph needed to mount it (the entry and its chunks, the packages and vendor files they import, and `single-spa`/`single-spa-react`), minus what the shell already loads, plus the stylesheets the entry adds. When `main.tsx` starts, `preloadActiveMicrofrontend()` matches the current URL against the registered routes and preloads that app's files. The app then downloads while the shell authenticates, instead of after. The manifest only lists files that exist in `dist`, and the function does nothing outside orchestrated mode or without the manifest.
+
+In `public/import-map.json`, entries for packages with a React peer dependency carry `?external=react,react-dom` (or `?external=react`). Without it, esm.sh embeds its own React and a second instance breaks hooks.
 
 ## App and package entries
 
@@ -158,9 +175,9 @@ Use one of these strategies:
 - hashed deployment folders
 - immutable CDN assets plus mutable import map
 
-## CDN vs self-hosted vendors
+## Self-hosted vendors
 
-The current map uses pinned CDN ESM URLs for simplicity. If an offline or fully self-hosted deployment is required, replace vendor entries with self-hosted files and ensure those files are served with the shell.
+Production builds self-host the shared dependencies (see [Vendor dependencies](#vendor-dependencies)). To share another dependency, add it to `scripts/generate-import-map.mjs` and to the `external` lists in `build/vite.microfrontend.config.ts` and `build/vite-package.config.ts`.
 
 ## Rollback
 

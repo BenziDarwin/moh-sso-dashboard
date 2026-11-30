@@ -175,6 +175,33 @@ export function rewriteVisualizerProxyPath(path: string, target: string): string
   return `/api/v1${normalizedPath}`;
 }
 
+// Staged production builds (`npm run build:shell`, followed by stage:mf) load the
+// import map's shared dependencies from /assets/vendor/ and the shared
+// @moh-sso packages from /packages/, the same copies the microfrontends use,
+// instead of bundling a second copy into the shell. A plain shell build stays
+// self-contained, so it also runs without an import map (for example under
+// `vite preview`).
+//
+// @moh-sso/ui stays bundled: its styles reach the page only through the
+// shell's CSS, because /packages/ui/index.js does not load ui.css. So does
+// @moh-sso/microfrontend: it imports @moh-sso/ui for the apps' React
+// lifecycle, and loading it from /packages/ would pull a second copy of
+// @moh-sso/ui into every page, for helpers the shell bundles in a few bytes.
+const bundledPackages = new Set(["@moh-sso/ui", "@moh-sso/microfrontend"]);
+const sharedImportMap: Record<string, string> = JSON.parse(
+  readFileSync(pathFromRoot("./public/import-map.json"), "utf8"),
+).imports;
+const sharedVendors =
+  process.env.FRONTEND_SHARED_VENDORS === "true"
+    ? Object.entries(sharedImportMap)
+        .filter(
+          ([name, url]) =>
+            !name.startsWith("@moh-sso/") ||
+            (url.includes("/packages/") && !bundledPackages.has(name)),
+        )
+        .map(([name]) => name)
+    : [];
+
 const getDirectories = (source: string) =>
   readdirSync(pathFromRoot(source), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -458,6 +485,10 @@ export default defineConfig(({ mode }) => {
       commonjsOptions: {
         include: [/react-pivottable/, /node_modules/],
         transformMixedEsModules: true,
+      },
+
+      rollupOptions: {
+        external: sharedVendors,
       },
     },
   };

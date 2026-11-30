@@ -7,6 +7,10 @@ import "leaflet/dist/leaflet.css";
 
 import "./index.scss";
 import { AuthBootstrap } from "@moh-sso/auth";
+import { preloadActiveMicrofrontend } from "./app/microfrontends/orchestrator";
+
+// Fetch the current route's microfrontend while authentication runs.
+preloadActiveMicrofrontend();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <Provider store={store}>

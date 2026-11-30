@@ -139,7 +139,7 @@ FRONTEND_DEV_COMMAND="npm run dev:remote:all" docker compose -f infra/compose/do
 
 ## Import map points to missing vendor files
 
-The current production import map uses pinned CDN ESM URLs. If using self-hosted vendor files, make sure those files exist and are served.
+Production builds serve the shared dependencies from `/assets/vendor/<name>-<hash>.js`, written by `scripts/build-vendor-modules.mjs` during `stage:mf` or `stage:mf:npm`. If one returns 404, check that the deployment copied the whole `dist/assets/` folder, and that `dist/import-map.json` and the map inlined in `dist/index.html` come from the same build.
 
 ## Local import map cannot load `/single-spa.js`
 
