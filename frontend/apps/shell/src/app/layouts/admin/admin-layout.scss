@@ -76,6 +76,9 @@
 
 .admin-layout__sidenav,
 .admin-layout .cds--side-nav {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   top: var(--moh-admin-header-height);
   width: var(--moh-admin-sidenav-width);
   height: calc(100vh - var(--moh-admin-header-height));
@@ -102,29 +105,13 @@
 }
 
 /* Desktop collapse retains a navigable icon rail; mobile remains a drawer. */
-.admin-layout__rail-brand {
+.admin-layout__sidenav-footer {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 4.75rem;
   flex-shrink: 0;
-  padding: 0.75rem;
-  border: 0;
-  border-bottom: 1px solid var(--cds-border-subtle-01, #e0e0e0);
-  background: #fff;
-  cursor: pointer;
-}
-
-.admin-layout__rail-brand img {
-  width: 3.25rem;
-  height: 3.25rem;
-  object-fit: contain;
-}
-
-.admin-layout__rail-brand:focus-visible {
-  outline: 2px solid var(--cds-focus, #0f62fe);
-  outline-offset: -2px;
+  justify-content: flex-end;
+  padding: 0.25rem 0.5rem;
+  border-top: 1px solid var(--cds-border-subtle-01, #e0e0e0);
+  background: var(--cds-layer-01, #f4f4f4);
 }
 
 @media (min-width: 1057px) {
@@ -139,11 +126,11 @@
   }
 
   .admin-layout__sidenav--collapsed .admin-layout__sidenav-header {
-    justify-content: center;
-    gap: 0;
-    margin: 0;
+    display: none;
+  }
+
+  .admin-layout__sidenav--collapsed .admin-layout__sidenav-footer {
     padding: 0;
-    background: var(--cds-layer-01, #f4f4f4);
   }
 
   .admin-layout__sidenav--collapsed .admin-layout__sidenav-toggle {
@@ -186,6 +173,8 @@
 }
 
 .admin-layout .cds--side-nav__items {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;

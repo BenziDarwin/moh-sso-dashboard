@@ -545,7 +545,16 @@ test("collapsed admin navigation keeps an accessible icon rail and restores its 
   await expect(nav).toBeVisible();
   await expect(nav).toHaveClass(/admin-layout__sidenav--collapsed/);
   await expect(nav).toHaveCSS("width", "76px");
-  await expect(nav.getByRole("img", { name: "Uganda coat of arms" })).toBeVisible();
+  await expect(page.locator(".admin-layout__brand-logo")).toBeVisible();
+  await expect(page.locator(".admin-layout__brand-logo")).toHaveCount(1);
+  await expect(nav.locator("img")).toHaveCount(0);
+  const arrow = await nav
+    .getByRole("button", { name: "Expand navigation", exact: true })
+    .boundingBox();
+  const collapsedBounds = await nav.boundingBox();
+  expect(arrow.y + arrow.height).toBeGreaterThanOrEqual(
+    collapsedBounds.y + collapsedBounds.height - 2,
+  );
   const clients = nav.getByRole("link", { name: "Clients", exact: true });
   await expect(clients).toHaveAttribute("title", "Clients");
   await expect(clients.locator("svg")).toBeVisible();

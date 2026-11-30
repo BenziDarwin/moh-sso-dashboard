@@ -265,39 +265,11 @@ function AdminSideNav({ visible, compact, onToggleVisibility, onNavigate }: Admi
         className={`admin-layout__sidenav${hidden ? " admin-layout__sidenav--hidden" : ""}${collapsed ? " admin-layout__sidenav--collapsed" : ""}`}
       >
         <SideNavItems>
-          {collapsed ? (
-            <button
-              type="button"
-              className="admin-layout__rail-brand"
-              aria-label="Go to admin home"
-              title="Admin home"
-              onClick={() => navigate("/admin")}
-            >
-              <img src={imagePath} alt="Uganda coat of arms" />
-            </button>
-          ) : null}
           <div className="admin-layout__sidenav-header">
             <div className="admin-layout__sidenav-heading">
               <span className="admin-layout__sidenav-kicker">Administration</span>
               <span className="admin-layout__sidenav-title">Portal Console</span>
             </div>
-
-            <button
-              ref={closeButtonRef}
-              type="button"
-              className="admin-layout__sidenav-toggle"
-              aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
-              title={collapsed ? "Expand navigation" : "Collapse navigation"}
-              aria-controls="admin-sidenav"
-              aria-expanded={visible}
-              onClick={onToggleVisibility}
-            >
-              {collapsed ? (
-                <ChevronRight size={20} aria-hidden="true" />
-              ) : (
-                <ChevronLeft size={20} aria-hidden="true" />
-              )}
-            </button>
           </div>
 
           {ADMIN_NAV_GROUPS.map((group) => {
@@ -341,6 +313,24 @@ function AdminSideNav({ visible, compact, onToggleVisibility, onNavigate }: Admi
             );
           })}
         </SideNavItems>
+        <div className="admin-layout__sidenav-footer">
+          <button
+            ref={closeButtonRef}
+            type="button"
+            className="admin-layout__sidenav-toggle"
+            aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
+            title={collapsed ? "Expand navigation" : "Collapse navigation"}
+            aria-controls="admin-sidenav"
+            aria-expanded={visible}
+            onClick={onToggleVisibility}
+          >
+            {collapsed ? (
+              <ChevronRight size={20} aria-hidden="true" />
+            ) : (
+              <ChevronLeft size={20} aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </SideNav>
     </>
   );
