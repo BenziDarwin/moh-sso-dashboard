@@ -152,6 +152,9 @@ func (h *Handler) ListIssues(c *gin.Context) {
 	limit := parseListLimit(c, 20, 10000)
 	offset := parseListOffset(c)
 
+	unassignedRaw := strings.ToLower(strings.TrimSpace(c.Query("unassigned")))
+	unassigned := unassignedRaw == "true" || unassignedRaw == "1"
+
 	filter := listIssuesFilter{
 		Scope:       healthContextScopeFromRequest(c),
 		Limit:       limit,
@@ -164,6 +167,8 @@ func (h *Handler) ListIssues(c *gin.Context) {
 		Region:      strings.TrimSpace(c.Query("region")),
 		District:    strings.TrimSpace(c.Query("district")),
 		AssignedTo:  strings.TrimSpace(c.Query("assigned_to")),
+		Status:      strings.TrimSpace(c.Query("status")),
+		Unassigned:  unassigned,
 		Search:      strings.TrimSpace(c.Query("search")),
 	}
 	if filter.TimePeriod == "" {
@@ -506,7 +511,9 @@ func (h *Handler) ListKeycloakGroupMembers(c *gin.Context) {
 		return
 	}
 
-	members, err := h.keyAdminClient.ListGroupMembers(c.Request.Context(), groupID)
+	search := strings.TrimSpace(c.Query("search"))
+
+	members, err := h.keyAdminClient.ListGroupMembersFiltered(c.Request.Context(), groupID, search)
 	if err != nil {
 		response.Fail(c, http.StatusInternalServerError, "KEYCLOAK_MEMBERS_FAILED", "failed to fetch Keycloak group members")
 		return
