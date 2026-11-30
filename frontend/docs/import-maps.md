@@ -48,6 +48,8 @@ The shell uses the same copies. `npm run build:shell` sets `FRONTEND_SHARED_VEND
 
 `scripts/inline-import-map.mjs` adds a `<link rel="modulepreload">` after the inlined map for each self-hosted dependency that the shell entry imports statically, and for the dependencies those import in turn. The browser then fetches them in parallel with the entry. The links must follow the import map, because a module fetch that starts before the map is parsed makes browsers ignore the map.
 
+The same script writes a `moh-microfrontend-preloads` JSON block after the links. For each app, it lists the static module graph needed to mount it (the entry and its chunks, the packages and vendor files they import, and `single-spa`/`single-spa-react`), minus what the shell already loads, plus the stylesheets the entry adds. When `main.tsx` starts, `preloadActiveMicrofrontend()` matches the current URL against the registered routes and preloads that app's files. The app then downloads while the shell authenticates, instead of after. The manifest only lists files that exist in `dist`, and the function does nothing outside orchestrated mode or without the manifest.
+
 In `public/import-map.json`, entries for packages with a React peer dependency carry `?external=react,react-dom` (or `?external=react`). Without it, esm.sh embeds its own React and a second instance breaks hooks.
 
 ## App and package entries

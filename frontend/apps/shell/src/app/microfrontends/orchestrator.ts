@@ -140,21 +140,81 @@ async function loadSingleSpa(): Promise<SingleSpaModule | null> {
   }
 }
 
-function registerRoute(singleSpa: SingleSpaModule, route: MicrofrontendRoute) {
-  const mode = getMicrofrontendMode();
-  const routeBasename = resolveRuntimeBasename(route.path, import.meta.env.BASE_URL);
+function routeActivePaths(route: MicrofrontendRoute) {
   const excludedPaths = (route.excludedPaths ?? []).map((path) =>
     resolveRuntimeBasename(path, import.meta.env.BASE_URL),
   );
-  const activeWhen = (route.paths ?? [route.path])
+
+  return (route.paths ?? [route.path])
     .map((path) => resolveRuntimeBasename(path, import.meta.env.BASE_URL))
-    .map((activePath) => (location: Location) => {
-      if (!pathMatches(location.pathname, activePath)) {
+    .map((activePath) => (pathname: string) => {
+      if (!pathMatches(pathname, activePath)) {
         return false;
       }
 
-      return !excludedPaths.some((excludedPath) => pathMatches(location.pathname, excludedPath));
+      return !excludedPaths.some((excludedPath) => pathMatches(pathname, excludedPath));
     });
+}
+
+type MicrofrontendPreloads = Record<string, { modules?: string[]; styles?: string[] }>;
+
+function addPreload(href: string, rel: "modulepreload" | "preload") {
+  if (typeof href !== "string" || !href.startsWith("/") || href.startsWith("//")) {
+    return;
+  }
+
+  const existing = Array.from(document.head.querySelectorAll<HTMLLinkElement>("link[href]"));
+  if (existing.some((link) => link.getAttribute("href") === href)) {
+    return;
+  }
+
+  const link = document.createElement("link");
+  link.rel = rel;
+  link.href = href;
+  if (rel === "preload") {
+    // Matches the <link rel="stylesheet"> that the microfrontend entry adds.
+    link.as = "style";
+  } else {
+    link.crossOrigin = "anonymous";
+  }
+  document.head.appendChild(link);
+}
+
+/**
+ * Starts fetching the microfrontend for the current route before the shell
+ * has authenticated and mounted it. The build writes each app's static module
+ * graph and stylesheets to the moh-microfrontend-preloads manifest in
+ * index.html (scripts/inline-import-map.mjs). Without the manifest, or outside
+ * orchestrated mode, this does nothing.
+ */
+export function preloadActiveMicrofrontend(pathname = window.location.pathname) {
+  try {
+    if (!shouldUseSingleSpaOrchestration()) {
+      return;
+    }
+
+    const route = registeredMicrofrontends.find((candidate) =>
+      routeActivePaths(candidate).some((isActive) => isActive(pathname)),
+    );
+    const manifestText = document.getElementById("moh-microfrontend-preloads")?.textContent;
+    if (!route || !manifestText) {
+      return;
+    }
+
+    const preloads = (JSON.parse(manifestText) as MicrofrontendPreloads)[route.appName];
+    preloads?.modules?.forEach((href) => addPreload(href, "modulepreload"));
+    preloads?.styles?.forEach((href) => addPreload(href, "preload"));
+  } catch {
+    // Preloading is an optimisation; the app still loads when it is mounted.
+  }
+}
+
+function registerRoute(singleSpa: SingleSpaModule, route: MicrofrontendRoute) {
+  const mode = getMicrofrontendMode();
+  const routeBasename = resolveRuntimeBasename(route.path, import.meta.env.BASE_URL);
+  const activeWhen = routeActivePaths(route).map(
+    (isActive) => (location: Location) => isActive(location.pathname),
+  );
   const loader =
     mode === "remote"
       ? () => runtimeImport<MicrofrontendLifecycle>(route.appName)
