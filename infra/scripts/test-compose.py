@@ -252,6 +252,22 @@ class ComposeTests(unittest.TestCase):
             for field in ('environment', 'healthcheck', 'volumes', 'secrets'):
                 self.assertEqual(gateway[name].get(field), expected.get(field), (name, field))
 
+    def test_dev_realm_accepts_the_post_logout_redirect_the_backend_sends(self):
+        # The backend trims FRONTEND_BASE_URL (config.go) and sends it as
+        # post_logout_redirect_uri; Keycloak matches it exactly, so a mismatch
+        # strands users on "Invalid redirect uri" instead of the portal.
+        frontend = config('infra/compose/docker-compose.dev.yml', 'infra/env/dev.env.example')[
+            'services']['backend']['environment']['FRONTEND_BASE_URL']
+        realm = json.loads((ROOT / 'infra/keycloak/realm-export.json').read_text())
+        client = next(c for c in realm['clients'] if c['clientId'] == 'dashboard-web')
+        allowed = client['attributes']['post.logout.redirect.uris'].split('##')
+        self.assertIn(frontend.rstrip('/'), allowed)
+        # The portal is plain HTTP in dev; HSTS from https://localhost:8443
+        # would upgrade every localhost port and break the redirect.
+        self.assertEqual(realm['browserSecurityHeaders']['strictTransportSecurity'], 'max-age=0')
+        prod = json.loads((ROOT / 'infra/keycloak/realm-export-prod.json').read_text())
+        self.assertNotEqual((prod.get('browserSecurityHeaders') or {}).get('strictTransportSecurity'), 'max-age=0')
+
     def test_development_topology_and_new_module_ports(self):
         model = config('infra/compose/docker-compose.dev.yml', 'infra/env/dev.env.example')
         self.assertEqual(model['name'], 'moh-sso-dashboard-dev')

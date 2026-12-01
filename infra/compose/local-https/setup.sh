@@ -4,7 +4,13 @@
 # LOCAL_HTTPS_DIR (default ~/.moh-dev-https), never into the repository.
 #
 #   infra/compose/local-https/setup.sh            # CA, certificate, bundle, Caddyfiles
-#   infra/compose/local-https/setup.sh --secret   # also save the clims and poesgo client secrets from the dev Keycloak
+#   infra/compose/local-https/setup.sh --secret   # also save the clims and poesgo client secrets from the dev Keycloak,
+#                                                 # and turn off HSTS on its master and app realms
+#
+# Keycloak's default HSTS header (includeSubDomains, one year) makes a browser
+# force HTTPS on every localhost port once it has seen https://localhost:8443,
+# so the portal's http://localhost:3000 (and the logout redirect to it) stops
+# loading. --secret sets max-age=0, which also clears the browser's entry.
 #
 # An existing CA and certificate are kept; delete LOCAL_HTTPS_DIR to start over.
 set -eu
@@ -83,6 +89,16 @@ if [ "${1:-}" = "--secret" ]; then
       python3 -c 'import sys,json;print(json.load(sys.stdin)["value"])' > "$dir/$file"
     chmod 600 "$dir/$file"
     echo "saved the $client client secret to $dir/$file (not displayed)"
+  done
+  for r in master "$realm"; do
+    headers=$(curl -fsS -H "Authorization: Bearer $token" "$kc/admin/realms/$r" | python3 -c '
+import sys, json
+headers = json.load(sys.stdin).get("browserSecurityHeaders") or {}
+headers["strictTransportSecurity"] = "max-age=0"
+print(json.dumps({"browserSecurityHeaders": headers}))')
+    curl -fsS -X PUT -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
+      --data "$headers" "$kc/admin/realms/$r"
+    echo "turned off HSTS on realm $r"
   done
 fi
 
