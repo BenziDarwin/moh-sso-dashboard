@@ -13,6 +13,7 @@ backend/go.work.sum
 
 # Generated local SSO/Health BI credentials, process state and logs
 .local-sso/
+.local-platform/
 scripts/__pycache__/
 
 app.dev.env
