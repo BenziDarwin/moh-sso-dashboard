@@ -2,7 +2,7 @@
 
 <@layout.registrationLayout displayMessage=true; section>
     <#if section = "form">
-        <form id="kc-reset-password-form" class="moh-form" action="${url.loginAction}" method="post">
+        <form id="kc-reset-password-form" class="moh-form" data-loading-form action="${url.loginAction}" method="post">
             <div class="moh-page-intro">
                 <h3>${msg("resetPasswordTitle")}</h3>
                 <p>${msg("resetPasswordInstruction")}</p>

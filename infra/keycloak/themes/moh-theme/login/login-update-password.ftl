@@ -2,7 +2,7 @@
 
 <@layout.registrationLayout displayMessage=true; section>
     <#if section = "form">
-        <form id="kc-passwd-update-form" class="moh-form" action="${url.loginAction}" method="post">
+        <form id="kc-passwd-update-form" class="moh-form" data-loading-form action="${url.loginAction}" method="post">
             <div class="moh-page-intro">
                 <h3>${msg("updatePasswordTitle")}</h3>
                 <p>${msg("updatePasswordInstruction")}</p>
@@ -24,10 +24,8 @@
                         class="moh-password-toggle"
                         data-password-toggle
                         data-password-target="password-new"
-                        aria-label="${msg("showPassword")}"
-                    >
-                        ${msg("showPassword")}
-                    </button>
+                        data-label-show="${msg("showPassword")}" data-label-hide="${msg("hidePassword")}" aria-label="${msg("showPassword")}" aria-pressed="false"
+                    ></button>
                 </div>
             </div>
 
@@ -46,10 +44,8 @@
                         class="moh-password-toggle"
                         data-password-toggle
                         data-password-target="password-confirm"
-                        aria-label="${msg("showPassword")}"
-                    >
-                        ${msg("showPassword")}
-                    </button>
+                        data-label-show="${msg("showPassword")}" data-label-hide="${msg("hidePassword")}" aria-label="${msg("showPassword")}" aria-pressed="false"
+                    ></button>
                 </div>
             </div>
 

@@ -2,7 +2,7 @@
 
 <@layout.registrationLayout displayMessage=true displayRequiredFields=true; section>
     <#if section = "form">
-        <form id="kc-register-form" class="moh-form" action="${url.registrationAction}" method="post">
+        <form id="kc-register-form" class="moh-form" data-loading-form action="${url.registrationAction}" method="post">
             <div class="moh-page-intro">
                 <h3>${msg("registerTitle")}</h3>
                 <p>${msg("registerInstruction")}</p>
@@ -35,9 +35,7 @@
                     <label for="password" class="moh-label">${msg("password")}</label>
                     <div class="moh-password-wrap">
                         <input id="password" name="password" type="password" class="moh-input" autocomplete="new-password" />
-                        <button type="button" class="moh-password-toggle" data-password-toggle data-password-target="password" aria-label="${msg("showPassword")}">
-                            ${msg("showPassword")}
-                        </button>
+                        <button type="button" class="moh-password-toggle" data-password-toggle data-password-target="password" data-label-show="${msg("showPassword")}" data-label-hide="${msg("hidePassword")}" aria-label="${msg("showPassword")}" aria-pressed="false"></button>
                     </div>
                 </div>
 
@@ -45,9 +43,7 @@
                     <label for="password-confirm" class="moh-label">${msg("passwordConfirm")}</label>
                     <div class="moh-password-wrap">
                         <input id="password-confirm" name="password-confirm" type="password" class="moh-input" autocomplete="new-password" />
-                        <button type="button" class="moh-password-toggle" data-password-toggle data-password-target="password-confirm" aria-label="${msg("showPassword")}">
-                            ${msg("showPassword")}
-                        </button>
+                        <button type="button" class="moh-password-toggle" data-password-toggle data-password-target="password-confirm" data-label-show="${msg("showPassword")}" data-label-hide="${msg("hidePassword")}" aria-label="${msg("showPassword")}" aria-pressed="false"></button>
                     </div>
                 </div>
             </#if>
