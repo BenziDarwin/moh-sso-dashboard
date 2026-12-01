@@ -189,6 +189,8 @@ Sign in to the portal at `http://localhost:3000/` as a linked user.
 | The POES admin fails to start: port 3000 in use | The portal uses 3000. Start POES with `POESGO_DEV_FRONTEND_PORT=3001` |
 | The POES admin refuses its password login | POES is in OIDC mode, which refuses password sign-in. Use the portal link, or start POES without its override |
 | The browser warns about `https://localhost:8443` | Trust the local CA (local-https README, step 1) |
+| Logout (or any link) to `http://localhost:3000` turns into `https://localhost:3000` and fails | Keycloak's default HSTS header covers every `localhost` port. Run `setup.sh --secret` (it sets `max-age=0` on the dev realms), then visit `https://localhost:8443` once, or delete `localhost` at `chrome://net-internals/#hsts` |
+| Logout ends on Keycloak's "Invalid redirect uri" | The `dashboard-web` client's post-logout URIs must include `FRONTEND_BASE_URL` without its trailing slash, which is what the backend sends |
 
 ## 7. Undo
 

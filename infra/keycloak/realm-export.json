@@ -2,6 +2,16 @@
   "realm": "moh-realm",
   "enabled": true,
   "sslRequired": "none",
+  "browserSecurityHeaders": {
+    "contentSecurityPolicyReportOnly": "",
+    "xContentTypeOptions": "nosniff",
+    "referrerPolicy": "no-referrer",
+    "xRobotsTag": "none",
+    "xFrameOptions": "SAMEORIGIN",
+    "contentSecurityPolicy": "frame-src 'self'; frame-ancestors 'self'; object-src 'none';",
+    "xXSSProtection": "1; mode=block",
+    "strictTransportSecurity": "max-age=0"
+  },
   "smtpServer": {
     "host": "mailhog",
     "port": "1025",
@@ -880,7 +890,7 @@
       "defaultClientScopes": ["openid", "profile", "email", "roles", "groups"],
       "attributes": {
         "access.token.lifespan": "1800",
-        "post.logout.redirect.uris": "http://localhost:3000/##+",
+        "post.logout.redirect.uris": "http://localhost:3000##http://localhost:3000/##+",
         "ui.icon": "reporting",
         "ui.home": "/",
         "portal.system": "true",
