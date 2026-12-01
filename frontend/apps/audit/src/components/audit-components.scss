@@ -38,21 +38,6 @@
   width: 11.25rem;
 }
 
-.audit-log-bulk-actions {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  justify-content: space-between;
-  padding-block-end: 0.75rem;
-}
-
-.audit-log-bulk-actions__buttons {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
 @media (max-width: 672px) {
   .audit-metrics {
     grid-template-columns: 1fr;
@@ -66,10 +51,5 @@
   .audit-log-filters__field--md,
   .audit-log-filters__field--lg {
     width: 100%;
-  }
-
-  .audit-log-bulk-actions {
-    align-items: flex-start;
-    flex-direction: column;
   }
 }

@@ -35,7 +35,8 @@ export interface IssuesDataTableProps {
   onPageChange?: (page: number, pageSize: number) => void;
   selectedRowIds?: string[];
   onSelectRow?: (rowId: string, checked: boolean) => void;
-  onSelectAll?: (checked: boolean) => void;
+  /** Select or clear every row on the current page. */
+  onSelectAll?: (checked: boolean, pageRowIds: string[]) => void;
 }
 
 export const IssuesDataTable: React.FC<IssuesDataTableProps> = ({
@@ -78,12 +79,10 @@ export const IssuesDataTable: React.FC<IssuesDataTableProps> = ({
 
   const total = isServerSide ? (totalItems ?? 0) : data.length;
 
-  const isAllSelected =
-    Boolean(onSelectAll) &&
-    paginatedData.length > 0 &&
-    paginatedData.every((item) =>
-      selectedRowIds?.includes(String(item.id ?? item.issue_id)),
-    );
+  const pageRowIds = paginatedData.map((item) => String(item.id ?? item.issue_id));
+  const selectedOnPage = pageRowIds.filter((id) => selectedRowIds?.includes(id)).length;
+  const isAllSelected = pageRowIds.length > 0 && selectedOnPage === pageRowIds.length;
+  const isPartlySelected = selectedOnPage > 0 && !isAllSelected;
 
   const tableRows = useMemo(
     () =>
@@ -113,11 +112,12 @@ export const IssuesDataTable: React.FC<IssuesDataTableProps> = ({
                   <TableSelectAll
                     id="select-all-issues"
                     name="select-all-issues"
-                    aria-label="Select all issues"
+                    aria-label="Select all issues on this page"
                     checked={isAllSelected}
-                    onSelect={(e: React.SyntheticEvent<HTMLInputElement>) =>
-                      onSelectAll(e.currentTarget.checked)
-                    }
+                    indeterminate={isPartlySelected}
+                    // Same as Carbon's DataTable: clicking while any row is
+                    // selected clears the page, otherwise it selects the page.
+                    onSelect={() => onSelectAll(selectedOnPage === 0, pageRowIds)}
                   />
                 )}
                 {headers.map((header) => {

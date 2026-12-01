@@ -198,7 +198,7 @@ export function AuditLogFilters({
       />
 
       <Stack orientation="horizontal" gap={3}>
-        <Button kind="secondary" size="md" onClick={onClear}>
+        <Button kind="ghost" size="md" onClick={onClear}>
           Clear filters
         </Button>
 

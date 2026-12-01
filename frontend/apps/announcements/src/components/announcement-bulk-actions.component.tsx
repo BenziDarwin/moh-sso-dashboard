@@ -1,14 +1,16 @@
-import { Button, InlineLoading } from "@carbon/react";
+import { TableBatchAction } from "@carbon/react";
+import { Archive, Edit, Pin, PinFilled, Send, TrashCan } from "@carbon/react/icons";
+
+import { TableBulkActions } from "@moh-sso/ui";
 
 import type { Announcement } from "../types";
-import "./announcements.components.scss";
 
 type BulkAction = "publish" | "draft" | "archive" | "pin" | "unpin" | "delete" | null;
 
 type AnnouncementBulkActionsProps = {
   announcements: Announcement[];
   loadingAction: BulkAction;
-
+  onCancel: () => void;
   onPublish: () => void;
   onMoveToDraft: () => void;
   onArchive: () => void;
@@ -20,6 +22,7 @@ type AnnouncementBulkActionsProps = {
 export function AnnouncementBulkActions({
   announcements,
   loadingAction,
+  onCancel,
   onPublish,
   onMoveToDraft,
   onArchive,
@@ -27,41 +30,59 @@ export function AnnouncementBulkActions({
   onUnpin,
   onDelete,
 }: AnnouncementBulkActionsProps) {
-  if (announcements.length === 0) return null;
-
-  const isLoading = Boolean(loadingAction);
+  const busy = Boolean(loadingAction);
 
   return (
-    <div className="announcement-bulk-actions">
-      <strong>{announcements.length} selected</strong>
-
-      <div className="announcement-bulk-actions__buttons">
-        {isLoading && <InlineLoading description="Processing…" />}
-
-        <Button size="sm" kind="secondary" disabled={isLoading} onClick={onPublish}>
-          Publish
-        </Button>
-
-        <Button size="sm" kind="ghost" disabled={isLoading} onClick={onMoveToDraft}>
-          Move to draft
-        </Button>
-
-        <Button size="sm" kind="ghost" disabled={isLoading} onClick={onPin}>
-          Pin
-        </Button>
-
-        <Button size="sm" kind="ghost" disabled={isLoading} onClick={onUnpin}>
-          Unpin
-        </Button>
-
-        <Button size="sm" kind="ghost" disabled={isLoading} onClick={onArchive}>
-          Archive
-        </Button>
-
-        <Button size="sm" kind="danger--tertiary" disabled={isLoading} onClick={onDelete}>
-          Delete
-        </Button>
-      </div>
-    </div>
+    <TableBulkActions
+      label="Announcement bulk actions"
+      totalSelected={announcements.length}
+      onCancel={onCancel}
+      busy={busy}
+      busyLabel="Processing…"
+    >
+      <TableBatchAction
+        renderIcon={Send}
+        iconDescription="Publish"
+        disabled={busy}
+        onClick={onPublish}
+      >
+        Publish
+      </TableBatchAction>
+      <TableBatchAction
+        renderIcon={Edit}
+        iconDescription="Move to draft"
+        disabled={busy}
+        onClick={onMoveToDraft}
+      >
+        Move to draft
+      </TableBatchAction>
+      <TableBatchAction renderIcon={Pin} iconDescription="Pin" disabled={busy} onClick={onPin}>
+        Pin
+      </TableBatchAction>
+      <TableBatchAction
+        renderIcon={PinFilled}
+        iconDescription="Unpin"
+        disabled={busy}
+        onClick={onUnpin}
+      >
+        Unpin
+      </TableBatchAction>
+      <TableBatchAction
+        renderIcon={Archive}
+        iconDescription="Archive"
+        disabled={busy}
+        onClick={onArchive}
+      >
+        Archive
+      </TableBatchAction>
+      <TableBatchAction
+        renderIcon={TrashCan}
+        iconDescription="Delete"
+        disabled={busy}
+        onClick={onDelete}
+      >
+        Delete
+      </TableBatchAction>
+    </TableBulkActions>
   );
 }

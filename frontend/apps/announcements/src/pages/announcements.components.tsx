@@ -27,7 +27,15 @@ import {
 
 import type { Announcement, AnnouncementAudienceType, AnnouncementLevel } from "../types";
 
-import { ErrorState, PageLoading, PageShell, useHeaderPanel, useModal, useToast } from "@moh-sso/ui";
+import {
+  ErrorState,
+  PageLoading,
+  PageShell,
+  TableEmptyState,
+  useHeaderPanel,
+  useModal,
+  useToast,
+} from "@moh-sso/ui";
 
 import { formatDateTime, getStatusTagType, getTagType, isAnnouncementActive } from "@moh-sso/utils";
 
@@ -439,8 +447,27 @@ export function AnnouncementsPage() {
 
       {/* Table */}
       <Tile className="announcements-page__table-tile">
+        {filteredAnnouncements.length === 0 ? (
+          <TableEmptyState
+            title={announcements.length === 0 ? "No announcements yet" : "No matching announcements"}
+            description={
+              announcements.length === 0
+                ? "Create an announcement to share notices and alerts with portal users."
+                : "No announcements match the current search or filters."
+            }
+          />
+        ) : (
+          <>
         <DataTable rows={rows} headers={headers}>
-          {({ rows, headers, getHeaderProps, getRowProps, getSelectionProps, selectedRows }) => {
+          {({
+            rows,
+            headers,
+            getHeaderProps,
+            getRowProps,
+            getSelectionProps,
+            getBatchActionProps,
+            selectedRows,
+          }) => {
             const selectedAnnouncements = selectedRows.map(
               (row) => row.cells.find((cell) => cell.info.header === "raw")?.value as Announcement,
             );
@@ -448,6 +475,7 @@ export function AnnouncementsPage() {
             return (
               <>
                 <AnnouncementBulkActions
+                  onCancel={getBatchActionProps().onCancel}
                   announcements={selectedAnnouncements}
                   loadingAction={bulkAction}
                   onPublish={async () => {
@@ -806,6 +834,8 @@ export function AnnouncementsPage() {
             setPageSize(pageSize);
           }}
         />
+          </>
+        )}
       </Tile>
       </>}
       </PageShell>
