@@ -94,6 +94,64 @@ class ComposeTests(unittest.TestCase):
                 self.assertEqual(call['dev' if mode in ('dev', 'external') else 'app'], str(private_env))
             self.assertFalse(marker.exists(), 'Environment files must never execute as shell code')
 
+    def test_local_https_switch_adds_the_override_only_in_dev(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            fake = tmp / 'docker'
+            fake.write_text('#!/usr/bin/env python3\nimport json,sys\nprint(json.dumps(sys.argv[1:]))\n')
+            fake.chmod(0o755)
+            certs = tmp / 'certs'
+            base = {**os.environ, 'PATH': str(tmp) + os.pathsep + os.environ['PATH'],
+                    'LOCAL_HTTPS_DIR': str(certs)}
+            base.pop('ENV_FILE', None)
+
+            def run(mode, **values):
+                return subprocess.run(['sh', str(ROOT / 'infra/scripts/compose.sh'), mode, 'config', '--quiet'],
+                                      cwd=ROOT, env={**base, **values}, text=True, capture_output=True)
+
+            override = 'infra/compose/local-https/dashboard.override.yml'
+            for off in ({}, {'LOCAL_HTTPS': '0'}):
+                result = run('dev', **off)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn(override, json.loads(result.stdout))
+            missing = run('dev', LOCAL_HTTPS='1')
+            self.assertEqual(missing.returncode, 2)
+            self.assertIn('make dev-https-setup', missing.stderr)
+            certs.mkdir()
+            for name in ('leaf.crt', 'leaf.key', 'poes.crt', 'poes.key', 'bundle.pem', 'clims-tls.Caddyfile'):
+                (certs / name).write_text('fixture')
+            result = run('dev', LOCAL_HTTPS='1')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            args = json.loads(result.stdout)
+            self.assertEqual(args[args.index(override) - 1], '-f')
+            self.assertEqual(args[-2:], ['config', '--quiet'])
+            for mode in ('prod', 'external'):
+                refused = run(mode, LOCAL_HTTPS='1', ENV_FILE=str(ROOT / 'infra/env/dev.env.example'))
+                self.assertEqual(refused.returncode, 2, mode)
+                self.assertIn('only to the dev mode', refused.stderr)
+
+    def test_local_https_override_moves_the_dev_issuer_to_https(self):
+        with tempfile.TemporaryDirectory() as certs:
+            env = {key: value for key, value in os.environ.items()
+                   if key not in {'COMPOSE_PROFILES', 'COMPOSE_FILE', 'DEV_ENV_FILE', 'APP_BIND_ADDRESS'}}
+            env.update(DEV_ENV_FILE=str(ROOT / 'infra/env/dev.env.example'), LOCAL_HTTPS_DIR=certs)
+            result = subprocess.run(['docker', 'compose', '--env-file', str(ROOT / 'infra/env/dev.env.example'),
+                                     '-f', str(ROOT / 'infra/compose/docker-compose.dev.yml'),
+                                     '-f', str(ROOT / 'infra/compose/local-https/dashboard.override.yml'),
+                                     'config', '--format', 'json'],
+                                    env=env, cwd=ROOT, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            services = json.loads(result.stdout)['services']
+        self.assertEqual(services['keycloak']['environment']['KC_HOSTNAME'], 'https://localhost:8443')
+        self.assertTrue(any(p['target'] == 8443 and p.get('host_ip') == '127.0.0.1'
+                            for p in services['keycloak']['ports']))
+        backend = services['backend']['environment']
+        for key in ('KEYCLOAK_EXTERNAL_URL', 'KEYCLOAK_INTERNAL_URL', 'KEYCLOAK_BASE_URL'):
+            self.assertTrue(backend[key].startswith('https://'), (key, backend[key]))
+        self.assertEqual(backend['SSL_CERT_FILE'], '/dev-tls/bundle.pem')
+        self.assertEqual(set(services['clims-tls']['networks']['sso_network']['aliases']),
+                         {'clims.local.test', 'poes.local.test'})
+
     def test_relocated_build_and_bind_mount_paths_exist(self):
         model = config('infra/compose/docker-compose.dev.yml', 'infra/env/dev.env.example')
         for service in model['services'].values():
