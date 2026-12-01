@@ -357,7 +357,77 @@ Test changes to bindings/lifecycle in a dedicated test environment and restore
 only the grants changed for that test. The platform client cannot create missing
 roles, account links, scopes, audience mappers, or bindings itself.
 
-## 9. Troubleshooting
+## 9. Test against the local dev stack
+
+`infra/scripts/local-platform-api.py` sets the platform API up in the local dev
+realm, so an application backend that uses this client can be tested end to end
+on one machine. It refuses any Keycloak, issuer or portal that is not local.
+
+Start the dev stack with its local HTTPS issuer first (`make dev-https-up`, or
+`LOCAL_HTTPS=1` on other dev commands; see
+[the local HTTPS stack](../../infra/compose/local-https/README.md)). The script's
+default issuer is `https://localhost:8443/realms/moh-realm`.
+
+```sh
+python3 infra/scripts/local-platform-api.py             # show what would change
+python3 infra/scripts/local-platform-api.py --apply \
+  --app-origin clims=http://localhost:8080 --app-origin poesgo=http://localhost:8082
+```
+
+For each application in `--apps` (default `clims,poesgo`) it:
+
+- adds the capability scopes, a `platform-audience` scope and, when the realm
+  predates Keycloak 25, the standard `basic` scope;
+- gives the interactive client the `basic`, `roles` and `platform-audience`
+  scopes, with `identity:read` as an optional scope;
+- creates and binds a `<app>-platform` machine client;
+- creates the `platform.test` user with every application's access role.
+
+Without `basic`, introspection omits `sub` and the portal returns 401. Without
+`roles`, the token carries no application roles and the portal returns 403.
+
+It writes `PLATFORM_AUTH_*` (the portal's introspection client) into
+`infra/env/dev.env`. It also writes owner-only env files to the gitignored
+`.local-platform/`:
+
+| File | Contents |
+| --- | --- |
+| `portal.env` | The portal's introspection client |
+| `<app>.env` | `PORTAL_ORIGIN`, the app's `OIDC_*` sign-in settings (with `--app-origin`), and its machine client for the conformance suite |
+| `test-user.env` | The test user's name, password and subject, written only when the user is created |
+
+No secret is printed. Re-running reuses existing clients and keeps their
+secrets. Restart the dashboard backend after the first run.
+
+To test:
+
+- **Machine client.** Run the [conformance suite](#8-verify-the-connection-before-enabling-it)
+  inside the backend container, which trusts the local CA. Go on macOS ignores
+  `SSL_CERT_FILE`.
+
+  ```sh
+  docker exec -w /app moh-sso-dashboard-dev-backend-1 go build -o /tmp/moh-sso ./cmd/cli
+  set -a; . .local-platform/clims.env; set +a
+  docker exec -e PLATFORM_CLIENT_SECRET moh-sso-dashboard-dev-backend-1 /tmp/moh-sso platform conformance \
+    --allow-http --portal http://localhost:9000 \
+    --token-url https://keycloak:8443/realms/moh-realm/protocol/openid-connect/token \
+    --client-id "$PLATFORM_CLIENT_ID" --application "$PLATFORM_APPLICATION_ID" --scopes "$PLATFORM_SCOPES"
+  ```
+
+- **Sign-in check.** Start the application with the values from its env file.
+  Inside a container, `PORTAL_ORIGIN` must reach the portal on loopback, for
+  example through a proxy in the container's network namespace. Then link the
+  test user to an account in the application and drive a real portal sign-in:
+
+  ```sh
+  python3 infra/scripts/local-platform-signin.py http://localhost:8080
+  python3 infra/scripts/local-platform-signin.py http://localhost:8080 --expect sso_error=denied
+  ```
+
+  It runs the application's `/api/v1/auth/sso/start`, the Keycloak login form
+  and the callback as the test user, and prints where the callback sends them.
+
+## 10. Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
@@ -366,6 +436,7 @@ roles, account links, scopes, audience mappers, or bindings itself.
 | Token acquisition fails (`ErrToken`) | Token endpoint, realm, service accounts enabled, secret, requested scopes, DNS and trust from the backend's own runtime |
 | Platform call returns 401 | Active access token, exact issuer, platform audience, introspection credentials/configuration |
 | Machine call returns 403 | Application active/enabled, correct service-account subject, enabled binding, scope in both token and binding, preferred username identifying a service account |
+| `Access` returns 401 though the user token has the audience and `identity:read` | Introspection has no `sub`: the interactive client lacks Keycloak's `basic` scope (realms imported before Keycloak 25 have none) |
 | `Access` returns 403 while machine calls work | Forward the authenticated user's access token issued to the interactive application client; check its `identity:read`, audience, roles and assignment |
 | Readiness is false with no error | Inspect the worker report and the portal's configured dependencies |
 | Notifications remain pending | Notification/email worker health, SMTP configuration, queue status and returned request/notification IDs |
