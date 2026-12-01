@@ -21,6 +21,10 @@ if [ ! -f "$env_file" ]; then
   echo "Missing environment file: $env_file. Copy ${default_env}.example to $env_file first." >&2
   exit 2
 fi
+if [ "${LOCAL_HTTPS:-0}" != 0 ] && [ "$mode" != dev ]; then
+  echo "LOCAL_HTTPS applies only to the dev mode, not $mode. Unset it for this command." >&2
+  exit 2
+fi
 env_file=$(CDPATH='' cd -- "$(dirname -- "$env_file")" && pwd)/$(basename -- "$env_file")
 case "$mode" in
   dev|external) export DEV_ENV_FILE="$env_file" ;;
@@ -39,5 +43,20 @@ if [ "$mode" = remote ]; then
     exit 2
   fi
   exec docker compose --env-file "$env_file" --env-file "$remote_env" -f "$file" "$@"
+fi
+if [ "${LOCAL_HTTPS:-0}" != 0 ]; then
+  # Opt-in local HTTPS for the dev stack (infra/compose/local-https/README.md):
+  # Keycloak issuer on https://localhost:8443 plus the clims-tls front. Every
+  # command on the stack must carry the override, or Compose recreates the
+  # services on plain HTTP.
+  https_dir=${LOCAL_HTTPS_DIR:-$HOME/.moh-dev-https}
+  for need in leaf.crt leaf.key poes.crt poes.key bundle.pem clims-tls.Caddyfile; do
+    if [ ! -f "$https_dir/$need" ]; then
+      echo "Missing $https_dir/$need. Run 'make dev-https-setup' first." >&2
+      exit 2
+    fi
+  done
+  exec docker compose --env-file "$env_file" -f "$file" \
+    -f infra/compose/local-https/dashboard.override.yml "$@"
 fi
 exec docker compose --env-file "$env_file" -f "$file" "$@"

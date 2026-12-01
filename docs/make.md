@@ -101,6 +101,26 @@ make compose-ps COMPOSE_ENV=remote
 `make dev` aliases `compose-dev-up`. `make backend-dev` builds/starts the dev API
 and its dependencies with attached logs; `make backend-dev-logs` follows API logs.
 
+### Local HTTPS (dev only)
+
+Identity sync with a local CLIMS or POES needs an HTTPS Keycloak issuer. These
+targets serve dev Keycloak at `https://localhost:8443` using a local
+certificate authority kept in `LOCAL_HTTPS_DIR` (default `~/.moh-dev-https`),
+outside the repository. The walkthrough is in
+[infra/compose/local-https](../infra/compose/local-https/README.md).
+
+| Target | Effect |
+| --- | --- |
+| `make dev-https-setup` | Create the local CA, certificates, trust bundle and Caddyfiles; existing ones are kept. |
+| `make dev-https-trust` | Trust the local CA in the macOS System keychain (sudo); elsewhere, prints the file to import. |
+| `make dev-https-up` | `dev up --build -d` with the HTTPS override; accepts `SERVICE`. |
+| `make dev-https-secrets` | Save the `clims` and `poesgo` client secrets from the running dev Keycloak. |
+
+`LOCAL_HTTPS=1` adds the override to every dev-mode command (`make dev`,
+`backend-dev`, `compose-* COMPOSE_ENV=dev`). Export it while you work on the
+HTTPS stack, because a command without it recreates services on the HTTP issuer.
+Other modes refuse it.
+
 ### Override settings
 
 | Variable | Meaning |
@@ -108,6 +128,8 @@ and its dependencies with attached logs; `make backend-dev-logs` follows API log
 | `COMPOSE_ENV` | Mode used by generic Compose targets; default `prod`. |
 | `SERVICE` | Optional service for up/logs/pull/restart and start shortcuts; e.g. `backend`, `frontend`, `backend-db`. Up may also start required dependencies. |
 | `ENV_FILE` | Replace the mode's main env file. |
+| `LOCAL_HTTPS` | `1` applies the local HTTPS override to dev-mode commands; see [Local HTTPS](#local-https-dev-only). |
+| `LOCAL_HTTPS_DIR` | Where the local HTTPS certificates live; default `~/.moh-dev-https`. |
 | `REMOTE_ENV_FILE` | Replace the extra remote overlay; only remote mode reads it. |
 
 Override paths are absolute or relative to the repository root, including when

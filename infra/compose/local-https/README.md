@@ -40,27 +40,47 @@ three repositories sit side by side (`moh-sso-dashboard`, `clims`, `poesGo`).
 ## 1. Prepare
 
 ```sh
-infra/compose/local-https/setup.sh   # local CA, certificates, trust bundle, Caddyfiles
+make dev-https-setup   # local CA, certificates, trust bundle, Caddyfiles (runs setup.sh)
 ```
 
 Trust the CA once so your browser accepts `https://localhost:8443`. Chrome and Safari
 use the macOS keychain:
 
 ```sh
-sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain ~/.moh-dev-https/ca.crt
+make dev-https-trust   # asks for your password
 # later: sudo security delete-certificate -c "MOH local dev CA" /Library/Keychains/System.keychain
 ```
 
 ## 2. Start the dashboard dev stack with HTTPS Keycloak
 
 ```sh
+make dev-https-up                      # whole dev stack
+make dev-https-up SERVICE=backend      # or one service and its dependencies
+```
+
+`LOCAL_HTTPS=1` makes the dev-mode commands apply `dashboard.override.yml`.
+`make dev-https-up` sets it for you. Every later command on the stack needs it too.
+Without it, Compose recreates the services on the HTTP issuer:
+
+```sh
+export LOCAL_HTTPS=1          # keep HTTPS for this shell
+make dev                      # same as make dev-https-up
+make backend-dev
+make compose-logs COMPOSE_ENV=dev SERVICE=keycloak
+make compose-restart COMPOSE_ENV=dev SERVICE=backend
+```
+
+The commands stop with a pointer to `make dev-https-setup` if a certificate is
+missing. They also refuse `LOCAL_HTTPS` in any mode other than dev. Unset it, or
+set `LOCAL_HTTPS=0`, to go back to HTTP.
+
+Without make, pass both files yourself:
+
+```sh
 docker compose -p moh-sso-dashboard-dev --env-file infra/env/dev.env \
   -f infra/compose/docker-compose.dev.yml -f infra/compose/local-https/dashboard.override.yml \
   up -d keycloak backend clims-tls
 ```
-
-Pass the same `-f` files to every later `docker compose` command on these services.
-`make dev-up` and plain compose bring back the HTTP issuer.
 
 In the dev realm, the `clims` client needs the redirect URI
 `http://localhost:8080/api/v1/auth/sso/callback`, and `poesgo` needs
@@ -69,7 +89,7 @@ In the dev realm, the `clims` client needs the redirect URI
 Then save both client secrets from the running Keycloak (they are not displayed):
 
 ```sh
-infra/compose/local-https/setup.sh --secret
+make dev-https-secrets   # runs setup.sh --secret
 ```
 
 ## 3. Start CLIMS against it

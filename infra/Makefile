@@ -18,6 +18,7 @@ endif
 
 .PHONY: scheduler-env scheduler-env-check workflow-check migrations-check cd-runtime-check cd-check cd-preflight cd-status cd-verify cd-rollback infra-help compose-config compose-up compose-down compose-logs compose-ps compose-pull compose-restart \
  compose-dev-up compose-prod-up compose-gateway-up compose-remote-up compose-external-up \
+ dev-https-setup dev-https-up dev-https-secrets dev-https-trust \
  infra-check infra-runtime-check infra-nginx-check infra-test docker-build docker-run backend-dev backend-dev-logs \
  sso-up sso-down sso-status sso-reconcile-keycloak
 infra-help:
@@ -37,6 +38,13 @@ infra-help:
 	@echo '  make compose-gateway-up                    Start production with container Nginx'
 	@echo '  make compose-remote-up                     Start production for remote Nginx'
 	@echo '  make compose-external-up                   Build/start development with external Keycloak'
+	@echo ''
+	@echo 'Local HTTPS dev stack (Keycloak issuer https://localhost:8443; infra/compose/local-https/README.md):'
+	@echo '  make dev-https-setup                       Create the local CA, certificates and trust bundle'
+	@echo '  make dev-https-trust                       Trust the local CA in the macOS keychain (sudo)'
+	@echo '  make dev-https-up                          Build and start the dev stack with HTTPS Keycloak'
+	@echo '  make dev-https-secrets                     Save the clims/poesgo client secrets from dev Keycloak'
+	@echo '  LOCAL_HTTPS=1 make <dev command>           Keep HTTPS for dev, backend-dev, compose-* COMPOSE_ENV=dev'
 	@echo ''
 	@echo 'Checks:'
 	@echo '  make infra-check                           Validate CD and Compose/env/path/launcher contracts'
@@ -84,6 +92,24 @@ compose-remote-up:
 	ENV_FILE="$(ENV_FILE)" REMOTE_ENV_FILE="$(REMOTE_ENV_FILE)" sh "$(REPO_ROOT)/infra/scripts/compose.sh" remote up -d $(SERVICE)
 compose-external-up:
 	ENV_FILE="$(ENV_FILE)" sh "$(REPO_ROOT)/infra/scripts/compose.sh" external up --build -d $(SERVICE)
+# Local HTTPS dev stack (infra/compose/local-https/README.md). LOCAL_HTTPS=1 on
+# any dev-mode command (make dev, backend-dev, compose-* COMPOSE_ENV=dev) keeps
+# the HTTPS override applied; export it in your shell to make it stick.
+LOCAL_HTTPS_CA = $${LOCAL_HTTPS_DIR:-$$HOME/.moh-dev-https}/ca.crt
+dev-https-setup:
+	sh "$(REPO_ROOT)/infra/compose/local-https/setup.sh"
+dev-https-up:
+	LOCAL_HTTPS=1 ENV_FILE="$(ENV_FILE)" sh "$(REPO_ROOT)/infra/scripts/compose.sh" dev up --build -d $(SERVICE)
+dev-https-secrets:
+	sh "$(REPO_ROOT)/infra/compose/local-https/setup.sh" --secret
+dev-https-trust:
+	@test -f "$(LOCAL_HTTPS_CA)" || { echo "Run 'make dev-https-setup' first." >&2; exit 2; }
+	@if [ "$$(uname)" = Darwin ]; then \
+	  echo "Trusting $(LOCAL_HTTPS_CA) in the macOS System keychain (asks for your password)"; \
+	  sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain "$(LOCAL_HTTPS_CA)"; \
+	else \
+	  echo "Import $(LOCAL_HTTPS_CA) into your browser or system trust store."; \
+	fi
 backend-dev:
 	ENV_FILE="$(ENV_FILE)" sh "$(REPO_ROOT)/infra/scripts/compose.sh" dev up --build backend
 backend-dev-logs:
