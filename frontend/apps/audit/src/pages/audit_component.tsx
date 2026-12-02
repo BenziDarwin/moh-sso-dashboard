@@ -77,7 +77,9 @@ function getAuditResult(log: AuditLog) {
 }
 
 function getAuditClient(log: AuditLog) {
-  return log.clientId || (typeof log.metadata?.client_id === "string" ? log.metadata.client_id : "—");
+  return (
+    log.clientId || (typeof log.metadata?.client_id === "string" ? log.metadata.client_id : "—")
+  );
 }
 
 function getAuditModule(log: AuditLog) {
@@ -245,12 +247,18 @@ export default function AuditLogs() {
   }, [from, to, action, clientId, userId, ip, success]);
 
   const actionOptions = useMemo(
-    () => Array.from(new Set([...(actionCatalog?.actions ?? []), ...items.map((log) => log.action)])).sort(),
+    () =>
+      Array.from(
+        new Set([...(actionCatalog?.actions ?? []), ...items.map((log) => log.action)]),
+      ).sort(),
     [actionCatalog?.actions, items],
   );
 
   const moduleOptions = useMemo(
-    () => Array.from(new Set(items.map(getAuditModule))).filter(Boolean).sort(),
+    () =>
+      Array.from(new Set(items.map(getAuditModule)))
+        .filter(Boolean)
+        .sort(),
     [items],
   );
 
@@ -410,6 +418,7 @@ export default function AuditLogs() {
               getHeaderProps,
               getRowProps,
               getSelectionProps,
+              getBatchActionProps,
               selectedRows,
             }) => {
               const selectedLogs = selectedRows.map(
@@ -419,6 +428,7 @@ export default function AuditLogs() {
               return (
                 <>
                   <AuditLogBulkActions
+                    onCancel={getBatchActionProps().onCancel}
                     logs={selectedLogs}
                     onExportCsv={() => handleExportCsv(selectedLogs)}
                     onExportJson={() => handleExportJson(selectedLogs)}

@@ -1,30 +1,35 @@
-import { Button } from "@carbon/react";
+import { TableBatchAction } from "@carbon/react";
+import { Download } from "@carbon/react/icons";
+
+import { TableBulkActions } from "@moh-sso/ui";
 
 import type { AuditLog } from "../types";
-import "./audit-components.scss";
 
 type AuditLogBulkActionsProps = {
   logs: AuditLog[];
+  onCancel: () => void;
   onExportCsv: () => void;
   onExportJson: () => void;
 };
 
-export function AuditLogBulkActions({ logs, onExportCsv, onExportJson }: AuditLogBulkActionsProps) {
-  if (logs.length === 0) return null;
-
+export function AuditLogBulkActions({
+  logs,
+  onCancel,
+  onExportCsv,
+  onExportJson,
+}: AuditLogBulkActionsProps) {
   return (
-    <div className="audit-log-bulk-actions">
-      <strong>{logs.length} selected</strong>
-
-      <div className="audit-log-bulk-actions__buttons">
-        <Button size="sm" kind="secondary" onClick={onExportCsv}>
-          Export CSV
-        </Button>
-
-        <Button size="sm" kind="ghost" onClick={onExportJson}>
-          Export JSON
-        </Button>
-      </div>
-    </div>
+    <TableBulkActions
+      label="Audit log bulk actions"
+      totalSelected={logs.length}
+      onCancel={onCancel}
+    >
+      <TableBatchAction renderIcon={Download} iconDescription="Export CSV" onClick={onExportCsv}>
+        Export CSV
+      </TableBatchAction>
+      <TableBatchAction renderIcon={Download} iconDescription="Export JSON" onClick={onExportJson}>
+        Export JSON
+      </TableBatchAction>
+    </TableBulkActions>
   );
 }

@@ -215,7 +215,15 @@ export default function UsersPage() {
     >
       {({ rows, headers }) => (
         <DataTable rows={rows} headers={headers}>
-          {({ rows, headers, getHeaderProps, getRowProps, getSelectionProps, selectedRows }) => {
+          {({
+            rows,
+            headers,
+            getHeaderProps,
+            getRowProps,
+            getSelectionProps,
+            getBatchActionProps,
+            selectedRows,
+          }) => {
             const selectedUsers = selectedRows.map(
               (r) => r.cells.find((c) => c.info.header === "raw")?.value as User,
             );
@@ -224,6 +232,7 @@ export default function UsersPage() {
               <>
                 {/* ================= BULK ACTIONS ================= */}
                 <UserBulkActions
+                  onCancel={getBatchActionProps().onCancel}
                   users={selectedUsers}
                   currentUserId={currentUser?.id}
                   loadingAction={bulkAction}

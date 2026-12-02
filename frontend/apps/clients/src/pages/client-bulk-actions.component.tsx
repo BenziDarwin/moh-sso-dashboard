@@ -1,38 +1,52 @@
-import { Button, ButtonSet, InlineLoading } from "@carbon/react";
+import { TableBatchAction } from "@carbon/react";
+import { CheckmarkOutline, Misuse } from "@carbon/react/icons";
 
 import type { Client } from "@moh-sso/types";
-import "../components/client-components.scss";
+import { TableBulkActions } from "@moh-sso/ui";
 
 type Props = {
   clients: Client[];
   loadingAction?: "enable" | "disable" | null;
+  onCancel: () => void;
   onEnable: () => Promise<void>;
   onDisable: () => Promise<void>;
 };
 
-export function ClientBulkActions({ clients, loadingAction, onEnable, onDisable }: Props) {
-  if (clients.length === 0) return null;
-
+export function ClientBulkActions({
+  clients,
+  loadingAction = null,
+  onCancel,
+  onEnable,
+  onDisable,
+}: Props) {
   const allEnabled = clients.every((c) => c.enabled);
   const allDisabled = clients.every((c) => !c.enabled);
+  const busy = loadingAction !== null;
 
   return (
-    <ButtonSet className="client-bulk-actions">
-      <Button kind="secondary" disabled={allEnabled || loadingAction !== null} onClick={onEnable}>
-        {loadingAction === "enable" ? (
-          <InlineLoading description="Enabling…" />
-        ) : (
-          `Enable (${clients.length})`
-        )}
-      </Button>
-
-      <Button kind="danger" disabled={allDisabled || loadingAction !== null} onClick={onDisable}>
-        {loadingAction === "disable" ? (
-          <InlineLoading description="Disabling…" />
-        ) : (
-          `Disable (${clients.length})`
-        )}
-      </Button>
-    </ButtonSet>
+    <TableBulkActions
+      label="Client bulk actions"
+      totalSelected={clients.length}
+      onCancel={onCancel}
+      busy={busy}
+      busyLabel={loadingAction === "disable" ? "Disabling…" : "Enabling…"}
+    >
+      <TableBatchAction
+        renderIcon={CheckmarkOutline}
+        iconDescription="Enable"
+        disabled={allEnabled || busy}
+        onClick={onEnable}
+      >
+        Enable
+      </TableBatchAction>
+      <TableBatchAction
+        renderIcon={Misuse}
+        iconDescription="Disable"
+        disabled={allDisabled || busy}
+        onClick={onDisable}
+      >
+        Disable
+      </TableBatchAction>
+    </TableBulkActions>
   );
 }

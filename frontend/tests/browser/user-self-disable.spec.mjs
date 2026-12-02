@@ -59,15 +59,16 @@ test("users cannot disable themselves individually, in bulk, or through profile 
   await expect(ownRow.getByRole("checkbox")).toBeChecked();
   await otherRow.locator("label.cds--checkbox-label").click();
   await expect(otherRow.getByRole("checkbox")).toBeChecked();
-  await expect(page.getByRole("button", { name: "Disable (2)", exact: true })).toBeDisabled();
+  const bulkBar = page.getByRole("group", { name: "User bulk actions" });
+  await expect(bulkBar.getByText("2 items selected")).toBeVisible();
+  await expect(bulkBar.getByRole("button", { name: "Disable", exact: true })).toBeDisabled();
   await expect(
-    page.getByText(
-      "Deselect your account to disable other users. You cannot disable your own account.",
-    ),
+    page.getByText("Your own account is selected. Deselect it to disable the other users."),
   ).toBeVisible();
   await ownRow.locator("label.cds--checkbox-label").click();
   await expect(ownRow.getByRole("checkbox")).not.toBeChecked();
-  await page.getByRole("button", { name: "Disable (1)", exact: true }).click();
+  await expect(bulkBar.getByText("1 item selected")).toBeVisible();
+  await bulkBar.getByRole("button", { name: "Disable", exact: true }).click();
   await expect
     .poll(() => mutations)
     .toEqual([
