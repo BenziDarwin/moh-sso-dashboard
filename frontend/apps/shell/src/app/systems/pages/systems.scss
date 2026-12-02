@@ -1,44 +1,34 @@
-.system-panel__mapping {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 1rem;
-}
+.systems-filters {
+  width: 100%;
+  margin-top: 1rem;
+  align-items: flex-end;
 
-/* Compact inline totals rather than full-width tiles. */
-.systems-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-
-  .systems-summary__item {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    padding: 0.5rem 0.75rem;
-
-    strong {
-      font-size: 1rem;
-      font-weight: 600;
-    }
+  .cds--dropdown__wrapper {
+    width: 12rem;
   }
 }
 
-.systems-summary__item {
+.systems-table__stacked {
   display: grid;
-  gap: 0.25rem;
-  padding: 1rem;
-  background: var(--cds-layer);
-  border: 1px solid var(--cds-border-subtle-01);
+  gap: 0.125rem;
+  min-width: 0;
+}
 
-  span {
-    color: var(--cds-text-secondary);
-    font-size: 0.75rem;
-  }
+.systems-table__secondary {
+  color: var(--cds-text-secondary, #525252);
+  font-size: 0.75rem;
+}
 
-  strong {
-    color: var(--cds-text-primary);
-    font-size: 1.5rem;
-    font-weight: 500;
+.systems-table__url {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 672px) {
+  .systems-filters .cds--dropdown__wrapper {
+    width: 100%;
   }
 }
 

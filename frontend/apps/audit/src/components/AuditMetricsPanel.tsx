@@ -1,4 +1,5 @@
-import { Tile, InlineLoading } from "@carbon/react";
+import { InlineLoading } from "@carbon/react";
+import { StatTile, StatTileGroup } from "@moh-sso/ui";
 import type React from "react";
 
 import { useAuditOverviewQuery } from "../api";
@@ -26,21 +27,11 @@ export const AuditMetricsPanel: React.FC<Props> = ({ from, to }) => {
   }
 
   return (
-    <div className="audit-metrics">
-      <MetricCard label="Total Events" value={data?.total_events} />
-      <MetricCard label="Total Failures" value={data?.total_failures} />
-      <MetricCard label="Failed Logins" value={data?.failed_logins} />
-      <MetricCard label="Successful Logins" value={data?.successful_logins} />
-    </div>
+    <StatTileGroup label="Audit totals">
+      <StatTile label="Total events" value={data?.total_events} />
+      <StatTile label="Total failures" value={data?.total_failures} />
+      <StatTile label="Failed sign-ins" value={data?.failed_logins} />
+      <StatTile label="Successful sign-ins" value={data?.successful_logins} />
+    </StatTileGroup>
   );
 };
-
-function MetricCard({ label, value }: { label: string; value?: number | null }) {
-  return (
-    <Tile>
-      <div className="audit-metrics__label">{label}</div>
-
-      <div className="audit-metrics__value">{value ?? "—"}</div>
-    </Tile>
-  );
-}

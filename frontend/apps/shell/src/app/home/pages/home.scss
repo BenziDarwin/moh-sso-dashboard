@@ -33,11 +33,6 @@
 .home-context__item svg {
   flex-shrink: 0;
 }
-.home-signals {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-  gap: 0.75rem;
-}
 .home-section-heading {
   display: flex;
   align-items: center;

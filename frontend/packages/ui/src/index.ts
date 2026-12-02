@@ -12,5 +12,7 @@ export { default as AppMenu } from "./navigation/appmenu/AppMenu.component";
 export { ClientSideNav, hasVisibleClientSideNav } from "./navigation/sidenav/ClientSideNav";
 export * from "./utils/severity";
 export * from "./utils/status";
+export * from "./utils/dates";
+export * from "./utils/labels";
 export * from "./theme";
 export * from "./navigation";

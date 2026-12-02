@@ -159,13 +159,14 @@ export function AuditTrailPanel() {
                             return (
                               <TableCell key={cell.id}>
                                 <Button
-                                  hasIconOnly
-                                  iconDescription="View RBAC audit event"
                                   kind="ghost"
                                   renderIcon={View}
                                   size="sm"
+                                  aria-label="View RBAC audit event"
                                   onClick={() => setSelectedEvent(raw)}
-                                />
+                                >
+                                  View
+                                </Button>
                               </TableCell>
                             );
                           }

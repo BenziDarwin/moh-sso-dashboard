@@ -1,4 +1,5 @@
 import { Button, CodeSnippet, Tag } from "@carbon/react";
+import { formatDateTime } from "@moh-sso/ui";
 import { Close } from "@carbon/react/icons";
 import type { ReactNode } from "react";
 
@@ -43,7 +44,7 @@ export function AuditLogPanel({ log, onClose }: { log: AuditLog | null; onClose:
         <div>
           <p className="audit-log-panel__eyebrow">Audit event</p>
           <h3>{log.action}</h3>
-          <p>{formatDate(log.createdAt)}</p>
+          <p>{formatDateTime(log.createdAt)}</p>
         </div>
 
         <Button
@@ -69,24 +70,24 @@ export function AuditLogPanel({ log, onClose }: { log: AuditLog | null; onClose:
         <div className="audit-log-panel__grid">
           <Field label="ID" value={log.id} />
           <Field label="Actor" value={log.username || "System"} />
-          <Field label="User ID" value={log.userId || "-"} />
-          <Field label="Client" value={log.clientId || stringValue(metadata.client_id) || "-"} />
-          <Field label="IP Address" value={log.ip || stringValue(metadata.ip) || "-"} />
-          <Field label="User Agent" value={stringValue(metadata.user_agent) || "-"} />
+          <Field label="User ID" value={log.userId || "—"} />
+          <Field label="Client" value={log.clientId || stringValue(metadata.client_id) || "—"} />
+          <Field label="IP Address" value={log.ip || stringValue(metadata.ip) || "—"} />
+          <Field label="User Agent" value={stringValue(metadata.user_agent) || "—"} />
         </div>
       </section>
 
       <section className="audit-log-panel__section">
         <h4>Request Context</h4>
         <div className="audit-log-panel__grid">
-          <Field label="Request ID" value={requestId || "-"} />
-          <Field label="Method" value={method || "-"} />
-          <Field label="Path" value={requestPath || "-"} />
-          <Field label="Status" value={status || "-"} />
-          <Field label="Latency" value={latency ? `${latency} ms` : "-"} />
+          <Field label="Request ID" value={requestId || "—"} />
+          <Field label="Method" value={method || "—"} />
+          <Field label="Path" value={requestPath || "—"} />
+          <Field label="Status" value={status || "—"} />
+          <Field label="Latency" value={latency ? `${latency} ms` : "—"} />
           <Field
             label="Location"
-            value={`${stringValue(metadata.country) || "-"} / ${stringValue(metadata.city) || "-"}`}
+            value={`${stringValue(metadata.country) || "—"} / ${stringValue(metadata.city) || "—"}`}
           />
         </div>
       </section>
@@ -146,10 +147,6 @@ function toRecord(value: unknown): JsonRecord {
   return value as JsonRecord;
 }
 
-function formatDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "-" : date.toLocaleString();
-}
 
 function stringValue(value: unknown): string {
   if (typeof value === "string") return value;

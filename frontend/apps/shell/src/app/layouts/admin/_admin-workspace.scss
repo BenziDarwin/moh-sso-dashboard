@@ -31,6 +31,7 @@
 
   .user-filters,
   .client-filters,
+  .systems-filters,
   .audit-log-filters {
     display: flex;
     flex-wrap: wrap;
@@ -56,21 +57,6 @@
     grid-column: 1 / -1;
   }
 
-  .systems-summary,
-  .notification-delivery-metrics,
-  .audit-metrics {
-    gap: 0.75rem;
-    margin-bottom: 0;
-  }
-
-  .systems-summary__item,
-  .notification-delivery-metrics__item,
-  .audit-metrics > .cds--tile {
-    padding: 0.875rem 1rem;
-    border: 1px solid var(--cds-border-subtle-01, #e0e0e0);
-    background: var(--cds-layer-01, #f4f4f4);
-  }
-
   .rbac-workspace-context {
     align-items: center;
     gap: 1rem;
@@ -83,6 +69,7 @@
   @media (max-width: 672px) {
     .user-filters,
     .client-filters,
+    .systems-filters,
     .rbac-workspace-context {
       flex-direction: column;
       align-items: stretch;

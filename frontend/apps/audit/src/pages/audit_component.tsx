@@ -19,6 +19,7 @@ import { AuditMetricsPanel } from "../components/AuditMetricsPanel";
 import {
   DataTableShell,
   ErrorState,
+  formatDateTime,
   PageLoading,
   RowActionsCell,
   TableStatusTag,
@@ -51,12 +52,7 @@ function toRFC3339(d: Date) {
 }
 
 function getAuditLogTime(log: AuditLog) {
-  if (!log.createdAt) return "—";
-
-  const date = new Date(log.createdAt);
-  if (Number.isNaN(date.getTime())) return "—";
-
-  return date.toLocaleString();
+  return formatDateTime(log.createdAt);
 }
 
 function getAuditSuccess(log: AuditLog): boolean | null {

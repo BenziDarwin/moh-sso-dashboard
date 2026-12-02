@@ -2,6 +2,8 @@ import {
   Button,
   DataTable,
   InlineLoading,
+  OverflowMenu,
+  OverflowMenuItem,
   Search,
   Select,
   SelectItem,
@@ -16,7 +18,7 @@ import {
   TextArea,
   TextInput,
 } from "@carbon/react";
-import { Close, Renew, Send, View } from "@carbon/react/icons";
+import { Send } from "@carbon/react/icons";
 import { useMemo, useState } from "react";
 
 import {
@@ -36,11 +38,28 @@ import {
   useHeaderPanel,
   useToast,
 } from "@moh-sso/ui";
+import { formatCodeLabel, formatDateTime, StatTile, StatTileGroup } from "@/app/ui-compat";
 
 import "./notification-deliveries.scss";
 
 const CHANNEL_OPTIONS = ["", "in_app", "email", "sms", "webhook"];
 const STATUS_OPTIONS = ["", "PENDING", "PROCESSING", "SENT", "FAILED", "RETRY", "CANCELLED"];
+
+function deliveryStatusKind(status: string) {
+  switch (status.toUpperCase()) {
+    case "SENT":
+      return "green";
+    case "FAILED":
+      return "red";
+    case "RETRY":
+      return "magenta";
+    case "PENDING":
+    case "PROCESSING":
+      return "blue";
+    default:
+      return "gray";
+  }
+}
 
 const headers = [
   { key: "channel", header: "Channel" },
@@ -55,12 +74,6 @@ const headers = [
   { key: "raw", header: "" },
 ];
 
-function formatDate(value?: string) {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-  return date.toLocaleString();
-}
 
 function displayRecipient(delivery: NotificationDelivery) {
   const recipient = delivery.recipient ?? {};
@@ -75,7 +88,7 @@ function displayRecipient(delivery: NotificationDelivery) {
 }
 
 function jsonPreview(value?: Record<string, unknown>) {
-  if (!value || Object.keys(value).length === 0) return "-";
+  if (!value || Object.keys(value).length === 0) return "—";
   return JSON.stringify(value, null, 2);
 }
 
@@ -94,19 +107,19 @@ function DeliveryDetailPanel({ delivery }: { delivery: NotificationDelivery }) {
           </div>
           <div>
             <span>Channel</span>
-            <strong>{delivery.channel}</strong>
+            <strong>{formatCodeLabel(delivery.channel)}</strong>
           </div>
           <div>
             <span>Status</span>
-            <strong>{delivery.status}</strong>
+            <strong>{formatCodeLabel(delivery.status)}</strong>
           </div>
           <div>
             <span>Provider</span>
-            <strong>{delivery.provider || "-"}</strong>
+            <strong>{formatCodeLabel(delivery.provider)}</strong>
           </div>
           <div>
             <span>Provider message</span>
-            <strong>{delivery.provider_message_id || "-"}</strong>
+            <strong>{delivery.provider_message_id || "—"}</strong>
           </div>
         </section>
 
@@ -205,11 +218,11 @@ export default function NotificationDeliveriesPage() {
         channel: delivery.channel,
         recipient: displayRecipient(delivery),
         status: delivery.status,
-        provider: delivery.provider || "-",
+        provider: formatCodeLabel(delivery.provider),
         attempts: `${delivery.attempts}/${delivery.max_attempts}`,
-        scheduled: formatDate(delivery.scheduled_at),
-        sent: formatDate(delivery.sent_at),
-        updated: formatDate(delivery.updated_at),
+        scheduled: formatDateTime(delivery.scheduled_at),
+        sent: formatDateTime(delivery.sent_at),
+        updated: formatDateTime(delivery.updated_at),
         actions: "",
         raw: delivery,
       })),
@@ -221,7 +234,7 @@ export default function NotificationDeliveriesPage() {
 
   const openDelivery = (delivery: NotificationDelivery) => {
     openPanel({
-      title: `Delivery: ${delivery.channel}`,
+      title: `Delivery: ${formatCodeLabel(delivery.channel)}`,
       content: <DeliveryDetailPanel delivery={delivery} />,
     });
   };
@@ -251,33 +264,40 @@ export default function NotificationDeliveriesPage() {
           />
         ) : undefined
       }
+      toolbarActions={
+        <Button
+          renderIcon={Send}
+          onClick={() =>
+            openPanel({
+              title: "Send test SMS",
+              content: <TestSMSPanel onSent={closePanel} />,
+            })
+          }
+        >
+          Send test SMS
+        </Button>
+      }
       topContent={
-        <section className="notification-delivery-metrics">
-          {isLoadingMetrics ? (
-            <InlineLoading description="Loading delivery metrics..." />
-          ) : metrics.length === 0 ? (
-            <div className="notification-delivery-metrics__item">
-              <span>No delivery metrics yet</span>
-              <strong>0</strong>
-            </div>
-          ) : (
-            metrics.map((metric) => (
-              <div
-                className="notification-delivery-metrics__item"
-                key={`${metric.channel}-${metric.provider || "default"}`}
-              >
-                <span>
-                  {metric.channel}
-                  {metric.provider ? ` / ${metric.provider}` : ""}
-                </span>
-                <strong>{metric.total}</strong>
-                <small>
-                  Sent {metric.sent} · Failed {metric.failed} · Retry {metric.retry}
-                </small>
-              </div>
-            ))
-          )}
-        </section>
+        isLoadingMetrics ? (
+          <InlineLoading description="Loading delivery metrics..." />
+        ) : (
+          <StatTileGroup label="Delivery totals">
+            {metrics.length === 0 ? (
+              <StatTile label="No delivery metrics yet" value={0} />
+            ) : (
+              metrics.map((metric) => (
+                <StatTile
+                  key={`${metric.channel}-${metric.provider || "default"}`}
+                  label={`${formatCodeLabel(metric.channel)}${
+                    metric.provider ? ` · ${formatCodeLabel(metric.provider)}` : ""
+                  }`}
+                  value={metric.total}
+                  helperText={`Sent ${metric.sent} · Failed ${metric.failed} · Retry ${metric.retry}`}
+                />
+              ))
+            )}
+          </StatTileGroup>
+        )
       }
       filters={
         <div className="notification-delivery-filters">
@@ -301,7 +321,11 @@ export default function NotificationDeliveriesPage() {
             }}
           >
             {CHANNEL_OPTIONS.map((option) => (
-              <SelectItem key={option || "all"} value={option} text={option || "All channels"} />
+              <SelectItem
+                key={option || "all"}
+                value={option}
+                text={option ? formatCodeLabel(option) : "All channels"}
+              />
             ))}
           </Select>
           <Select
@@ -314,20 +338,13 @@ export default function NotificationDeliveriesPage() {
             }}
           >
             {STATUS_OPTIONS.map((option) => (
-              <SelectItem key={option || "all"} value={option} text={option || "All statuses"} />
+              <SelectItem
+                key={option || "all"}
+                value={option}
+                text={option ? formatCodeLabel(option) : "All statuses"}
+              />
             ))}
           </Select>
-          <Button
-            kind="tertiary"
-            onClick={() =>
-              openPanel({
-                title: "Send test SMS",
-                content: <TestSMSPanel onSent={closePanel} />,
-              })
-            }
-          >
-            Send test SMS
-          </Button>
         </div>
       }
     >
@@ -364,66 +381,67 @@ export default function NotificationDeliveriesPage() {
                           if (cell.info.header === "status") {
                             return (
                               <TableCell key={cell.id}>
-                                <TableStatusTag status={String(cell.value)} />
+                                <TableStatusTag
+                                  status={formatCodeLabel(String(cell.value))}
+                                  kind={deliveryStatusKind(String(cell.value))}
+                                />
                               </TableCell>
                             );
                           }
                           if (cell.info.header === "channel") {
                             return (
                               <TableCell key={cell.id}>
-                                <Tag type={cell.value === "sms" ? "purple" : "blue"}>{cell.value}</Tag>
+                                <Tag type={cell.value === "sms" ? "purple" : "blue"}>
+                                  {formatCodeLabel(String(cell.value))}
+                                </Tag>
                               </TableCell>
                             );
                           }
                           if (cell.info.header === "actions") {
                             return (
                               <RowActionsCell key={cell.id}>
-                                <Button
-                                  kind="ghost"
+                                <OverflowMenu
                                   size="sm"
-                                  hasIconOnly
-                                  iconDescription="View delivery"
-                                  renderIcon={View}
-                                  onClick={() => openDelivery(delivery)}
-                                />
-                                <Button
-                                  kind="ghost"
-                                  size="sm"
-                                  hasIconOnly
-                                  iconDescription="Retry delivery"
-                                  renderIcon={Renew}
-                                  disabled={!canRetry(delivery)}
-                                  onClick={async () => {
-                                    try {
-                                      await retryDelivery({
-                                        deliveryId: delivery.id,
-                                        notificationId: delivery.notification_id,
-                                      }).unwrap();
-                                      toast.success({ title: "Delivery queued for retry" });
-                                    } catch {
-                                      toast.error({ title: "Unable to retry delivery" });
-                                    }
-                                  }}
-                                />
-                                <Button
-                                  kind="ghost"
-                                  size="sm"
-                                  hasIconOnly
-                                  iconDescription="Cancel delivery"
-                                  renderIcon={Close}
-                                  disabled={!canCancel(delivery)}
-                                  onClick={async () => {
-                                    try {
-                                      await cancelDelivery({
-                                        deliveryId: delivery.id,
-                                        notificationId: delivery.notification_id,
-                                      }).unwrap();
-                                      toast.warning({ title: "Delivery cancelled" });
-                                    } catch {
-                                      toast.error({ title: "Unable to cancel delivery" });
-                                    }
-                                  }}
-                                />
+                                  flipped
+                                  aria-label={`Actions for delivery to ${displayRecipient(delivery)}`}
+                                >
+                                  <OverflowMenuItem
+                                    itemText="View details"
+                                    onClick={() => openDelivery(delivery)}
+                                  />
+                                  <OverflowMenuItem
+                                    itemText="Retry delivery"
+                                    disabled={!canRetry(delivery)}
+                                    onClick={async () => {
+                                      try {
+                                        await retryDelivery({
+                                          deliveryId: delivery.id,
+                                          notificationId: delivery.notification_id,
+                                        }).unwrap();
+                                        toast.success({ title: "Delivery queued for retry" });
+                                      } catch {
+                                        toast.error({ title: "Unable to retry delivery" });
+                                      }
+                                    }}
+                                  />
+                                  <OverflowMenuItem
+                                    itemText="Cancel delivery"
+                                    isDelete
+                                    hasDivider
+                                    disabled={!canCancel(delivery)}
+                                    onClick={async () => {
+                                      try {
+                                        await cancelDelivery({
+                                          deliveryId: delivery.id,
+                                          notificationId: delivery.notification_id,
+                                        }).unwrap();
+                                        toast.warning({ title: "Delivery cancelled" });
+                                      } catch {
+                                        toast.error({ title: "Unable to cancel delivery" });
+                                      }
+                                    }}
+                                  />
+                                </OverflowMenu>
                               </RowActionsCell>
                             );
                           }

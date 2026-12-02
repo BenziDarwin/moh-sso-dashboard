@@ -92,9 +92,10 @@ for (const width of [1440, 390]) {
     await expect(main.locator(".app-tile")).toHaveCount(8);
     await expect(main.getByRole("button", { name: "Add user", exact: true })).toBeVisible();
     await expect(main.locator(".home-actions .quick-action")).toHaveCount(6);
-    await expect(main.locator(".home-signals .signal-tile")).toHaveCount(4);
+    const signals = main.getByRole("group", { name: "At a glance", exact: true });
+    await expect(signals.locator(".moh-stat-tile")).toHaveCount(4);
     await expect(
-      main.locator(".signal-tile").filter({ hasText: "Unread notifications" }),
+      signals.locator(".moh-stat-tile").filter({ hasText: "Unread notifications" }),
     ).toContainText("1");
     const card = main.locator(".app-tile").first();
     expect((await card.boundingBox()).height).toBeLessThan(220);
