@@ -17,14 +17,17 @@ class ObservatoryDatabaseTest(unittest.TestCase):
   container='observatory-test-'+uuid.uuid4().hex[:10]
   subprocess.run(['docker','run','-d','--name',container,'--tmpfs','/var/lib/postgresql/data','-e','POSTGRES_USER=observatory','-e','POSTGRES_DB=observatory','-e','POSTGRES_PASSWORD=fixture-only','postgres:15-alpine'],check=True,stdout=subprocess.DEVNULL)
   self.addCleanup(lambda: subprocess.run(['docker','rm','-f',container],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL))
+  # Mirror production: the role's own name differs from the schema, and every
+  # session pins search_path to surveillance as the backend and loader do.
   def query(sql):
-   return subprocess.check_output(['docker','exec','-i',container,'psql','-X','-v','ON_ERROR_STOP=1','-U','observatory','-d','observatory','-Atq'],input=sql,text=True).strip()
+   return subprocess.check_output(['docker','exec','-i','-e','PGOPTIONS=-c search_path=surveillance',container,'psql','-X','-v','ON_ERROR_STOP=1','-U','observatory','-d','observatory','-Atq'],input=sql,text=True).strip()
   for _ in range(60):
    result=subprocess.run(['docker','exec',container,'pg_isready','-h','127.0.0.1','-U','observatory','-d','observatory'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
    if result.returncode==0:break
    time.sleep(0.5)
   # pg_isready can briefly see the bootstrap server before its final restart.
   time.sleep(1)
+  query('CREATE SCHEMA surveillance;')
   for migration in sorted((ROOT/'backend/internal/db/surveillance_migrations').glob('*.up.sql')):
    query(migration.read_text())
   # Model the synchronized shared registry; observation imports cannot own it.
@@ -49,6 +52,8 @@ class ObservatoryDatabaseTest(unittest.TestCase):
    command=['python3',str(ROOT/'infra/scripts/load-surveillance.py'),'--container',container,'--db-user','observatory','--directory',str(directory),'--flag-year','2026']
    subprocess.run(command,check=True,stdout=subprocess.DEVNULL)
    self.assertEqual(query('SELECT count(*) FROM facility_weekly_metrics;'),'2')
+   self.assertEqual(query("SELECT count(*) FROM pg_tables WHERE schemaname='public';"),'0')
+   self.assertEqual(query("SELECT count(*) FROM pg_tables WHERE schemaname='surveillance' AND tablename IN ('facility_weekly_metrics','alerts','weekly_status','surveillance_import_batches');"),'4')
    self.assertEqual(query("SELECT count(*) FROM regions WHERE name='Unknown region';"),'0')
    self.assertEqual(query('SELECT count(*) FROM weekly_status;'),'3')
    self.assertEqual(query('SELECT count(*) FROM alerts;'),'1')

@@ -43,8 +43,9 @@ The local database container is `sso-observatory-db` on the main development net
 ## Observatory configuration names
 
 Settings are `OBSERVATORY_DB_HOST`, `OBSERVATORY_DB_PORT`,
-`OBSERVATORY_DB_NAME`, `OBSERVATORY_DB_USER`, `OBSERVATORY_DB_PASSWORD`, and
-`OBSERVATORY_DB_ENABLE_SSL`. Host, port, name, user and password must all be
+`OBSERVATORY_DB_NAME`, `OBSERVATORY_DB_USER`, `OBSERVATORY_DB_PASSWORD`,
+`OBSERVATORY_DB_ENABLE_SSL` and `OBSERVATORY_DB_SCHEMA` (default `surveillance`; see
+[Observatory schema](#observatory-schema)). Host, port, name, user and password must all be
 non-empty; port, name and user default to `5432`, `observatory` and `surveillance`,
 while host and password have no default (`Config.ObservatoryDBSource()`).
 There is no fallback to the primary database. An exact primary host/port/database
@@ -60,6 +61,42 @@ Its command and the `internal/db/surveillance_migrations` directory retain their
 module names; existing migration versions and data are preserved. Enable the import
 integration test with `OBSERVATORY_DOCKER_TEST=1`. The loader's `--db-user` selects
 a non-default role without renaming the role in an existing container.
+
+## Observatory schema
+
+All Observatory tables, enums and the migration history live in one schema,
+`OBSERVATORY_DB_SCHEMA`, which defaults to `surveillance` to match production. The
+backend, `cmd/surveillance-db` and the CSV loader (`--schema`) pin it as the only
+entry on the connection's `search_path`, so unqualified names never fall back to
+`public` or to whatever the role's default `"$user", public` resolves to on a given
+server. Other schemas in the database, such as the data team's own, are left alone.
+
+Before migrating, the backend checks the schema:
+
+- If it exists, it is used as is. Production's role needs no `CREATE` privilege on the
+  database.
+- If it is missing, it is created, unless the portal's tables (with their migration history) are still in
+  `public`. Then surveillance stays unavailable and the log says
+  `observatory tables are in the public schema`, instead of building a second, empty copy
+  beside the populated one.
+
+### Moving an existing installation out of public
+
+Installations created before the schema was pinned, typically local databases whose role
+had no matching schema, have the tables in `public`. Back up, stop the backend, then
+move them in one transaction:
+
+```sh
+docker exec -i sso-observatory-db psql -X -v ON_ERROR_STOP=1 -U surveillance -d observatory \
+  < infra/sql/move-observatory-to-surveillance-schema.sql
+```
+
+`ALTER ... SET SCHEMA` keeps every row, UUID, index, constraint and the migration
+version; nothing is copied. Tables the portal does not own (for example `public.data`)
+and the `pgcrypto` extension stay in `public`. The script refuses to run if
+`surveillance.schema_migrations` already exists. Because the role is named `surveillance`,
+older backend builds also resolve the moved tables through `"$user"`, so a binary rollback
+keeps working after the move.
 
 ## Local container
 
@@ -152,7 +189,7 @@ verification. The PostgreSQL role remains `surveillance`.
 
 ## Table ownership
 
-The isolated domain schema contains 13 tables (plus three geography-replica bookkeeping tables): `regions`, `districts`, `sub_counties`,
+The isolated domain schema (`OBSERVATORY_DB_SCHEMA`, default `surveillance`) contains 13 tables (plus three geography-replica bookkeeping tables): `regions`, `districts`, `sub_counties`,
 `facilities`, `diseases`, `indicators`, `disease_indicators`, `epi_weeks`,
 `facility_weekly_metrics`, `weekly_status`, `alerts`, `surveillance_import_batches`
 and `surveillance_import_raw_rows`. It also owns `risk_level` and `alert_status`.
@@ -277,7 +314,8 @@ python3 infra/scripts/load-surveillance.py --flag-year 2026
 
 The loader reads the CSV files from `surveillance/` at the repository root (override with
 `--directory`) and writes through `docker exec` into the `sso-observatory-db` container
-(`--container`), database `observatory` (`--database`) as role `surveillance` (`--db-user`).
+(`--container`), database `observatory` (`--database`), schema `surveillance` (`--schema`)
+as role `surveillance` (`--db-user`). It stops if the schema has no surveillance tables yet.
 `--flag-year` is required.
 
 ### Batches and staging

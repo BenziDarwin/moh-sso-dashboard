@@ -3,6 +3,7 @@ package bootstrap
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -41,6 +42,10 @@ func initDatabases(ctx context.Context, cfg *config.Config) (databases, error) {
 	}
 
 	observatoryDSN, err := cfg.ObservatoryDBSource()
+	if err != nil {
+		return databases{}, err
+	}
+	observatorySchema, err := cfg.ObservatorySchema()
 	if err != nil {
 		return databases{}, err
 	}
@@ -121,6 +126,13 @@ func initDatabases(ctx context.Context, cfg *config.Config) (databases, error) {
 	dbs.registry = registry
 	dbs.observatory = startObservatoryMonitor(ctx, 15*time.Second, dbs.Observatory.PingContext,
 		func(ctx context.Context) error {
+			if err := db.PrepareObservatorySchema(ctx, dbs.Observatory, observatorySchema); err != nil {
+				if errors.Is(err, db.ErrObservatoryTablesInPublic) {
+					// Carries no connection metadata; operators need the reason, not just the phase.
+					log.Error().Str("schema", observatorySchema).Msg(err.Error())
+				}
+				return err
+			}
 			if err := db.MigrateDBContext(ctx, dbs.Observatory, "file://internal/db/surveillance_migrations"); err != nil {
 				return err
 			}
