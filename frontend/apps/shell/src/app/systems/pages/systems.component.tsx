@@ -2,6 +2,7 @@ import {
   Button,
   ContentSwitcher,
   DataTable,
+  Dropdown,
   Form,
   FormGroup,
   InlineLoading,
@@ -49,16 +50,29 @@ import "./systems.scss";
 
 const headers = [
   { key: "displayName", header: "System" },
-  { key: "clientId", header: "Client ID" },
   { key: "category", header: "Category" },
   { key: "systemType", header: "Type" },
   { key: "launchMode", header: "Launch mode" },
   { key: "environment", header: "Environment" },
   { key: "criticality", header: "Criticality" },
   { key: "enabled", header: "Status" },
-  { key: "launchUrl", header: "Launch URL" },
   { key: "actions", header: "" },
   { key: "raw", header: "" },
+];
+
+type StatusFilter = "all" | "enabled" | "disabled";
+type TypeFilter = "all" | "platform" | "external";
+
+const STATUS_FILTER_OPTIONS: { id: StatusFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "enabled", label: "Enabled" },
+  { id: "disabled", label: "Disabled" },
+];
+
+const TYPE_FILTER_OPTIONS: { id: TypeFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "platform", label: "Platform" },
+  { id: "external", label: "External" },
 ];
 
 type SystemDraft = UpsertRbacSystemPayload & {
@@ -95,12 +109,18 @@ export default function SystemsPage() {
   const { canAll } = useAuthorization();
   const { data: systems = [], isLoading, isError, error, refetch } = useListRbacSystemsQuery();
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const { openPanel, closePanel } = useHeaderPanel();
 
   const rows = useMemo(
     () =>
       systems
         .filter((system) => {
+          if (statusFilter === "enabled" && !system.enabled) return false;
+          if (statusFilter === "disabled" && system.enabled) return false;
+          if (typeFilter !== "all" && (system.systemType || "platform") !== typeFilter)
+            return false;
           const query = search.trim().toLowerCase();
           if (!query) return true;
 
@@ -118,22 +138,25 @@ export default function SystemsPage() {
         .map((system) => ({
           id: system.clientId,
           displayName: system.displayName || system.clientId,
-          clientId: system.clientId,
           category: system.category || "—",
           systemType: formatCodeLabel(system.systemType || "platform"),
           launchMode: formatCodeLabel(system.launchMode || "internal"),
           environment: system.environment || "—",
           criticality: system.criticality || "—",
           enabled: system.enabled ? "Enabled" : "Disabled",
-          launchUrl: system.launchUrl || "—",
           actions: "",
           raw: system,
         })),
-    [search, systems],
+    [search, statusFilter, systems, typeFilter],
   );
 
   const enabledCount = systems.filter((system) => system.enabled).length;
-  const hasSearch = search.trim() !== "";
+  const hasActiveFilters = search.trim() !== "" || statusFilter !== "all" || typeFilter !== "all";
+  const clearFilters = () => {
+    setSearch("");
+    setStatusFilter("all");
+    setTypeFilter("all");
+  };
 
   const openAddSystemPanel = () =>
     openPanel({
@@ -155,16 +178,16 @@ export default function SystemsPage() {
       emptyDescription={
         systems.length === 0
           ? "Register a Keycloak client as a portal system to manage its launch and access settings here."
-          : "No connected systems match your search."
+          : "No connected systems match your search or filters."
       }
       emptyActions={
         systems.length === 0 ? (
           <Button renderIcon={Add} onClick={openAddSystemPanel}>
             Add system
           </Button>
-        ) : hasSearch ? (
-          <Button kind="ghost" onClick={() => setSearch("")}>
-            Clear search
+        ) : hasActiveFilters ? (
+          <Button kind="ghost" onClick={clearFilters}>
+            Clear filters
           </Button>
         ) : undefined
       }
@@ -208,13 +231,38 @@ export default function SystemsPage() {
         ) : undefined
       }
       filters={
-        <Search
-          id="systems-search"
-          labelText="Search systems"
-          placeholder="Search by system, client ID, category..."
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
+        <>
+          <Search
+            id="systems-search"
+            labelText="Search systems"
+            placeholder="Search by system, client ID, category..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <Stack orientation="horizontal" gap={5} className="systems-filters">
+            <Dropdown
+              id="systems-status-filter"
+              titleText="Status"
+              label="Status"
+              items={STATUS_FILTER_OPTIONS}
+              selectedItem={STATUS_FILTER_OPTIONS.find((option) => option.id === statusFilter)}
+              itemToString={(item) => item?.label ?? ""}
+              onChange={({ selectedItem }) => setStatusFilter(selectedItem?.id ?? "all")}
+            />
+            <Dropdown
+              id="systems-type-filter"
+              titleText="Type"
+              label="Type"
+              items={TYPE_FILTER_OPTIONS}
+              selectedItem={TYPE_FILTER_OPTIONS.find((option) => option.id === typeFilter)}
+              itemToString={(item) => item?.label ?? ""}
+              onChange={({ selectedItem }) => setTypeFilter(selectedItem?.id ?? "all")}
+            />
+            <Button kind="ghost" size="md" disabled={!hasActiveFilters} onClick={clearFilters}>
+              Clear filters
+            </Button>
+          </Stack>
+        </>
       }
     >
       {({ rows, headers }) => (
@@ -240,6 +288,35 @@ export default function SystemsPage() {
                     <TableRow {...getRowProps({ row })}>
                       {row.cells.map((cell) => {
                         if (cell.info.header === "raw") return null;
+
+                        if (cell.info.header === "displayName") {
+                          return (
+                            <TableCell key={cell.id}>
+                              <div className="systems-table__stacked">
+                                <span>{String(cell.value)}</span>
+                                <span className="systems-table__secondary">{system.clientId}</span>
+                              </div>
+                            </TableCell>
+                          );
+                        }
+
+                        if (cell.info.header === "launchMode") {
+                          return (
+                            <TableCell key={cell.id}>
+                              <div className="systems-table__stacked">
+                                <span>{String(cell.value)}</span>
+                                {system.launchUrl && (
+                                  <span
+                                    className="systems-table__secondary systems-table__url"
+                                    title={system.launchUrl}
+                                  >
+                                    {system.launchUrl}
+                                  </span>
+                                )}
+                              </div>
+                            </TableCell>
+                          );
+                        }
 
                         if (cell.info.header === "enabled") {
                           return (

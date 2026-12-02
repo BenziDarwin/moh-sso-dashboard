@@ -1,3 +1,37 @@
+.systems-filters {
+  width: 100%;
+  margin-top: 1rem;
+  align-items: flex-end;
+
+  .cds--dropdown__wrapper {
+    width: 12rem;
+  }
+}
+
+.systems-table__stacked {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.systems-table__secondary {
+  color: var(--cds-text-secondary, #525252);
+  font-size: 0.75rem;
+}
+
+.systems-table__url {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 672px) {
+  .systems-filters .cds--dropdown__wrapper {
+    width: 100%;
+  }
+}
+
 .system-panel {
   padding: 1.5rem;
 }

@@ -31,6 +31,7 @@
 
   .user-filters,
   .client-filters,
+  .systems-filters,
   .audit-log-filters {
     display: flex;
     flex-wrap: wrap;
@@ -68,6 +69,7 @@
   @media (max-width: 672px) {
     .user-filters,
     .client-filters,
+    .systems-filters,
     .rbac-workspace-context {
       flex-direction: column;
       align-items: stretch;
