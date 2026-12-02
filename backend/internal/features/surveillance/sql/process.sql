@@ -94,6 +94,10 @@ INSERT INTO facility_weekly_metrics(source_record_id,facility_id,indicator_id,ep
 SELECT nullif(payload->>'record_id',''),facility_id,indicator_id,epi_week_id,value,source_name FROM resolved_metrics WHERE duplicate_number=1 AND minimum_value=maximum_value AND indicator_id IS NOT NULL
 ON CONFLICT(facility_id,indicator_id,epi_week_id) WHERE indicator_id IS NOT NULL DO UPDATE SET metric_value=EXCLUDED.metric_value,source_record_id=EXCLUDED.source_record_id,source_name=EXCLUDED.source_name;
 UPDATE surveillance_import_raw_rows r SET status='PROCESSED',error_message=NULL FROM resolved_metrics m WHERE r.id=m.id AND m.minimum_value=m.maximum_value;
+-- These weeks' facts changed: drop their computed-status marker so the importer
+-- recomputes the weeks' statuses (see flags.sql).
+DELETE FROM surveillance_status_computations c USING resolved_metrics m
+WHERE c.epi_week_id=m.epi_week_id AND m.minimum_value=m.maximum_value;
 
 -- Processing weekly status flags
 CREATE TEMP TABLE resolved_flags ON COMMIT DROP AS

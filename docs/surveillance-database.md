@@ -320,6 +320,8 @@ imports them by itself; nobody needs to run the loader.
   before are staged, recorded in `surveillance_source_row_hashes`. Appending, rewriting or
   truncating and reloading the tables therefore stages only new or changed rows, never the
   whole table again. Exact duplicate rows within one dump are staged once.
+- **Weekly status.** After processing, the same transaction recomputes the status of every
+  week whose facts changed; see [Computed weekly status](#computed-weekly-status-tiles-and-map).
 - **How it is processed.** Staged rows go through the same normalization as the CSV loader
   (`backend/internal/features/surveillance/sql/process.sql`), in one transaction with the
   staging. Facts upsert by facility, subject and week, so a corrected value replaces the old
@@ -347,6 +349,36 @@ SELECT b.file_name, left(r.error_message, 70) AS reason, count(*)
 FROM surveillance_import_raw_rows r JOIN surveillance_import_batches b ON b.id = r.batch_id
 WHERE r.status = 'FAILED' GROUP BY 1, 2 ORDER BY 3 DESC;
 ```
+
+## Computed weekly status (tiles and map)
+
+The dashboard's status tiles and map colours read `weekly_status`. The import worker
+computes it from the facility facts with the surveillance team's flag rules (their
+`facilities.py` and `get_flags*.py` scripts), translated to SQL in
+`backend/internal/features/surveillance/sql/flags.sql`.
+
+- **Rules.** Each fact raises a flag by its disease's thresholds. For example, Measles above
+  20 is Maroon, 10–20 Red, above 5 Yellow, otherwise Green. Malaria is also Red above 50% and
+  Yellow above 30% facility test positivity. Each disease takes its most severe flag
+  nationally, per region and per district, for each epi week. Thresholds and their order
+  follow the scripts exactly, including rules that flag zero values: any reported cholera
+  below 10 cases is Red, and any maternal death count below 5 is Red.
+- **Differences from the scripts.**
+  - Weeks are kept per epi year. The scripts drop the year, merging for example 2025 and
+    2026 week 40.
+  - Malaria positives reported with zero tests give no positivity rate. The scripts compute
+    an infinite rate and flag it Red.
+  - The perinatal-death rule is left out: it tests a disease label no row has, so the scripts
+    never emit it.
+- **When.** A week is recomputed when its facts change: the import and the CSV loader both
+  clear the week's marker in `surveillance_status_computations`. Raising `FlagRulesVersion`
+  in `table_import.go` recomputes every week with new rules. Weeks with no facts keep any
+  statuses loaded from the flag CSVs. Computed weeks replace them, with `source_name`
+  `computed:flags:v<version>`.
+- **Not computed.** Sub-county statuses are not part of the rules and are left as they are.
+
+Checked against the scripts on all 2026 facts, run with pandas 2.3: 15,774 of 15,776
+flags were identical. The two differences were the zero-tests Malaria case above.
 
 ## Import the root folder
 

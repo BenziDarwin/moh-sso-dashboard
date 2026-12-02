@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	_ "embed"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -17,6 +19,23 @@ import (
 //
 //go:embed sql/process.sql
 var processSQL string
+
+// flagsSQL computes weekly disease status (tiles and map colours) from facts
+// for the weeks in the target_weeks temp table.
+//
+//go:embed sql/flags.sql
+var flagsSQL string
+
+// FlagRulesVersion identifies the flag rules in flags.sql. Raising it makes
+// the importer recompute every week's status with the new rules.
+const FlagRulesVersion = 1
+
+// staleWeeks lists weeks with facts whose status was not computed by the
+// current rules (never computed, facts changed since, or older rules).
+const staleWeeks = `SELECT w.id FROM epi_weeks w
+ WHERE EXISTS (SELECT 1 FROM facility_weekly_metrics m WHERE m.epi_week_id = w.id)
+   AND NOT EXISTS (SELECT 1 FROM surveillance_status_computations c
+                   WHERE c.epi_week_id = w.id AND c.rules_version = $1)`
 
 // tableImportLock serializes imports across backend replicas.
 const tableImportLock int64 = 0x5355525654424c // "SURVTBL"
@@ -69,6 +88,9 @@ type TableImportResult struct {
 	Retried   int
 	Processed int // rows that became PROCESSED in this run
 	Held      int // rows of this run that are FAILED and held for review
+	// StatusWeeks is how many weeks had their national, region and district
+	// status recomputed.
+	StatusWeeks int
 }
 
 // TableImporter stages new or changed rows of the source tables and runs the
@@ -105,8 +127,12 @@ func (t *TableImporter) Run(ctx context.Context) (TableImportResult, error) {
 	if err := tx.QueryRowContext(ctx, geographyFingerprint).Scan(&geographyNow); err != nil {
 		return result, fmt.Errorf("fingerprint geography: %w", err)
 	}
-	if sourcesNow == t.lastSources && geographyNow == t.lastGeography {
-		return result, tx.Commit() // nothing written and no location changed since the last run
+	var stale bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (`+staleWeeks+`)`, FlagRulesVersion).Scan(&stale); err != nil {
+		return result, fmt.Errorf("find weeks needing status: %w", err)
+	}
+	if sourcesNow == t.lastSources && geographyNow == t.lastGeography && !stale {
+		return result, tx.Commit() // nothing written, no location changed, every week's status is current
 	}
 	// Do not queue behind an analysis job that is rewriting a table; retry next run.
 	if _, err := tx.ExecContext(ctx, `SET LOCAL lock_timeout = '30s'; SET LOCAL work_mem = '128MB';
@@ -149,17 +175,43 @@ CREATE TEMP TABLE selected_batches (id uuid PRIMARY KEY) ON COMMIT DROP`); err !
 	for _, n := range result.Staged {
 		result.Retried -= n
 	}
-	if pending == 0 {
-		return result, t.commit(tx, sourcesNow, retry, geographyNow)
-	}
-	if _, err := tx.ExecContext(ctx, processSQL); err != nil {
-		return result, fmt.Errorf("process staged rows: %w", err)
-	}
-	if err := tx.QueryRowContext(ctx, `SELECT count(*) FILTER (WHERE r.status='PROCESSED'), count(*) FILTER (WHERE r.status='FAILED')
+	if pending > 0 {
+		if _, err := tx.ExecContext(ctx, processSQL); err != nil {
+			return result, fmt.Errorf("process staged rows: %w", err)
+		}
+		if err := tx.QueryRowContext(ctx, `SELECT count(*) FILTER (WHERE r.status='PROCESSED'), count(*) FILTER (WHERE r.status='FAILED')
  FROM surveillance_import_raw_rows r JOIN run_rows ON run_rows.id=r.id`).Scan(&result.Processed, &result.Held); err != nil {
-		return result, err
+			return result, err
+		}
+	}
+	if result.StatusWeeks, err = computeStatuses(ctx, tx); err != nil {
+		return result, fmt.Errorf("compute weekly status: %w", err)
 	}
 	return result, t.commit(tx, sourcesNow, retry, geographyNow)
+}
+
+// computeStatuses recomputes the status of every stale week, including weeks
+// whose facts came from the CSV loader, which marks them stale the same way.
+func computeStatuses(ctx context.Context, tx *sql.Tx) (int, error) {
+	// CREATE TABLE AS takes no bind parameters; the version is an integer constant.
+	query := strings.Replace(staleWeeks, "$1", strconv.Itoa(FlagRulesVersion), 1)
+	if _, err := tx.ExecContext(ctx, `CREATE TEMP TABLE target_weeks ON COMMIT DROP AS `+query); err != nil {
+		return 0, err
+	}
+	var weeks int
+	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM target_weeks`).Scan(&weeks); err != nil {
+		return 0, err
+	}
+	if weeks == 0 {
+		return 0, nil
+	}
+	if _, err := tx.ExecContext(ctx, `SELECT set_config('surveillance.rules_version', $1, true)`, strconv.Itoa(FlagRulesVersion)); err != nil {
+		return 0, err
+	}
+	if _, err := tx.ExecContext(ctx, flagsSQL); err != nil {
+		return 0, err
+	}
+	return weeks, nil
 }
 
 // commit records what was imported only once the transaction is committed.
@@ -280,9 +332,9 @@ func (w *TableImportWorker) runOnce(ctx context.Context) {
 	case err != nil && ctx.Err() == nil:
 		// A shutdown cancels the transaction (rolled back); only real failures are reported.
 		log.Error().Err(err).Msg("surveillance source-table import failed; it will retry")
-	case err == nil && (len(result.Staged) > 0 || result.Processed > 0):
+	case err == nil && (len(result.Staged) > 0 || result.Processed > 0 || result.StatusWeeks > 0):
 		event := log.Info().Int("retried", result.Retried).Int("processed", result.Processed).
-			Int("held_for_review", result.Held).Dur("duration", time.Since(started).Round(time.Millisecond))
+			Int("held_for_review", result.Held).Int("status_weeks", result.StatusWeeks).Dur("duration", time.Since(started).Round(time.Millisecond))
 		for table, n := range result.Staged {
 			event = event.Int("staged_"+table, n)
 		}
