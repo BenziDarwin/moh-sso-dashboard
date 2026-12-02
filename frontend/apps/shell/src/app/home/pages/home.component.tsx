@@ -15,7 +15,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import "./home.scss";
 
-import { EmptyState, PageShell, StatTile, StatTileGroup, useHeaderPanel } from "@moh-sso/ui";
+import { EmptyState, PageShell, useHeaderPanel } from "@moh-sso/ui";
+import { StatTile, StatTileGroup } from "@/app/ui-compat";
 import { ApplicationTile } from "@/app/home/components/app/ApplicationTile";
 import { QuickAction } from "@/app/home/components/quick-action/quick-action.component";
 import {

@@ -33,15 +33,12 @@ import {
   DataTablePagination,
   DataTableShell,
   ErrorState,
-  formatCodeLabel,
-  formatDateTime,
   RowActionsCell,
-  StatTile,
-  StatTileGroup,
   TableStatusTag,
   useHeaderPanel,
   useToast,
 } from "@moh-sso/ui";
+import { formatCodeLabel, formatDateTime, StatTile, StatTileGroup } from "@/app/ui-compat";
 
 import "./notification-deliveries.scss";
 

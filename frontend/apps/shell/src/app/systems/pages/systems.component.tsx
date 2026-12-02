@@ -37,14 +37,12 @@ import type { RbacSystem, UpsertRbacSystemPayload } from "@moh-sso/rbac/types";
 import {
   DataTableShell,
   ErrorState,
-  formatCodeLabel,
   RowActionsCell,
-  StatTile,
-  StatTileGroup,
   TableStatusTag,
   useHeaderPanel,
   useToast,
 } from "@moh-sso/ui";
+import { formatCodeLabel, StatTile, StatTileGroup } from "@/app/ui-compat";
 
 import "./systems.scss";
 
