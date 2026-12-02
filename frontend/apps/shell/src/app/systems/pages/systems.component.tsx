@@ -36,6 +36,7 @@ import type { RbacSystem, UpsertRbacSystemPayload } from "@moh-sso/rbac/types";
 import {
   DataTableShell,
   ErrorState,
+  formatCodeLabel,
   RowActionsCell,
   TableStatusTag,
   useHeaderPanel,
@@ -117,8 +118,8 @@ export default function SystemsPage() {
           displayName: system.displayName || system.clientId,
           clientId: system.clientId,
           category: system.category || "—",
-          systemType: system.systemType || "platform",
-          launchMode: system.launchMode || "internal",
+          systemType: formatCodeLabel(system.systemType || "platform"),
+          launchMode: formatCodeLabel(system.launchMode || "internal"),
           environment: system.environment || "—",
           criticality: system.criticality || "—",
           enabled: system.enabled ? "Enabled" : "Disabled",

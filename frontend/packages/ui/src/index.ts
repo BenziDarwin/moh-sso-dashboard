@@ -13,5 +13,6 @@ export { ClientSideNav, hasVisibleClientSideNav } from "./navigation/sidenav/Cli
 export * from "./utils/severity";
 export * from "./utils/status";
 export * from "./utils/dates";
+export * from "./utils/labels";
 export * from "./theme";
 export * from "./navigation";

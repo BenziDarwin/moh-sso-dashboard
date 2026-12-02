@@ -1,5 +1,5 @@
 import { Stack, Tag } from "@carbon/react";
-import { formatDateTime } from "@moh-sso/ui";
+import { formatCodeLabel, formatDateTime } from "@moh-sso/ui";
 
 import type { EmailOutboxItem } from "../../types";
 import "./email-outbox-details.scss";
@@ -64,7 +64,7 @@ export function EmailDetailsContent({ email }: Props) {
         ) : null}
 
         <DetailItem label="Status">
-          <Tag type={getStatusTagType(email.status)}>{email.status}</Tag>
+          <Tag type={getStatusTagType(email.status)}>{formatCodeLabel(email.status)}</Tag>
         </DetailItem>
 
         <DetailItem label="Attempts">

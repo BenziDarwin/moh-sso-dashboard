@@ -31,6 +31,7 @@ import {
   DataTablePagination,
   DataTableShell,
   ErrorState,
+  formatCodeLabel,
   formatDateTime,
   RowActionsCell,
   TableStatusTag,
@@ -42,6 +43,22 @@ import "./notification-deliveries.scss";
 
 const CHANNEL_OPTIONS = ["", "in_app", "email", "sms", "webhook"];
 const STATUS_OPTIONS = ["", "PENDING", "PROCESSING", "SENT", "FAILED", "RETRY", "CANCELLED"];
+
+function deliveryStatusKind(status: string) {
+  switch (status.toUpperCase()) {
+    case "SENT":
+      return "green";
+    case "FAILED":
+      return "red";
+    case "RETRY":
+      return "magenta";
+    case "PENDING":
+    case "PROCESSING":
+      return "blue";
+    default:
+      return "gray";
+  }
+}
 
 const headers = [
   { key: "channel", header: "Channel" },
@@ -89,15 +106,15 @@ function DeliveryDetailPanel({ delivery }: { delivery: NotificationDelivery }) {
           </div>
           <div>
             <span>Channel</span>
-            <strong>{delivery.channel}</strong>
+            <strong>{formatCodeLabel(delivery.channel)}</strong>
           </div>
           <div>
             <span>Status</span>
-            <strong>{delivery.status}</strong>
+            <strong>{formatCodeLabel(delivery.status)}</strong>
           </div>
           <div>
             <span>Provider</span>
-            <strong>{delivery.provider || "—"}</strong>
+            <strong>{formatCodeLabel(delivery.provider)}</strong>
           </div>
           <div>
             <span>Provider message</span>
@@ -200,7 +217,7 @@ export default function NotificationDeliveriesPage() {
         channel: delivery.channel,
         recipient: displayRecipient(delivery),
         status: delivery.status,
-        provider: delivery.provider || "—",
+        provider: formatCodeLabel(delivery.provider),
         attempts: `${delivery.attempts}/${delivery.max_attempts}`,
         scheduled: formatDateTime(delivery.scheduled_at),
         sent: formatDateTime(delivery.sent_at),
@@ -216,7 +233,7 @@ export default function NotificationDeliveriesPage() {
 
   const openDelivery = (delivery: NotificationDelivery) => {
     openPanel({
-      title: `Delivery: ${delivery.channel}`,
+      title: `Delivery: ${formatCodeLabel(delivery.channel)}`,
       content: <DeliveryDetailPanel delivery={delivery} />,
     });
   };
@@ -262,8 +279,8 @@ export default function NotificationDeliveriesPage() {
                 key={`${metric.channel}-${metric.provider || "default"}`}
               >
                 <span>
-                  {metric.channel}
-                  {metric.provider ? ` / ${metric.provider}` : ""}
+                  {formatCodeLabel(metric.channel)}
+                  {metric.provider ? ` · ${formatCodeLabel(metric.provider)}` : ""}
                 </span>
                 <strong>{metric.total}</strong>
                 <small>
@@ -296,7 +313,11 @@ export default function NotificationDeliveriesPage() {
             }}
           >
             {CHANNEL_OPTIONS.map((option) => (
-              <SelectItem key={option || "all"} value={option} text={option || "All channels"} />
+              <SelectItem
+                key={option || "all"}
+                value={option}
+                text={option ? formatCodeLabel(option) : "All channels"}
+              />
             ))}
           </Select>
           <Select
@@ -309,7 +330,11 @@ export default function NotificationDeliveriesPage() {
             }}
           >
             {STATUS_OPTIONS.map((option) => (
-              <SelectItem key={option || "all"} value={option} text={option || "All statuses"} />
+              <SelectItem
+                key={option || "all"}
+                value={option}
+                text={option ? formatCodeLabel(option) : "All statuses"}
+              />
             ))}
           </Select>
           <Button
@@ -359,14 +384,19 @@ export default function NotificationDeliveriesPage() {
                           if (cell.info.header === "status") {
                             return (
                               <TableCell key={cell.id}>
-                                <TableStatusTag status={String(cell.value)} />
+                                <TableStatusTag
+                                  status={formatCodeLabel(String(cell.value))}
+                                  kind={deliveryStatusKind(String(cell.value))}
+                                />
                               </TableCell>
                             );
                           }
                           if (cell.info.header === "channel") {
                             return (
                               <TableCell key={cell.id}>
-                                <Tag type={cell.value === "sms" ? "purple" : "blue"}>{cell.value}</Tag>
+                                <Tag type={cell.value === "sms" ? "purple" : "blue"}>
+                                  {formatCodeLabel(String(cell.value))}
+                                </Tag>
                               </TableCell>
                             );
                           }

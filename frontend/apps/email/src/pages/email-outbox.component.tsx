@@ -28,6 +28,7 @@ import type { EmailStatus, EmailOutboxItem } from "../types";
 
 import {
   ErrorState,
+  formatCodeLabel,
   formatDateTime,
   PageLoading,
   PageShell,
@@ -488,7 +489,7 @@ export default function EmailOutbox() {
                                   return (
                                     <TableCell key={cell.id}>
                                       <Tag type={getStatusTagType(String(cell.value))}>
-                                        {String(cell.value)}
+                                        {formatCodeLabel(String(cell.value))}
                                       </Tag>
                                     </TableCell>
                                   );
