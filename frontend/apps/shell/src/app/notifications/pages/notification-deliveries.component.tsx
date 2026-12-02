@@ -56,9 +56,9 @@ const headers = [
 ];
 
 function formatDate(value?: string) {
-  if (!value) return "-";
+  if (!value) return "—";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
+  if (Number.isNaN(date.getTime())) return "—";
   return date.toLocaleString();
 }
 
@@ -75,7 +75,7 @@ function displayRecipient(delivery: NotificationDelivery) {
 }
 
 function jsonPreview(value?: Record<string, unknown>) {
-  if (!value || Object.keys(value).length === 0) return "-";
+  if (!value || Object.keys(value).length === 0) return "—";
   return JSON.stringify(value, null, 2);
 }
 
@@ -102,11 +102,11 @@ function DeliveryDetailPanel({ delivery }: { delivery: NotificationDelivery }) {
           </div>
           <div>
             <span>Provider</span>
-            <strong>{delivery.provider || "-"}</strong>
+            <strong>{delivery.provider || "—"}</strong>
           </div>
           <div>
             <span>Provider message</span>
-            <strong>{delivery.provider_message_id || "-"}</strong>
+            <strong>{delivery.provider_message_id || "—"}</strong>
           </div>
         </section>
 
@@ -205,7 +205,7 @@ export default function NotificationDeliveriesPage() {
         channel: delivery.channel,
         recipient: displayRecipient(delivery),
         status: delivery.status,
-        provider: delivery.provider || "-",
+        provider: delivery.provider || "—",
         attempts: `${delivery.attempts}/${delivery.max_attempts}`,
         scheduled: formatDate(delivery.scheduled_at),
         sent: formatDate(delivery.sent_at),

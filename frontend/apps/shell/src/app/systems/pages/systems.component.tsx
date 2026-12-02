@@ -116,13 +116,13 @@ export default function SystemsPage() {
           id: system.clientId,
           displayName: system.displayName || system.clientId,
           clientId: system.clientId,
-          category: system.category || "-",
+          category: system.category || "—",
           systemType: system.systemType || "platform",
           launchMode: system.launchMode || "internal",
-          environment: system.environment || "-",
-          criticality: system.criticality || "-",
+          environment: system.environment || "—",
+          criticality: system.criticality || "—",
           enabled: system.enabled ? "Enabled" : "Disabled",
-          launchUrl: system.launchUrl || "-",
+          launchUrl: system.launchUrl || "—",
           actions: "",
           raw: system,
         })),
@@ -285,7 +285,7 @@ export default function SystemsPage() {
                           );
                         }
 
-                        return <TableCell key={cell.id}>{cell.value || "-"}</TableCell>;
+                        return <TableCell key={cell.id}>{cell.value || "—"}</TableCell>;
                       })}
                     </TableRow>
                   );
