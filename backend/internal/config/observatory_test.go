@@ -91,3 +91,64 @@ func TestObservatoryRejectsPrimaryDatabaseTarget(t *testing.T) {
 		t.Fatalf("separate database on the same server should be supported: %v", err)
 	}
 }
+
+func TestObservatoryDBSourcePinsSchema(t *testing.T) {
+	base := Config{ObservatoryDBHost: "obs-db", ObservatoryDBPort: "5432", ObservatoryDBName: "observatory", ObservatoryDBUser: "surveillance", ObservatoryDBPassword: "secret"}
+	for _, tc := range []struct{ configured, want string }{
+		{"", "surveillance"},
+		{"  surveillance ", "surveillance"},
+		{"observatory_v2", "observatory_v2"},
+	} {
+		c := base
+		c.ObservatoryDBSchema = tc.configured
+		dsn, err := c.ObservatoryDBSource()
+		if err != nil {
+			t.Fatal(err)
+		}
+		u, err := url.Parse(dsn)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := u.Query().Get("search_path"); got != tc.want {
+			t.Fatalf("schema %q: search_path = %q, want %q", tc.configured, got, tc.want)
+		}
+	}
+	for _, bad := range []string{"Surveillance", "surveillance,public", "pg_catalog", "a b", "1abc"} {
+		c := base
+		c.ObservatoryDBSchema = bad
+		if _, err := c.ObservatoryDBSource(); err == nil {
+			t.Fatalf("schema %q must be rejected", bad)
+		}
+	}
+}
+
+func TestObservatorySchemaEnvironment(t *testing.T) {
+	for _, tc := range []struct {
+		name, env, want string
+	}{
+		{name: "default", want: "surveillance"},
+		{name: "override", env: "observatory_v2", want: "observatory_v2"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			viper.Reset()
+			t.Cleanup(viper.Reset)
+			if tc.env != "" {
+				t.Setenv("OBSERVATORY_DB_SCHEMA", tc.env)
+			}
+			setDefaults()
+			viper.AutomaticEnv()
+			for key, env := range envBindings() {
+				if err := viper.BindEnv(key, env); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var c Config
+			if err := viper.Unmarshal(&c); err != nil {
+				t.Fatal(err)
+			}
+			if c.ObservatoryDBSchema != tc.want {
+				t.Fatalf("OBSERVATORY_DB_SCHEMA = %q, want %q", c.ObservatoryDBSchema, tc.want)
+			}
+		})
+	}
+}

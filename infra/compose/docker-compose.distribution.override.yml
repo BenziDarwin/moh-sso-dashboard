@@ -37,6 +37,7 @@ services:
       OBSERVATORY_DB_USER: ${OBSERVATORY_DB_USER:-surveillance}
       OBSERVATORY_DB_NAME: ${OBSERVATORY_DB_NAME:-observatory}
       OBSERVATORY_DB_ENABLE_SSL: "false"
+      OBSERVATORY_DB_SCHEMA: ${OBSERVATORY_DB_SCHEMA:-surveillance}
       OBSERVATORY_DB_PASSWORD_FILE: /run/secrets/observatory_db_password
       DISABLED_MODULES: ${DISABLED_MODULES:-}
     secrets:

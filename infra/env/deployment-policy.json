@@ -4,7 +4,8 @@
     "DWH_PORT": "5432",
     "OBSERVATORY_DB_PORT": "5432",
     "OBSERVATORY_DB_NAME": "observatory",
-    "OBSERVATORY_DB_ENABLE_SSL": "false"
+    "OBSERVATORY_DB_ENABLE_SSL": "false",
+    "OBSERVATORY_DB_SCHEMA": "surveillance"
   },
   "required": [
     "FRONTEND_BASE_URL",

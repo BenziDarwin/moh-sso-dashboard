@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/url"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -125,6 +126,10 @@ type Config struct {
 	ObservatoryDBUser      string `mapstructure:"OBSERVATORY_DB_USER"`
 	ObservatoryDBPassword  string `mapstructure:"OBSERVATORY_DB_PASSWORD"`
 	ObservatoryDBEnableSSL bool   `mapstructure:"OBSERVATORY_DB_ENABLE_SSL"`
+	// ObservatoryDBSchema is the only schema on the Observatory connection's
+	// search_path. Tables, enums and migration history live there, never in
+	// whichever schema the role's default search_path happens to resolve.
+	ObservatoryDBSchema string `mapstructure:"OBSERVATORY_DB_SCHEMA"`
 
 	// ==================================================
 	// Redis
@@ -312,6 +317,7 @@ func setDefaults() {
 	viper.SetDefault("OBSERVATORY_DB_USER", "surveillance")
 	viper.SetDefault("OBSERVATORY_DB_PASSWORD", "")
 	viper.SetDefault("OBSERVATORY_DB_ENABLE_SSL", false)
+	viper.SetDefault("OBSERVATORY_DB_SCHEMA", DefaultObservatorySchema)
 
 	viper.SetDefault("PLATFORM_AUTH_CLIENT_ID", "")
 	viper.SetDefault("PLATFORM_AUTH_CLIENT_SECRET", "")
@@ -422,6 +428,7 @@ func envBindings() map[string]string {
 		"OBSERVATORY_DB_USER":                   "OBSERVATORY_DB_USER",
 		"OBSERVATORY_DB_PASSWORD":               "OBSERVATORY_DB_PASSWORD",
 		"OBSERVATORY_DB_ENABLE_SSL":             "OBSERVATORY_DB_ENABLE_SSL",
+		"OBSERVATORY_DB_SCHEMA":                 "OBSERVATORY_DB_SCHEMA",
 		"ENVIRONMENT":                           "ENVIRONMENT",
 		"IDENTITY_ENVIRONMENT_REALM":            "IDENTITY_ENVIRONMENT_REALM",
 		"GIN_MODE":                              "GIN_MODE",
@@ -915,6 +922,25 @@ func (c *Config) DqaDbSource() string {
 	)
 }
 
+// DefaultObservatorySchema is the schema production Observatory uses.
+const DefaultObservatorySchema = "surveillance"
+
+var observatorySchemaPattern = regexp.MustCompile(`^[a-z_][a-z0-9_]{0,62}$`)
+
+// ObservatorySchema returns the configured schema, defaulting to surveillance.
+// Only unquoted lower-case identifiers are accepted so the value is safe in a
+// search_path and in DDL without quoting rules diverging between tools.
+func (c *Config) ObservatorySchema() (string, error) {
+	schema := strings.TrimSpace(c.ObservatoryDBSchema)
+	if schema == "" {
+		schema = DefaultObservatorySchema
+	}
+	if !observatorySchemaPattern.MatchString(schema) || strings.HasPrefix(schema, "pg_") {
+		return "", fmt.Errorf("OBSERVATORY_DB_SCHEMA must be a lower-case PostgreSQL identifier, not %q", schema)
+	}
+	return schema, nil
+}
+
 func (c *Config) ObservatoryDBSource() (string, error) {
 	for name, value := range map[string]string{"HOST": c.ObservatoryDBHost, "PORT": c.ObservatoryDBPort, "NAME": c.ObservatoryDBName, "USER": c.ObservatoryDBUser, "PASSWORD": c.ObservatoryDBPassword} {
 		if strings.TrimSpace(value) == "" {
@@ -934,6 +960,13 @@ func (c *Config) ObservatoryDBSource() (string, error) {
 	q := url.Values{}
 	q.Set("sslmode", mode)
 	q.Set("connect_timeout", "5")
+	schema, err := c.ObservatorySchema()
+	if err != nil {
+		return "", err
+	}
+	// Pin the schema on every pooled connection. Without it PostgreSQL uses
+	// "$user", public, which silently differs between installations.
+	q.Set("search_path", schema)
 	u.RawQuery = q.Encode()
 	return u.String(), nil
 }
