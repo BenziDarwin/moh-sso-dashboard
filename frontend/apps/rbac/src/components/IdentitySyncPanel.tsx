@@ -290,187 +290,194 @@ function IntegrationCard({ clientId, canWrite }: Props) {
 
   return (
     <section className="rbac-card" aria-label="Identity sync integration">
-      <div className="rbac-page__panel-header">
-        <h2>Integration</h2>
-        {integration ? (
-          <>
-            <Tag type={integration.enabled ? "green" : "gray"}>
-              {integration.enabled ? "Enabled" : "Disabled"}
-            </Tag>
-            <Tag type="blue">Contract {integration.contractVersion || "unknown"}</Tag>
-          </>
-        ) : (
-          notRegistered && <Tag type="gray">Not registered</Tag>
-        )}
-      </div>
-      <p>
-        Registers how the portal reaches this application&apos;s identity-sync endpoint. The
-        credential is a reference (<code>keycloak:&lt;sync client&gt;</code>, <code>env:NAME</code>{" "}
-        or <code>file:/path</code>); the secret itself is never entered here.
-      </p>
-      {isLoading && <InlineLoading description="Loading integration..." />}
-      {loadError && (
-        <InlineNotification
-          kind="error"
-          lowContrast
-          title="Unable to load the integration"
-          subtitle={getIdentitySyncErrorMessage(
-            error,
-            "The identity-sync registry is unavailable.",
-          )}
-        />
-      )}
-      {message && (
-        <InlineNotification
-          kind={message.kind}
-          lowContrast
-          title={message.kind === "error" ? "Integration not saved" : "Saved"}
-          subtitle={message.text}
-          onClose={() => setMessage(null)}
-        />
-      )}
-      {!isLoading && !loadError && (
-        <div className="rbac-identity-sync__form">
-          <TextInput
-            id="identity-sync-origin"
-            labelText="Application origin"
-            helperText="HTTPS scheme and host only, for example https://clims.health.go.ug"
-            value={draft.origin}
-            disabled={!canWrite}
-            onChange={(event) => update({ origin: event.target.value })}
-          />
-          <TextInput
-            id="identity-sync-client"
-            labelText="Sync client ID"
-            helperText="An enabled service identity of this application"
-            value={draft.syncClientId}
-            disabled={!canWrite}
-            onChange={(event) => update({ syncClientId: event.target.value })}
-          />
-          <TextInput
-            id="identity-sync-access-role"
-            labelText="Access role"
-            helperText="Granted after linking; removed when access is revoked"
-            value={draft.accessRole}
-            disabled={!canWrite}
-            onChange={(event) => update({ accessRole: event.target.value })}
-          />
-          <TextInput
-            id="identity-sync-credential"
-            labelText="Credential reference"
-            helperText="keycloak:<sync client ID> reads the secret from Keycloak when needed; env:NAME or file:/path read it from the backend host"
-            value={draft.credentialRef}
-            disabled={!canWrite}
-            onChange={(event) => update({ credentialRef: event.target.value })}
-          />
-          <Dropdown
-            id="identity-sync-format"
-            titleText="Account ID format (contract 1.0 only)"
-            label="Choose a format"
-            items={accountIdFormats}
-            selectedItem={draft.accountIdFormat}
-            disabled={!canWrite}
-            onChange={({ selectedItem }) =>
-              selectedItem && update({ accountIdFormat: selectedItem })
-            }
-          />
-          <Toggle
-            id="identity-sync-enabled"
-            labelText="Enabled"
-            labelA="Disabled"
-            labelB="Enabled"
-            toggled={draft.enabled}
-            disabled={!canWrite}
-            onToggle={(enabled) => update({ enabled })}
-          />
-          <TextInput
-            id="identity-sync-reason"
-            labelText="Reason for this change"
-            helperText="Recorded in the audit log"
-            value={draft.reason}
-            disabled={!canWrite}
-            onChange={(event) => update({ reason: event.target.value })}
-          />
-          <div className="rbac-identity-sync__binding" aria-label="Sync client service identity">
-            <span>
-              Service identity <code>{syncClient || "—"}</code>:{" "}
-            </span>
-            {serviceIdentity ? (
-              <Tag size="sm" type={serviceIdentity.enabled ? "green" : "red"}>
-                {serviceIdentity.enabled ? "Registered" : "Disabled"}
+      <div className="rbac-card__header">
+        <div>
+          <h2>Integration</h2>
+          <p>
+            Registers how the portal reaches this application&apos;s identity-sync endpoint. The
+            credential is a reference (<code>keycloak:&lt;sync client&gt;</code>,{" "}
+            <code>env:NAME</code> or <code>file:/path</code>); the secret itself is never entered
+            here.
+          </p>
+        </div>
+        <div className="rbac-card__actions">
+          {integration ? (
+            <>
+              <Tag type={integration.enabled ? "green" : "gray"}>
+                {integration.enabled ? "Enabled" : "Disabled"}
               </Tag>
-            ) : (
-              <Tag size="sm" type="gray">
-                Not registered
-              </Tag>
-            )}
-            {canWrite && syncClient !== "" && !serviceIdentity?.enabled && (
-              <Button
-                size="sm"
-                kind="tertiary"
-                disabled={draft.reason.trim() === "" || resolving || binding}
-                onClick={handleBindServiceIdentity}
-              >
-                {serviceIdentity ? "Enable service identity" : "Register service identity"}
-              </Button>
-            )}
-            {canWrite && syncClient !== "" && !serviceIdentity?.enabled && (
-              <small className="rbac-identity-sync__muted">
-                The sync client must be a service identity of this application before the
-                integration can be enabled. Enter a reason first.
-              </small>
-            )}
-          </div>
-          {downgradeRefused && (
-            <Checkbox
-              id="identity-sync-downgrade"
-              labelText="Accept that this application now answers like contract 1.0"
-              checked={draft.allowContractDowngrade}
-              onChange={(_, { checked }) => update({ allowContractDowngrade: checked })}
-            />
-          )}
-          <div className="rbac-identity-sync__actions">
-            {canWrite && (
-              <Button
-                size="sm"
-                renderIcon={Save}
-                disabled={!canSave || saving}
-                onClick={handleSave}
-              >
-                {saving ? "Saving..." : notRegistered ? "Register" : "Save integration"}
-              </Button>
-            )}
-            {integration && (
-              <Button
-                size="sm"
-                kind="tertiary"
-                disabled={describing || isFetching}
-                onClick={handleDescribe}
-              >
-                {describing ? "Checking..." : "Check connection"}
-              </Button>
-            )}
-            {canWrite && (integration || draft.origin.trim() !== "") && (
-              <Button
-                size="sm"
-                kind="ghost"
-                disabled={checkingNetwork || isFetching}
-                onClick={handleCheckNetwork}
-              >
-                {checkingNetwork ? "Checking network..." : "Check network"}
-              </Button>
-            )}
-          </div>
-          {networkReport && <NetworkReport report={networkReport} />}
-          {descriptor && (
-            <p className="rbac-identity-sync__descriptor">
-              Live descriptor: contract {descriptor.version}, application{" "}
-              <strong>{descriptor.application}</strong>, account IDs {descriptor.accountIdFormat},
-              capabilities {descriptor.capabilities.join(", ")}.
-            </p>
+              <Tag type="blue">Contract {integration.contractVersion || "unknown"}</Tag>
+            </>
+          ) : (
+            notRegistered && <Tag type="gray">Not registered</Tag>
           )}
         </div>
-      )}
+      </div>
+      <div className="rbac-card__body">
+        {isLoading && <InlineLoading description="Loading integration..." />}
+        {loadError && (
+          <InlineNotification
+            kind="error"
+            lowContrast
+            title="Unable to load the integration"
+            subtitle={getIdentitySyncErrorMessage(
+              error,
+              "The identity-sync registry is unavailable.",
+            )}
+          />
+        )}
+        {message && (
+          <InlineNotification
+            kind={message.kind}
+            lowContrast
+            title={message.kind === "error" ? "Integration not saved" : "Saved"}
+            subtitle={message.text}
+            onClose={() => setMessage(null)}
+          />
+        )}
+        {!isLoading && !loadError && (
+          <div className="rbac-identity-sync__form">
+            <TextInput
+              id="identity-sync-origin"
+              labelText="Application origin"
+              helperText="HTTPS scheme and host only, for example https://clims.health.go.ug"
+              value={draft.origin}
+              disabled={!canWrite}
+              onChange={(event) => update({ origin: event.target.value })}
+            />
+            <TextInput
+              id="identity-sync-client"
+              labelText="Sync client ID"
+              helperText="An enabled service identity of this application"
+              value={draft.syncClientId}
+              disabled={!canWrite}
+              onChange={(event) => update({ syncClientId: event.target.value })}
+            />
+            <TextInput
+              id="identity-sync-access-role"
+              labelText="Access role"
+              helperText="Granted after linking; removed when access is revoked"
+              value={draft.accessRole}
+              disabled={!canWrite}
+              onChange={(event) => update({ accessRole: event.target.value })}
+            />
+            <TextInput
+              id="identity-sync-credential"
+              labelText="Credential reference"
+              helperText="keycloak:<sync client ID> reads the secret from Keycloak when needed; env:NAME or file:/path read it from the backend host"
+              value={draft.credentialRef}
+              disabled={!canWrite}
+              onChange={(event) => update({ credentialRef: event.target.value })}
+            />
+            <Dropdown
+              id="identity-sync-format"
+              titleText="Account ID format (contract 1.0 only)"
+              label="Choose a format"
+              items={accountIdFormats}
+              selectedItem={draft.accountIdFormat}
+              disabled={!canWrite}
+              onChange={({ selectedItem }) =>
+                selectedItem && update({ accountIdFormat: selectedItem })
+              }
+            />
+            <Toggle
+              id="identity-sync-enabled"
+              labelText="Enabled"
+              labelA="Disabled"
+              labelB="Enabled"
+              toggled={draft.enabled}
+              disabled={!canWrite}
+              onToggle={(enabled) => update({ enabled })}
+            />
+            <TextInput
+              id="identity-sync-reason"
+              labelText="Reason for this change"
+              helperText="Recorded in the audit log"
+              value={draft.reason}
+              disabled={!canWrite}
+              onChange={(event) => update({ reason: event.target.value })}
+            />
+            <div className="rbac-identity-sync__binding" aria-label="Sync client service identity">
+              <span>
+                Service identity <code>{syncClient || "—"}</code>:{" "}
+              </span>
+              {serviceIdentity ? (
+                <Tag size="sm" type={serviceIdentity.enabled ? "green" : "red"}>
+                  {serviceIdentity.enabled ? "Registered" : "Disabled"}
+                </Tag>
+              ) : (
+                <Tag size="sm" type="gray">
+                  Not registered
+                </Tag>
+              )}
+              {canWrite && syncClient !== "" && !serviceIdentity?.enabled && (
+                <Button
+                  size="sm"
+                  kind="tertiary"
+                  disabled={draft.reason.trim() === "" || resolving || binding}
+                  onClick={handleBindServiceIdentity}
+                >
+                  {serviceIdentity ? "Enable service identity" : "Register service identity"}
+                </Button>
+              )}
+              {canWrite && syncClient !== "" && !serviceIdentity?.enabled && (
+                <small className="rbac-identity-sync__muted">
+                  The sync client must be a service identity of this application before the
+                  integration can be enabled. Enter a reason first.
+                </small>
+              )}
+            </div>
+            {downgradeRefused && (
+              <Checkbox
+                id="identity-sync-downgrade"
+                labelText="Accept that this application now answers like contract 1.0"
+                checked={draft.allowContractDowngrade}
+                onChange={(_, { checked }) => update({ allowContractDowngrade: checked })}
+              />
+            )}
+            <div className="rbac-identity-sync__actions">
+              {canWrite && (
+                <Button
+                  size="sm"
+                  renderIcon={Save}
+                  disabled={!canSave || saving}
+                  onClick={handleSave}
+                >
+                  {saving ? "Saving..." : notRegistered ? "Register" : "Save integration"}
+                </Button>
+              )}
+              {integration && (
+                <Button
+                  size="sm"
+                  kind="tertiary"
+                  disabled={describing || isFetching}
+                  onClick={handleDescribe}
+                >
+                  {describing ? "Checking..." : "Check connection"}
+                </Button>
+              )}
+              {canWrite && (integration || draft.origin.trim() !== "") && (
+                <Button
+                  size="sm"
+                  kind="ghost"
+                  disabled={checkingNetwork || isFetching}
+                  onClick={handleCheckNetwork}
+                >
+                  {checkingNetwork ? "Checking network..." : "Check network"}
+                </Button>
+              )}
+            </div>
+            {networkReport && <NetworkReport report={networkReport} />}
+            {descriptor && (
+              <p className="rbac-identity-sync__descriptor">
+                Live descriptor: contract {descriptor.version}, application{" "}
+                <strong>{descriptor.application}</strong>, account IDs {descriptor.accountIdFormat},
+                capabilities {descriptor.capabilities.join(", ")}.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }
@@ -589,91 +596,102 @@ function RunsCard({ clientId, canWrite }: Props) {
 
   return (
     <section className="rbac-card" aria-label="Identity sync runs">
-      <div className="rbac-page__panel-header">
-        <h2>Batch runs</h2>
-        {canWrite && (
-          <Button size="sm" renderIcon={Play} disabled={starting || running} onClick={handleStart}>
-            Start run
-          </Button>
+      <div className="rbac-card__header">
+        <div>
+          <h2>Batch runs</h2>
+          <p>
+            A run reads every eligible account in the application and proposes a match for each.
+            Nothing changes in the application or Keycloak until approved rows are applied.
+          </p>
+        </div>
+        <div className="rbac-card__actions">
+          {canWrite && (
+            <Button
+              size="sm"
+              renderIcon={Play}
+              disabled={starting || running}
+              onClick={handleStart}
+            >
+              Start run
+            </Button>
+          )}
+        </div>
+      </div>
+      <div className="rbac-card__body">
+        {message && (
+          <InlineNotification
+            kind="error"
+            lowContrast
+            title="Run not started"
+            subtitle={message}
+            onClose={() => setMessage(null)}
+          />
+        )}
+        {error && (
+          <InlineNotification
+            kind="error"
+            lowContrast
+            title="Unable to load runs"
+            subtitle={getIdentitySyncErrorMessage(error, "Identity-sync runs are unavailable.")}
+          />
+        )}
+        <JobStatus jobs={jobs} />
+        {isLoading ? (
+          <InlineLoading description="Loading runs..." />
+        ) : runs.length === 0 ? (
+          <p>No runs yet.</p>
+        ) : (
+          <div className="rbac-identity-sync__table">
+            <Table size="sm" aria-label="Recent runs">
+              <TableHead>
+                <TableRow>
+                  <TableHeader>Started</TableHeader>
+                  <TableHeader>By</TableHeader>
+                  <TableHeader>Status</TableHeader>
+                  <TableHeader>
+                    <span className="cds--visually-hidden">Open</span>
+                  </TableHeader>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {runs.map((run) => (
+                  <TableRow key={run.id} isSelected={run.id === selectedRunId}>
+                    <TableCell>{formatTime(run.createdAt)}</TableCell>
+                    <TableCell>{run.createdBy}</TableCell>
+                    <TableCell>
+                      <Tag
+                        type={
+                          run.status === "completed"
+                            ? "green"
+                            : run.status === "failed"
+                              ? "red"
+                              : "gray"
+                        }
+                      >
+                        {run.status}
+                      </Tag>
+                    </TableCell>
+                    <TableCell>
+                      <Button size="sm" kind="ghost" onClick={() => setSelectedRunId(run.id)}>
+                        {run.id === selectedRunId ? "Open" : "Review"}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+        {selectedRunId && (
+          <RunDetail
+            clientId={clientId}
+            runId={selectedRunId}
+            canWrite={canWrite}
+            jobRunning={running}
+            onJobStarted={() => setPolling(POLL_MS)}
+          />
         )}
       </div>
-      <p>
-        A run reads every eligible account in the application and proposes a match for each. Nothing
-        changes in the application or Keycloak until approved rows are applied.
-      </p>
-      {message && (
-        <InlineNotification
-          kind="error"
-          lowContrast
-          title="Run not started"
-          subtitle={message}
-          onClose={() => setMessage(null)}
-        />
-      )}
-      {error && (
-        <InlineNotification
-          kind="error"
-          lowContrast
-          title="Unable to load runs"
-          subtitle={getIdentitySyncErrorMessage(error, "Identity-sync runs are unavailable.")}
-        />
-      )}
-      <JobStatus jobs={jobs} />
-      {isLoading ? (
-        <InlineLoading description="Loading runs..." />
-      ) : runs.length === 0 ? (
-        <p>No runs yet.</p>
-      ) : (
-        <div className="rbac-identity-sync__table">
-          <Table size="sm" aria-label="Recent runs">
-            <TableHead>
-              <TableRow>
-                <TableHeader>Started</TableHeader>
-                <TableHeader>By</TableHeader>
-                <TableHeader>Status</TableHeader>
-                <TableHeader>
-                  <span className="cds--visually-hidden">Open</span>
-                </TableHeader>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {runs.map((run) => (
-                <TableRow key={run.id} isSelected={run.id === selectedRunId}>
-                  <TableCell>{formatTime(run.createdAt)}</TableCell>
-                  <TableCell>{run.createdBy}</TableCell>
-                  <TableCell>
-                    <Tag
-                      type={
-                        run.status === "completed"
-                          ? "green"
-                          : run.status === "failed"
-                            ? "red"
-                            : "gray"
-                      }
-                    >
-                      {run.status}
-                    </Tag>
-                  </TableCell>
-                  <TableCell>
-                    <Button size="sm" kind="ghost" onClick={() => setSelectedRunId(run.id)}>
-                      {run.id === selectedRunId ? "Open" : "Review"}
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
-      {selectedRunId && (
-        <RunDetail
-          clientId={clientId}
-          runId={selectedRunId}
-          canWrite={canWrite}
-          jobRunning={running}
-          onJobStarted={() => setPolling(POLL_MS)}
-        />
-      )}
     </section>
   );
 }
@@ -1062,136 +1080,142 @@ function RevocationsCard({ clientId, canWrite }: Props) {
 
   return (
     <section className="rbac-card" aria-label="Identity sync revocations">
-      <div className="rbac-page__panel-header">
-        <h2>Access removals</h2>
-        {canWrite && (
-          <Button
-            size="sm"
-            kind="tertiary"
-            renderIcon={Renew}
-            disabled={!unfinished || resuming || running}
-            onClick={handleResume}
-          >
-            Retry unfinished
-          </Button>
-        )}
-      </div>
-      <p>
-        Removing this application&apos;s access role ends the person&apos;s sessions in it at once.
-        Steps that failed stay listed here until they are retried.
-      </p>
-      {message && (
-        <InlineNotification
-          kind={message.kind}
-          lowContrast
-          title={message.kind === "error" ? "Action failed" : "Done"}
-          subtitle={message.text}
-          onClose={() => setMessage(null)}
-        />
-      )}
-      {error && (
-        <InlineNotification
-          kind="error"
-          lowContrast
-          title="Unable to load removals"
-          subtitle={getIdentitySyncErrorMessage(
-            error,
-            "Identity-sync revocations are unavailable.",
+      <div className="rbac-card__header">
+        <div>
+          <h2>Access removals</h2>
+          <p>
+            Removing this application&apos;s access role ends the person&apos;s sessions in it at
+            once. Steps that failed stay listed here until they are retried.
+          </p>
+        </div>
+        <div className="rbac-card__actions">
+          {canWrite && (
+            <Button
+              size="sm"
+              kind="tertiary"
+              renderIcon={Renew}
+              disabled={!unfinished || resuming || running}
+              onClick={handleResume}
+            >
+              Retry unfinished
+            </Button>
           )}
-        />
-      )}
-      <JobStatus jobs={jobs} />
-      <div className="rbac-identity-sync__toolbar">
-        <Toggle
-          id="identity-sync-include-restored"
-          labelText="Include restored"
-          labelA="Active only"
-          labelB="All"
-          toggled={includeRestored}
-          onToggle={setIncludeRestored}
-        />
-        {canWrite && (
-          <TextInput
-            id="identity-sync-restore-reason"
-            labelText="Reason for clearing a revocation"
-            value={restoreReason}
-            onChange={(event) => setRestoreReason(event.target.value)}
+        </div>
+      </div>
+      <div className="rbac-card__body">
+        {message && (
+          <InlineNotification
+            kind={message.kind}
+            lowContrast
+            title={message.kind === "error" ? "Action failed" : "Done"}
+            subtitle={message.text}
+            onClose={() => setMessage(null)}
           />
         )}
-      </div>
-      {isLoading ? (
-        <InlineLoading description="Loading removals..." />
-      ) : revocations.length === 0 ? (
-        <p>No access removals recorded.</p>
-      ) : (
-        <div className="rbac-identity-sync__table rbac-identity-sync__table--wide">
-          <Table size="sm" aria-label="Access removals">
-            <TableHead>
-              <TableRow>
-                <TableHeader>Keycloak user</TableHeader>
-                <TableHeader>Removed</TableHeader>
-                <TableHeader>By / reason</TableHeader>
-                <TableHeader>Steps</TableHeader>
-                <TableHeader>Status</TableHeader>
-                {canWrite && (
-                  <TableHeader>
-                    <span className="cds--visually-hidden">Actions</span>
-                  </TableHeader>
-                )}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {revocations.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>
-                    <code>{r.subject}</code>
-                  </TableCell>
-                  <TableCell>{formatTime(r.revokedAt)}</TableCell>
-                  <TableCell className="rbac-identity-sync__wrap">
-                    {r.revokedBy}
-                    <small className="rbac-identity-sync__muted"> {r.reason}</small>
-                  </TableCell>
-                  <TableCell>
-                    <StepTags revocation={r} />
-                    {r.lastError && (
-                      <small className="rbac-identity-sync__muted"> {r.lastError}</small>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {r.restoredAt ? (
-                      <Tag size="sm" type="gray">
-                        Restored by {r.restoredBy}
-                      </Tag>
-                    ) : r.complete ? (
-                      <Tag size="sm" type={r.sessionsStillOpen ? "warm-gray" : "green"}>
-                        {r.sessionsStillOpen ? "Done; sessions expire on their own" : "Done"}
-                      </Tag>
-                    ) : (
-                      <Tag size="sm" type="red">
-                        Incomplete
-                      </Tag>
-                    )}
-                  </TableCell>
+        {error && (
+          <InlineNotification
+            kind="error"
+            lowContrast
+            title="Unable to load removals"
+            subtitle={getIdentitySyncErrorMessage(
+              error,
+              "Identity-sync revocations are unavailable.",
+            )}
+          />
+        )}
+        <JobStatus jobs={jobs} />
+        <div className="rbac-identity-sync__toolbar">
+          <Toggle
+            id="identity-sync-include-restored"
+            labelText="Include restored"
+            labelA="Active only"
+            labelB="All"
+            toggled={includeRestored}
+            onToggle={setIncludeRestored}
+          />
+          {canWrite && (
+            <TextInput
+              id="identity-sync-restore-reason"
+              labelText="Reason for clearing a revocation"
+              value={restoreReason}
+              onChange={(event) => setRestoreReason(event.target.value)}
+            />
+          )}
+        </div>
+        {isLoading ? (
+          <InlineLoading description="Loading removals..." />
+        ) : revocations.length === 0 ? (
+          <p>No access removals recorded.</p>
+        ) : (
+          <div className="rbac-identity-sync__table rbac-identity-sync__table--wide">
+            <Table size="sm" aria-label="Access removals">
+              <TableHead>
+                <TableRow>
+                  <TableHeader>Keycloak user</TableHeader>
+                  <TableHeader>Removed</TableHeader>
+                  <TableHeader>By / reason</TableHeader>
+                  <TableHeader>Steps</TableHeader>
+                  <TableHeader>Status</TableHeader>
                   {canWrite && (
-                    <TableCell>
-                      {!r.restoredAt && (
-                        <Button
-                          size="sm"
-                          kind="ghost"
-                          disabled={restoring || restoreReason.trim() === ""}
-                          onClick={() => handleRestore(r.subject)}
-                        >
-                          Clear revocation
-                        </Button>
-                      )}
-                    </TableCell>
+                    <TableHeader>
+                      <span className="cds--visually-hidden">Actions</span>
+                    </TableHeader>
                   )}
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+              </TableHead>
+              <TableBody>
+                {revocations.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell>
+                      <code>{r.subject}</code>
+                    </TableCell>
+                    <TableCell>{formatTime(r.revokedAt)}</TableCell>
+                    <TableCell className="rbac-identity-sync__wrap">
+                      {r.revokedBy}
+                      <small className="rbac-identity-sync__muted"> {r.reason}</small>
+                    </TableCell>
+                    <TableCell>
+                      <StepTags revocation={r} />
+                      {r.lastError && (
+                        <small className="rbac-identity-sync__muted"> {r.lastError}</small>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {r.restoredAt ? (
+                        <Tag size="sm" type="gray">
+                          Restored by {r.restoredBy}
+                        </Tag>
+                      ) : r.complete ? (
+                        <Tag size="sm" type={r.sessionsStillOpen ? "warm-gray" : "green"}>
+                          {r.sessionsStillOpen ? "Done; sessions expire on their own" : "Done"}
+                        </Tag>
+                      ) : (
+                        <Tag size="sm" type="red">
+                          Incomplete
+                        </Tag>
+                      )}
+                    </TableCell>
+                    {canWrite && (
+                      <TableCell>
+                        {!r.restoredAt && (
+                          <Button
+                            size="sm"
+                            kind="ghost"
+                            disabled={restoring || restoreReason.trim() === ""}
+                            onClick={() => handleRestore(r.subject)}
+                          >
+                            Clear revocation
+                          </Button>
+                        )}
+                      </TableCell>
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

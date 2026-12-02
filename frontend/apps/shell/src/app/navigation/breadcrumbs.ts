@@ -67,7 +67,12 @@ const LABEL_MAP: Record<string, string> = {
   profile: "Profile",
   sessions: "Active Sessions",
   security: "Security",
+
+  rbac: "RBAC",
 };
+
+// Path prefixes that have no page of their own, so their crumb is not a link.
+const UNLINKED_PATHS = new Set(["/admin/notifications"]);
 
 function toTitleCase(segment: string): string {
   return segment
@@ -99,7 +104,7 @@ export function buildBreadcrumbs(pathname: string): AppBreadcrumbItem[] {
 
     items.push({
       label: getLabel(segment),
-      href: isLast ? undefined : currentPath,
+      href: isLast || UNLINKED_PATHS.has(currentPath) ? undefined : currentPath,
       current: isLast,
     });
   });
