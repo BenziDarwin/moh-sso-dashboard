@@ -113,7 +113,7 @@ def main():
                for name, dataset in DATASETS.items()]
     if not args.stage_only:
         ids = ','.join("'" + str(uuid.UUID(batch)) + "'::uuid" for batch in batches)
-        sql = (ROOT / 'infra/sql/process-surveillance.sql').read_text()
+        sql = (ROOT / 'backend/internal/features/surveillance/sql/process.sql').read_text()
         if args.reprocess:
             sql = """
 \\echo Resetting only selected source batches

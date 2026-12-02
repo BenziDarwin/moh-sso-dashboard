@@ -1,8 +1,10 @@
--- Run only against the isolated surveillance database; selected_batches is supplied by the loader.
+-- Run only against the isolated surveillance database, inside one transaction.
+-- The caller supplies selected_batches (the CSV loader or the source-table importer).
+-- Plain SQL only (no psql meta-commands): the backend embeds and executes this file.
 -- Keep every raw row, including successful records, for reconciliation and retry.
 SET LOCAL work_mem='128MB';
-\echo Reading staged source rows
-CREATE TEMP TABLE source_rows AS
+-- Reading staged source rows
+CREATE TEMP TABLE source_rows ON COMMIT DROP AS
 SELECT r.*, b.dataset_type, b.source_name
 FROM surveillance_import_raw_rows r
 JOIN surveillance_import_batches b ON b.id=r.batch_id
@@ -10,7 +12,7 @@ JOIN selected_batches selected ON selected.id=b.id
 WHERE r.status='PENDING';
 ANALYZE source_rows;
 
-CREATE TEMP TABLE metrics AS
+CREATE TEMP TABLE metrics ON COMMIT DROP AS
 SELECT id, batch_id, row_number, payload, source_name,
  nullif(nullif(btrim(payload->>'region'),''),'nan') AS region,
  nullif(nullif(btrim(payload->>'district'),''),'nan') AS district,
@@ -27,7 +29,7 @@ UPDATE surveillance_import_raw_rows r SET status='FAILED',error_message='Missing
 FROM metrics m WHERE r.id=m.id AND (m.region IS NULL OR m.district IS NULL OR m.facility IS NULL OR coalesce(m.subject,'')='' OR m.year IS NULL OR m.year NOT BETWEEN 1900 AND 2200 OR m.week IS NULL OR m.week NOT BETWEEN 1 AND 53 OR m.value IS NULL OR m.value>999999999999.99);
 DELETE FROM metrics m USING surveillance_import_raw_rows r WHERE r.id=m.id AND r.status='FAILED';
 
-\echo Resolving locations and subjects
+-- Resolving locations and subjects
 -- Shared reference data is primary-owned and replicated. A standalone bulk loader
 -- must not create an Observatory-only registry that later synchronization overwrites.
 UPDATE surveillance_import_raw_rows r SET status='FAILED',
@@ -48,7 +50,7 @@ SELECT DISTINCT regexp_replace(subject,' Cases$','') FROM metrics m
 WHERE NOT EXISTS(SELECT 1 FROM indicators i WHERE i.name=m.subject)
 ON CONFLICT(name) DO NOTHING;
 
-CREATE TEMP TABLE flag_rows AS
+CREATE TEMP TABLE flag_rows ON COMMIT DROP AS
 SELECT s.id,s.batch_id,s.payload,s.source_name,s.dataset_type,f.key AS color, names.name AS subject
 FROM source_rows s CROSS JOIN LATERAL jsonb_each(coalesce(s.payload->'_flags','{}')) f
 CROSS JOIN LATERAL jsonb_array_elements_text(f.value) names(name)
@@ -72,8 +74,8 @@ FROM (
  UNION SELECT CASE WHEN payload->>'created' ~ '^\d{4}-\d{2}-\d{2}$' THEN left(payload->>'created',4)::int END,CASE WHEN payload->>'weeks' ~ '^\d{1,2}$' THEN (payload->>'weeks')::int END FROM source_rows WHERE dataset_type='alerts'
 ) dates WHERE y BETWEEN 1900 AND 2200 AND w BETWEEN 1 AND 53 ON CONFLICT(epi_year,epi_week) DO NOTHING;
 
-\echo Reconciling facility observations
-CREATE TEMP TABLE resolved_metrics AS
+-- Reconciling facility observations
+CREATE TEMP TABLE resolved_metrics ON COMMIT DROP AS
 SELECT m.*,f.id facility_id,d.id disease_id,i.id indicator_id,w.id epi_week_id,
 row_number() OVER(subject_week ORDER BY m.row_number) AS duplicate_number,
 min(m.value) OVER(subject_week) AS minimum_value,max(m.value) OVER(subject_week) AS maximum_value
@@ -93,8 +95,8 @@ SELECT nullif(payload->>'record_id',''),facility_id,indicator_id,epi_week_id,val
 ON CONFLICT(facility_id,indicator_id,epi_week_id) WHERE indicator_id IS NOT NULL DO UPDATE SET metric_value=EXCLUDED.metric_value,source_record_id=EXCLUDED.source_record_id,source_name=EXCLUDED.source_name;
 UPDATE surveillance_import_raw_rows r SET status='PROCESSED',error_message=NULL FROM resolved_metrics m WHERE r.id=m.id AND m.minimum_value=m.maximum_value;
 
-\echo Processing weekly status flags
-CREATE TEMP TABLE resolved_flags AS
+-- Processing weekly status flags
+CREATE TEMP TABLE resolved_flags ON COMMIT DROP AS
 SELECT f.*,d.id disease_id,i.id indicator_id,w.id epi_week_id,coalesce(reg.id,dist.region_id) region_id,dist.id district_id
 FROM flag_rows f LEFT JOIN indicators i ON i.name=f.subject LEFT JOIN diseases d ON i.id IS NULL AND d.name=f.subject
 LEFT JOIN regions reg ON lower(reg.name)=lower(btrim(f.payload->>'region'))
@@ -114,8 +116,8 @@ UPDATE surveillance_import_raw_rows r SET status='PROCESSED',error_message=NULL
 FROM source_rows s WHERE r.id=s.id AND s.dataset_type IN ('national_status','region_status','district_status') AND r.status='PENDING';
 
 -- eIDSR source weeks are parsed from staged strings; preserve narratives in the database only.
-\echo Processing eIDSR alerts
-CREATE TEMP TABLE resolved_alerts AS
+-- Processing eIDSR alerts
+CREATE TEMP TABLE resolved_alerts ON COMMIT DROP AS
 SELECT s.*,d.id disease_id,dist.id district_id,w.id epi_week_id,
 CASE WHEN payload->>'created' ~ '^\d{4}-\d{2}-\d{2}$' THEN (payload->>'created')::date END AS created_on
 FROM source_rows s LEFT JOIN diseases d ON d.name=btrim(payload->>'disease')
@@ -130,7 +132,7 @@ SELECT 'folder:'||md5(concat_ws('|',a.payload->>'created',a.payload->>'district'
 FROM resolved_alerts a JOIN surveillance_import_raw_rows r ON r.id=a.id WHERE r.status='PENDING' ON CONFLICT(external_id) DO NOTHING;
 UPDATE surveillance_import_raw_rows r SET status='PROCESSED',error_message=NULL FROM resolved_alerts a WHERE r.id=a.id AND r.status='PENDING';
 
-\echo Reconciling batch counts
+-- Reconciling batch counts
 UPDATE surveillance_import_batches b SET status='COMPLETED', completed_at=now(),
  success_rows=(SELECT count(*) FROM surveillance_import_raw_rows r WHERE r.batch_id=b.id AND r.status='PROCESSED'),
  failed_rows=(SELECT count(*) FROM surveillance_import_raw_rows r WHERE r.batch_id=b.id AND r.status='FAILED')

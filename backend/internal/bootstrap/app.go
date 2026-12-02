@@ -236,6 +236,8 @@ func Run() {
 		DQADB:                          dbs.DQA,
 		DWHDB:                          dbs.DWH,
 		Announcements:                  handlers.Router.Announcements,
+		ObservatoryDB:                  dbs.Observatory,
+		ObservatoryReady:               observatoryReady(dbs),
 	})
 
 	if err != nil {
@@ -273,4 +275,12 @@ func Run() {
 	router.RegisterHealthRoutes(r, handlers.Health)
 
 	runHTTPServer(cancel, cfg, appLogger, services.Notifications, r)
+}
+
+// observatoryReady reports Observatory readiness, or nil without a monitor.
+func observatoryReady(dbs databases) func() bool {
+	if dbs.observatory == nil {
+		return nil
+	}
+	return dbs.observatory.Ready
 }

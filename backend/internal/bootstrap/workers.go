@@ -9,6 +9,7 @@ import (
 	"github.com/moh-sso-dashboard/internal/config"
 	dataqualityfeature "github.com/moh-sso-dashboard/internal/features/data_quality"
 	platformfeature "github.com/moh-sso-dashboard/internal/features/platform"
+	surveillancefeature "github.com/moh-sso-dashboard/internal/features/surveillance"
 	logger "github.com/moh-sso-dashboard/internal/log"
 	emailRepo "github.com/moh-sso-dashboard/internal/repository/email"
 	notificationDeliveryRepo "github.com/moh-sso-dashboard/internal/repository/notification_delivery"
@@ -40,6 +41,9 @@ type workerDependencies struct {
 	DWHDB                          *sql.DB
 	// Announcements is nil when the module is disabled.
 	Announcements *announcementsfeature.Module
+	// ObservatoryDB and ObservatoryReady are nil in the core-only profile.
+	ObservatoryDB    *sql.DB
+	ObservatoryReady func() bool
 }
 
 // announcementSchedulerInterval is how often due scheduled announcements are
@@ -94,6 +98,15 @@ func startBackgroundWorkers(ctx context.Context, deps workerDependencies) (core.
 			})
 			return ctx.Err()
 		}})
+	}
+	if deps.ObservatoryDB != nil && deps.Config.SurveillanceTableImportInterval > 0 {
+		tables := &surveillancefeature.TableImportWorker{
+			Importer:  &surveillancefeature.TableImporter{DB: deps.ObservatoryDB},
+			Interval:  deps.Config.SurveillanceTableImportInterval,
+			Ready:     deps.ObservatoryReady,
+			Heartbeat: heartbeat("surveillance-table-import"),
+		}
+		tasks = append(tasks, core.WorkerTask{Name: "surveillance-table-import", Run: tables.Start})
 	}
 	document, err := worker.NewDocumentWorker(deps.ProcessRepository, deps.ImportService, 3*time.Second, deps.FileStorage, deps.Logger)
 	if err != nil {

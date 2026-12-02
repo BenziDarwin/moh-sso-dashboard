@@ -217,6 +217,12 @@ type Replicator struct {
 	lastSync        time.Time
 }
 
+// ObservatoryWriteLock is a transaction-level advisory lock on Observatory that
+// geography replication and bulk surveillance imports share. Imports reference
+// facility rows (foreign-key locks) while replication upserts every geography
+// row, so running both at once deadlocks.
+const ObservatoryWriteLock int64 = 0x47454f5752495445 // "GEOWRITE"
+
 func NewReplicator(primary, remote *sql.DB) *Replicator {
 	return &Replicator{primary: primary, remote: remote}
 }
@@ -226,7 +232,8 @@ func (r *Replicator) Refresh(ctx context.Context) error {
 	if time.Since(r.lastSync) < time.Minute {
 		return nil
 	}
-	return r.synchronize(ctx)
+	// A periodic refresh yields to a running import and retries on the next tick.
+	return r.synchronize(ctx, false)
 }
 
 func (r *Replicator) Sync(ctx context.Context) error {
@@ -234,10 +241,11 @@ func (r *Replicator) Sync(ctx context.Context) error {
 	defer cancel()
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.synchronize(ctx)
+	// Initial and post-write synchronization wait for a running import.
+	return r.synchronize(ctx, true)
 }
 
-func (r *Replicator) synchronize(ctx context.Context) error {
+func (r *Replicator) synchronize(ctx context.Context, wait bool) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -260,6 +268,19 @@ func (r *Replicator) synchronize(ctx context.Context) error {
 		return err
 	}
 	defer remote.Rollback()
+	if wait {
+		if _, err = remote.ExecContext(ctx, `SELECT pg_advisory_xact_lock($1)`, ObservatoryWriteLock); err != nil {
+			return err
+		}
+	} else {
+		var locked bool
+		if err = remote.QueryRowContext(ctx, `SELECT pg_try_advisory_xact_lock($1)`, ObservatoryWriteLock).Scan(&locked); err != nil {
+			return err
+		}
+		if !locked {
+			return nil // lastSync is unchanged, so the next tick tries again
+		}
+	}
 	if _, err = remote.ExecContext(ctx, `INSERT INTO geography_replica_origin(singleton,registry_id) VALUES(TRUE,$1) ON CONFLICT DO NOTHING`, registryID); err != nil {
 		return err
 	}
