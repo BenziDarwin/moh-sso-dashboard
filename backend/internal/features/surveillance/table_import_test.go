@@ -3,8 +3,11 @@ package surveillance
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"math/rand"
 	"net/url"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -247,5 +250,123 @@ func TestTableImporterWaitsForGeographyReplication(t *testing.T) {
 
 	if result := runImport(t, conn); result.Processed != 1 {
 		t.Fatalf("after replication finished: %+v", result)
+	}
+}
+
+// status returns the computed status of subject at one level for a week, or ""
+// when there is none. level is "national", a region name or a district name.
+func status(t *testing.T, conn *sql.DB, level, subject string, year, week int) string {
+	t.Helper()
+	var where string
+	switch level {
+	case "national":
+		where = `s.region_id IS NULL AND s.district_id IS NULL`
+	case "Region A", "Region B":
+		where = `s.district_id IS NULL AND s.region_id = (SELECT id FROM regions WHERE name = '` + level + `')`
+	default:
+		where = `s.district_id = (SELECT id FROM districts WHERE name = '` + level + `')`
+	}
+	var got string
+	err := conn.QueryRow(`SELECT s.status::text FROM weekly_status s
+ JOIN epi_weeks w ON w.id = s.epi_week_id
+ LEFT JOIN diseases d ON d.id = s.disease_id LEFT JOIN indicators i ON i.id = s.indicator_id
+ WHERE w.epi_year = $1 AND w.epi_week = $2 AND coalesce(d.name, i.name) = $3 AND s.sub_county_id IS NULL AND `+where,
+		year, week, subject).Scan(&got)
+	if err == sql.ErrNoRows {
+		return ""
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return got
+}
+
+func TestTableImporterComputesWeeklyStatus(t *testing.T) {
+	conn := tableImportDatabase(t)
+	mustExec(t, conn, `INSERT INTO regions(name) VALUES('Region B');
+INSERT INTO districts(name,region_id) SELECT 'District B',id FROM regions WHERE name='Region A';
+INSERT INTO districts(name,region_id) SELECT 'District C',id FROM regions WHERE name='Region B';
+INSERT INTO facilities(name,district_id,region_id) SELECT 'Facility B',id,region_id FROM districts WHERE name='District B';
+INSERT INTO facilities(name,district_id,region_id) SELECT 'Facility C',id,region_id FROM districts WHERE name='District C';
+-- A status loaded earlier from the flag CSVs, for a week that will get facts, and one that will not.
+INSERT INTO diseases(name) VALUES('Ebola') ON CONFLICT DO NOTHING;
+INSERT INTO epi_weeks(epi_year,epi_week,week_start_date,week_end_date) VALUES (2026,1,'2025-12-29','2026-01-04'),(2026,30,'2026-07-20','2026-07-26') ON CONFLICT DO NOTHING;
+INSERT INTO weekly_status(disease_id,epi_week_id,status,source_name)
+ SELECT d.id,w.id,'MAROON','folder:flags.csv' FROM diseases d, epi_weeks w WHERE d.name='Ebola' AND w.epi_year=2026 AND w.epi_week IN (1,30);`)
+	row := func(facility, region, district, subject string, value float64, year, week int) string {
+		return fmt.Sprintf("(%d,'%s','%s','%s',NULL,'%s',%g,%d,%d)", rand.Int31(), facility, region, district, subject, value, year, week)
+	}
+	writeSource(t, conn, `INSERT INTO data VALUES `+strings.Join([]string{
+		row("Facility A", "Region A", "District A", "Measles Cases", 25, 2026, 1),
+		row("Facility B", "Region A", "District B", "Measles Cases", 3, 2026, 1),
+		row("Facility C", "Region B", "District C", "Measles Cases", 12, 2026, 1),
+		row("Facility A", "Region A", "District A", "Cholera Cases", 0, 2026, 1),
+		row("Facility B", "Region A", "District B", "Dengue Fever Cases", 1, 2026, 1),
+		row("Facility B", "Region A", "District B", "Leprosy Cases", 2, 2026, 1),
+		row("Facility A", "Region A", "District A", "Maternal Deaths", 6, 2026, 1),
+		row("Facility A", "Region A", "District A", "Influenza new subtype Cases", 10, 2026, 1),
+		row("Facility B", "Region A", "District B", "Cases Tested with RDT", 100, 2026, 1),
+		row("Facility B", "Region A", "District B", "RDT Positive Cases", 60, 2026, 1),
+		row("Facility C", "Region B", "District C", "Cases Tested with Microscopy", 0, 2026, 1),
+		row("Facility C", "Region B", "District C", "Microscopy Positive Cases", 5, 2026, 1),
+		row("Facility A", "Region A", "District A", "Anthrax Cases", 1, 2025, 1),
+	}, ","))
+
+	first := runImport(t, conn)
+	if first.StatusWeeks != 2 {
+		t.Fatalf("status computed for %d weeks, want 2026 week 1 and 2025 week 1", first.StatusWeeks)
+	}
+	for _, c := range []struct {
+		level, subject string
+		year, week     int
+		want           string
+	}{
+		// The most severe flag wins at every level.
+		{"national", "Measles", 2026, 1, "MAROON"},
+		{"Region A", "Measles", 2026, 1, "MAROON"},
+		{"Region B", "Measles", 2026, 1, "RED"},
+		{"District A", "Measles", 2026, 1, "MAROON"},
+		{"District B", "Measles", 2026, 1, "GREEN"},
+		{"District C", "Measles", 2026, 1, "RED"},
+		// The scripts flag any reported cholera below 10 Red, zero included.
+		{"national", "Cholera", 2026, 1, "RED"},
+		// Dengue needs more than one case; leprosy two.
+		{"national", "Dengue Fever", 2026, 1, ""},
+		{"District B", "Leprosy", 2026, 1, "RED"},
+		// Maternal deaths stay an indicator.
+		{"national", "Maternal Deaths", 2026, 1, "MAROON"},
+		// Exactly 10 is Red, not Yellow: the scripts test Red first.
+		{"national", "Influenza new subtype", 2026, 1, "RED"},
+		// 60% positivity is Red; positives without tests give no rate.
+		{"District B", "Malaria", 2026, 1, "RED"},
+		{"District C", "Malaria", 2026, 1, ""},
+		// Years are kept apart: 2025 anthrax does not appear in 2026.
+		{"national", "Anthrax", 2025, 1, "MAROON"},
+		{"national", "Anthrax", 2026, 1, ""},
+		// Computed weeks replace CSV statuses; weeks without facts keep theirs.
+		{"national", "Ebola", 2026, 1, ""},
+		{"national", "Ebola", 2026, 30, "MAROON"},
+	} {
+		if got := status(t, conn, c.level, c.subject, c.year, c.week); got != c.want {
+			t.Errorf("%s %s %d-W%d = %q, want %q", c.level, c.subject, c.year, c.week, got, c.want)
+		}
+	}
+
+	// Nothing changed: no week is recomputed.
+	if again := runImport(t, conn); again.StatusWeeks != 0 {
+		t.Fatalf("unchanged run recomputed %d weeks", again.StatusWeeks)
+	}
+
+	// A corrected value recomputes only its week.
+	writeSource(t, conn, `UPDATE data SET value = 4 WHERE facility = 'Facility A' AND disease = 'Measles Cases'`)
+	corrected := runImport(t, conn)
+	if corrected.StatusWeeks != 1 {
+		t.Fatalf("correction recomputed %d weeks, want 1", corrected.StatusWeeks)
+	}
+	if got := status(t, conn, "national", "Measles", 2026, 1); got != "RED" {
+		t.Fatalf("national measles after correction = %q, want RED (District C still has 12)", got)
+	}
+	if got := status(t, conn, "District A", "Measles", 2026, 1); got != "GREEN" {
+		t.Fatalf("District A measles after correction = %q, want GREEN", got)
 	}
 }

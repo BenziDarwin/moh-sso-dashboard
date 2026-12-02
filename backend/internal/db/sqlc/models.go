@@ -1446,6 +1446,12 @@ type SurveillanceSourceRowHash struct {
 	FirstSeenAt time.Time `json:"first_seen_at"`
 }
 
+type SurveillanceStatusComputation struct {
+	EpiWeekID    uuid.UUID `json:"epi_week_id"`
+	RulesVersion int32     `json:"rules_version"`
+	ComputedAt   time.Time `json:"computed_at"`
+}
+
 type User struct {
 	ID          uuid.UUID      `json:"id"`
 	Username    string         `json:"username"`
