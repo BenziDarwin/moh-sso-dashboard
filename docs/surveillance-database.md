@@ -306,6 +306,48 @@ transfer and later removal. This code change does not transfer or delete product
 data. The SQLC schema input includes both migration directories so query bindings
 still describe both stores; runtime repository wiring keeps the connections separate.
 
+## Automatic import from the data and eidsr tables
+
+An analysis job writes facility metrics to `data` and eIDSR alerts to `eidsr` in the
+Observatory schema, with the same columns as `data.csv` and `eidsr.csv`. The backend
+imports them by itself; nobody needs to run the loader.
+
+- **When.** A worker checks every `SURVEILLANCE_TABLE_IMPORT_INTERVAL` (default `10m`;
+  `0` disables it) once Observatory is available. It first compares the tables' PostgreSQL
+  write counters and a fingerprint of the replicated geography with the last run. If
+  neither changed, the run ends in milliseconds without taking any lock.
+- **What is staged.** Each source row is fingerprinted, and only fingerprints not seen
+  before are staged, recorded in `surveillance_source_row_hashes`. Appending, rewriting or
+  truncating and reloading the tables therefore stages only new or changed rows, never the
+  whole table again. Exact duplicate rows within one dump are staged once.
+- **How it is processed.** Staged rows go through the same normalization as the CSV loader
+  (`backend/internal/features/surveillance/sql/process.sql`), in one transaction with the
+  staging. Facts upsert by facility, subject and week, so a corrected value replaces the old
+  one. Alerts are identified by their content, so the same alert from a CSV import and from
+  the table is one alert.
+- **Held rows.** Conflicting duplicates and invalid values stay `FAILED` for review. Rows held
+  for unknown geography are retried automatically whenever the replicated geography changes,
+  so registering the location in primary is enough.
+- **Deletions are not propagated.** A row the analysis job removes stays imported. Facts are
+  never deleted by an import.
+- **Coexistence with geography sync.** Imports and geography replication share an advisory
+  lock (`geography.ObservatoryWriteLock`); running both at once deadlocks on facility rows.
+  A periodic replication refresh yields to a running import and retries on its next tick; a
+  location write waits for it. A run waits at most 30 seconds for the analysis job's own
+  locks on the tables, then tries again next interval.
+- **Replicas.** Only one backend imports at a time; others skip that run.
+
+The first import of an existing table is the slow one: 1.3 million rows took about four
+and a half minutes locally. The log line `surveillance source-table import completed`
+reports staged rows per table, retried, processed and held-for-review counts. To see why
+rows are held:
+
+```sql
+SELECT b.file_name, left(r.error_message, 70) AS reason, count(*)
+FROM surveillance_import_raw_rows r JOIN surveillance_import_batches b ON b.id = r.batch_id
+WHERE r.status = 'FAILED' GROUP BY 1, 2 ORDER BY 3 DESC;
+```
+
 ## Import the root folder
 
 ```sh

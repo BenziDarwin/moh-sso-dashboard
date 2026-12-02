@@ -79,12 +79,15 @@ type Config struct {
 	// ==================================================
 	// Health BI report integration
 	// ==================================================
-	HealthBIBaseURL                string        `mapstructure:"HEALTH_BI_BASE_URL"`
-	HealthBIKeycloakClientID       string        `mapstructure:"HEALTH_BI_KEYCLOAK_CLIENT_ID"`
-	HealthBIKeycloakClientSecret   string        `mapstructure:"HEALTH_BI_KEYCLOAK_CLIENT_SECRET"`
-	HealthBITimeout                time.Duration `mapstructure:"HEALTH_BI_TIMEOUT"`
-	ReportSchedulerWorkerInterval  time.Duration `mapstructure:"REPORT_SCHEDULER_WORKER_INTERVAL"`
-	ReportSchedulerDeliveryLinkTTL time.Duration `mapstructure:"REPORT_SCHEDULER_DELIVERY_LINK_TTL"`
+	HealthBIBaseURL               string        `mapstructure:"HEALTH_BI_BASE_URL"`
+	HealthBIKeycloakClientID      string        `mapstructure:"HEALTH_BI_KEYCLOAK_CLIENT_ID"`
+	HealthBIKeycloakClientSecret  string        `mapstructure:"HEALTH_BI_KEYCLOAK_CLIENT_SECRET"`
+	HealthBITimeout               time.Duration `mapstructure:"HEALTH_BI_TIMEOUT"`
+	ReportSchedulerWorkerInterval time.Duration `mapstructure:"REPORT_SCHEDULER_WORKER_INTERVAL"`
+	// SurveillanceTableImportInterval is how often new or changed rows of the
+	// Observatory data and eidsr tables are imported; 0 disables the import.
+	SurveillanceTableImportInterval time.Duration `mapstructure:"SURVEILLANCE_TABLE_IMPORT_INTERVAL"`
+	ReportSchedulerDeliveryLinkTTL  time.Duration `mapstructure:"REPORT_SCHEDULER_DELIVERY_LINK_TTL"`
 
 	// ==================================================
 	// RBAC / Keycloak startup sync
@@ -359,6 +362,7 @@ func setDefaults() {
 	viper.SetDefault("HEALTH_BI_KEYCLOAK_CLIENT_SECRET", "")
 	viper.SetDefault("HEALTH_BI_TIMEOUT", "30s")
 	viper.SetDefault("REPORT_SCHEDULER_WORKER_INTERVAL", "30s")
+	viper.SetDefault("SURVEILLANCE_TABLE_IMPORT_INTERVAL", "10m")
 	viper.SetDefault("REPORT_SCHEDULER_DELIVERY_LINK_TTL", "24h")
 	viper.SetDefault("RBAC_STARTUP_SYNC_ENABLED", true)
 	viper.SetDefault("RBAC_STARTUP_SEED_ENABLED", true)
@@ -444,6 +448,7 @@ func envBindings() map[string]string {
 		"HEALTH_BI_KEYCLOAK_CLIENT_SECRET":      "HEALTH_BI_KEYCLOAK_CLIENT_SECRET",
 		"HEALTH_BI_TIMEOUT":                     "HEALTH_BI_TIMEOUT",
 		"REPORT_SCHEDULER_WORKER_INTERVAL":      "REPORT_SCHEDULER_WORKER_INTERVAL",
+		"SURVEILLANCE_TABLE_IMPORT_INTERVAL":    "SURVEILLANCE_TABLE_IMPORT_INTERVAL",
 		"REPORT_SCHEDULER_DELIVERY_LINK_TTL":    "REPORT_SCHEDULER_DELIVERY_LINK_TTL",
 		"KEYCLOAK_VERSION":                      "KEYCLOAK_VERSION",
 		"KEYCLOAK_DB":                           "KEYCLOAK_DB",
