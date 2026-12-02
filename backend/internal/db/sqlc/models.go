@@ -1439,6 +1439,13 @@ type SurveillanceImportRawRow struct {
 	ErrorMessage sql.NullString  `json:"error_message"`
 }
 
+type SurveillanceSourceRowHash struct {
+	SourceTable string    `json:"source_table"`
+	RowHash     string    `json:"row_hash"`
+	RawRowID    uuid.UUID `json:"raw_row_id"`
+	FirstSeenAt time.Time `json:"first_seen_at"`
+}
+
 type User struct {
 	ID          uuid.UUID      `json:"id"`
 	Username    string         `json:"username"`
