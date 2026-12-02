@@ -1,9 +1,14 @@
-/* =========================
- * Signal tiles
- * ========================= */
-.signal-tile.cds--tile {
+.moh-stat-tile-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.moh-stat-tile.cds--tile {
   display: flex;
   flex-direction: column;
+  gap: 0.375rem;
   min-width: 0;
   min-height: 0;
   padding: 1rem;
@@ -11,52 +16,42 @@
   background: var(--cds-layer-01, #f4f4f4);
 }
 
-.signal-tile__label {
+.moh-stat-tile__label {
   font-size: 0.875rem;
   line-height: 1.4;
   color: var(--cds-text-secondary, #525252);
 }
 
-.signal-tile__label--link {
+.moh-stat-tile__label--link {
+  align-self: flex-start;
   color: var(--cds-link-primary, #0f62fe);
   text-decoration: none;
 }
 
-.signal-tile__label--link:hover {
+.moh-stat-tile__label--link:hover {
   text-decoration: underline;
 }
 
-.signal-tile__label--link:focus-visible {
+.moh-stat-tile__label--link:focus-visible {
   outline: 2px solid var(--cds-focus, #0f62fe);
   outline-offset: 2px;
 }
 
-.signal-tile__value {
+.moh-stat-tile__value {
   font-size: 1.75rem;
   font-weight: 600;
   line-height: 1.2;
   color: var(--cds-text-primary, #161616);
+  overflow-wrap: anywhere;
 }
 
-.signal-tile__skeleton.cds--skeleton__text {
+.moh-stat-tile__skeleton.cds--skeleton__text {
   height: 2.1rem;
   margin: 0;
 }
 
-.signal-tile__helper {
+.moh-stat-tile__helper {
   font-size: 0.75rem;
+  line-height: 1.4;
   color: var(--cds-text-secondary, #525252);
-}
-
-/* Optional subtle emphasis */
-.signal-tile--success {
-  border-left: 4px solid var(--cds-support-success);
-}
-
-.signal-tile--warning {
-  border-left: 4px solid var(--cds-support-warning);
-}
-
-.signal-tile--danger {
-  border-left: 4px solid var(--cds-support-error);
 }

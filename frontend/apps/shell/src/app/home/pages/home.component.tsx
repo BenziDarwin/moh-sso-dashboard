@@ -15,10 +15,9 @@ import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import "./home.scss";
 
-import { EmptyState, PageShell, useHeaderPanel } from "@moh-sso/ui";
+import { EmptyState, PageShell, StatTile, StatTileGroup, useHeaderPanel } from "@moh-sso/ui";
 import { ApplicationTile } from "@/app/home/components/app/ApplicationTile";
 import { QuickAction } from "@/app/home/components/quick-action/quick-action.component";
-import { SignalTile } from "@/app/home/components/signal-tile/signal-tile.component";
 import {
   useGetAdminOverviewClientsQuery,
   useGetAdminOverviewFailedLoginsQuery,
@@ -356,9 +355,9 @@ export default function HomePage() {
             <h4 id="home-signals-title" className="cds--visually-hidden">
               At a glance
             </h4>
-            <div className="home-signals">
+            <StatTileGroup label="At a glance">
               {signals.map(({ id, label, href, loading, value, ...rest }) => (
-                <SignalTile
+                <StatTile
                   key={id}
                   label={label}
                   href={href}
@@ -367,7 +366,7 @@ export default function HomePage() {
                   helperText={"helperText" in rest ? rest.helperText : undefined}
                 />
               ))}
-            </div>
+            </StatTileGroup>
           </section>
         )}
 

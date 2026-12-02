@@ -38,6 +38,8 @@ import {
   ErrorState,
   formatCodeLabel,
   RowActionsCell,
+  StatTile,
+  StatTileGroup,
   TableStatusTag,
   useHeaderPanel,
   useToast,
@@ -198,11 +200,11 @@ export default function SystemsPage() {
       }
       topContent={
         systems.length > 0 ? (
-          <div className="systems-summary" role="group" aria-label="System totals">
-            <SummaryTile label="Registered" value={systems.length} />
-            <SummaryTile label="Enabled" value={enabledCount} />
-            <SummaryTile label="Disabled" value={systems.length - enabledCount} />
-          </div>
+          <StatTileGroup label="System totals">
+            <StatTile label="Registered" value={systems.length} />
+            <StatTile label="Enabled" value={enabledCount} />
+            <StatTile label="Disabled" value={systems.length - enabledCount} />
+          </StatTileGroup>
         ) : undefined
       }
       filters={
@@ -297,15 +299,6 @@ export default function SystemsPage() {
         </DataTable>
       )}
     </DataTableShell>
-  );
-}
-
-function SummaryTile({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="systems-summary__item">
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </div>
   );
 }
 
@@ -515,10 +508,10 @@ function SystemPanel({ clientId, onClose }: { clientId: string; onClose: () => v
         </FormGroup>
 
         <FormGroup legendText="RBAC mapping">
-          <div className="system-panel__mapping">
-            <SummaryTile label="System roles" value={system.roles.length} />
-            <SummaryTile label="Access roles" value={system.accessRoles.length} />
-          </div>
+          <StatTileGroup label="RBAC mapping totals">
+            <StatTile label="System roles" value={system.roles.length} />
+            <StatTile label="Access roles" value={system.accessRoles.length} />
+          </StatTileGroup>
 
           <div className="system-panel__tags">
             {system.accessRoles.map((role) => (

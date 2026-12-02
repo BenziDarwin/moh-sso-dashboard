@@ -36,6 +36,8 @@ import {
   formatCodeLabel,
   formatDateTime,
   RowActionsCell,
+  StatTile,
+  StatTileGroup,
   TableStatusTag,
   useHeaderPanel,
   useToast,
@@ -279,32 +281,26 @@ export default function NotificationDeliveriesPage() {
         </Button>
       }
       topContent={
-        <section className="notification-delivery-metrics">
-          {isLoadingMetrics ? (
-            <InlineLoading description="Loading delivery metrics..." />
-          ) : metrics.length === 0 ? (
-            <div className="notification-delivery-metrics__item">
-              <span>No delivery metrics yet</span>
-              <strong>0</strong>
-            </div>
-          ) : (
-            metrics.map((metric) => (
-              <div
-                className="notification-delivery-metrics__item"
-                key={`${metric.channel}-${metric.provider || "default"}`}
-              >
-                <span>
-                  {formatCodeLabel(metric.channel)}
-                  {metric.provider ? ` · ${formatCodeLabel(metric.provider)}` : ""}
-                </span>
-                <strong>{metric.total}</strong>
-                <small>
-                  Sent {metric.sent} · Failed {metric.failed} · Retry {metric.retry}
-                </small>
-              </div>
-            ))
-          )}
-        </section>
+        isLoadingMetrics ? (
+          <InlineLoading description="Loading delivery metrics..." />
+        ) : (
+          <StatTileGroup label="Delivery totals">
+            {metrics.length === 0 ? (
+              <StatTile label="No delivery metrics yet" value={0} />
+            ) : (
+              metrics.map((metric) => (
+                <StatTile
+                  key={`${metric.channel}-${metric.provider || "default"}`}
+                  label={`${formatCodeLabel(metric.channel)}${
+                    metric.provider ? ` · ${formatCodeLabel(metric.provider)}` : ""
+                  }`}
+                  value={metric.total}
+                  helperText={`Sent ${metric.sent} · Failed ${metric.failed} · Retry ${metric.retry}`}
+                />
+              ))
+            )}
+          </StatTileGroup>
+        )
       }
       filters={
         <div className="notification-delivery-filters">
