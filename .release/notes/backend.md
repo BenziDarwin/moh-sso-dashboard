@@ -1,11 +1,12 @@
-# Backend 1.13.0
+# Backend 1.14.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `backend/v1.12.0`.
+Changes since `backend/v1.13.0`.
 
-- Merge pull request #428 from jabahum/fix/keycloak-users-paging (`013b18cb`)
-- List every Keycloak user, not just the first 100 (`f517752a`)
-- Add email upgrade notes to the backend 1.12.0 changelog (`56bedfb7`)
-- Publish the release changelogs in the documentation site (`c391994d`)
+- Fall back to Go when the weekly status SQL fails (`2024fdac`)
+- Compute weekly disease status from facility facts (`18690d5e`)
+- Regenerate sqlc models for the source-row ledger (`9a9d7928`)
+- Import the data and eidsr tables automatically (`5939cdb2`)
+- Pin the Observatory connection to the surveillance schema (`69c77af8`)
