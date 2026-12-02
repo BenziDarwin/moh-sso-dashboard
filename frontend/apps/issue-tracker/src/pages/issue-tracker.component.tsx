@@ -15,7 +15,6 @@ import {
   PopoverContent,
   Search,
   Tab,
-  TableBatchAction,
   TabList,
   Tabs,
   TreeView,
@@ -32,8 +31,8 @@ import {
 import * as XLSX from "xlsx";
 import { useSelector } from "react-redux";
 import { useLocation, useSearchParams } from "react-router-dom";
-import { PERMISSIONS, PermissionGuard, selectUser, useAuthorization } from "@moh-sso/auth";
-import { PageLoading, PageShell, TableBulkActions, TableEmptyState } from "@moh-sso/ui";
+import { PERMISSIONS, PermissionGuard, selectUser } from "@moh-sso/auth";
+import { PageLoading, PageShell, TableEmptyState } from "@moh-sso/ui";
 
 import {
   useGetIssueByCodeQuery,
@@ -231,8 +230,6 @@ const IssueTracker = () => {
   const [showImportModal, setShowImportModal] = useState(false);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [selectedRowIds, setSelectedRowIds] = useState<string[]>([]);
-  const { can } = useAuthorization();
-  const canAssign = can(PERMISSIONS.issueTrackerAssign);
 
   const [activeTab, setActiveTab] = useState<"assigned_to_me" | "all_issues">(() => {
     return hasUrlFilterParams(searchParams) ? "all_issues" : "assigned_to_me";
@@ -782,13 +779,17 @@ const IssueTracker = () => {
     });
   }, []);
 
-  const handleSelectAll = useCallback((checked: boolean, pageRowIds: string[]) => {
-    setSelectedRowIds((prev) =>
-      checked
-        ? Array.from(new Set([...prev, ...pageRowIds]))
-        : prev.filter((id) => !pageRowIds.includes(id)),
-    );
-  }, []);
+  const handleSelectAll = useCallback(
+    (checked: boolean) => {
+      if (checked) {
+        const allIds = issues.map((item) => String(item.id ?? item.issue_id));
+        setSelectedRowIds(allIds);
+      } else {
+        setSelectedRowIds([]);
+      }
+    },
+    [issues],
+  );
 
   const selectedIssueObjects = useMemo(
     () =>
@@ -1073,6 +1074,22 @@ const IssueTracker = () => {
         subtitle="Review, filter, assign, and resolve reported data quality issues."
         actions={
           <div className="issue-toolbar-actions">
+            <PermissionGuard permission={PERMISSIONS.issueTrackerAssign}>
+              <Button
+                size="sm"
+                kind="tertiary"
+                disabled={selectedIssueCodes.length === 0}
+                onClick={() => setShowAssignModal(true)}
+              >
+                {areAllSelectedAssigned
+                  ? "Re-assign Selected"
+                  : "Assign Selected"}{" "}
+                {selectedIssueCodes.length > 0
+                  ? `(${selectedIssueCodes.length})`
+                  : ""}
+              </Button>
+            </PermissionGuard>
+
             <PermissionGuard permission={PERMISSIONS.issueTrackerWrite}>
               <Button
                 size="sm"
@@ -1500,17 +1517,6 @@ const IssueTracker = () => {
               aria-label="Registered issues table"
               tabIndex={0}
             >
-              {canAssign && (
-                <TableBulkActions
-                  label="Issue bulk actions"
-                  totalSelected={selectedIssueCodes.length}
-                  onCancel={() => setSelectedRowIds([])}
-                >
-                  <TableBatchAction onClick={() => setShowAssignModal(true)}>
-                    {areAllSelectedAssigned ? "Re-assign" : "Assign"}
-                  </TableBatchAction>
-                </TableBulkActions>
-              )}
               <IssuesDataTable
                 columns={headers}
                 data={issues}
@@ -1527,8 +1533,8 @@ const IssueTracker = () => {
                   setIsViewIssueDetail(false);
                 }}
                 selectedRowIds={selectedRowIds}
-                onSelectRow={canAssign ? handleSelectRow : undefined}
-                onSelectAll={canAssign ? handleSelectAll : undefined}
+                onSelectRow={handleSelectRow}
+                onSelectAll={handleSelectAll}
               />
             </div>
           )}

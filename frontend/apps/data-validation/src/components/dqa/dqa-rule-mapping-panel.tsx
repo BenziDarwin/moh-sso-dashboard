@@ -85,13 +85,6 @@ export function DQARuleMappingPanel() {
 
   const mappable = candidates?.filter((c) => c.mappable) ?? [];
   const blocked = candidates?.filter((c) => !c.mappable) ?? [];
-  const selectedMappable = mappable.filter((c) => selected.has(c.code)).length;
-  const allSelected = mappable.length > 0 && selectedMappable === mappable.length;
-
-  const toggleAll = () => {
-    // Matches Carbon's DataTable: clear when any row is selected, otherwise select all.
-    setSelected(selectedMappable > 0 ? new Set() : new Set(mappable.map((c) => c.code)));
-  };
 
   return (
     <div>
@@ -139,17 +132,7 @@ export function DQARuleMappingPanel() {
               <Table size="sm">
                 <TableHead>
                   <TableRow>
-                    <TableHeader className="cds--table-column-checkbox">
-                      <Checkbox
-                        id="map-select-all"
-                        labelText="Select all rules"
-                        hideLabel
-                        checked={allSelected}
-                        indeterminate={selectedMappable > 0 && !allSelected}
-                        disabled={mappable.length === 0}
-                        onChange={toggleAll}
-                      />
-                    </TableHeader>
+                    <TableHeader />
                     <TableHeader>Code</TableHeader>
                     <TableHeader>From</TableHeader>
                     <TableHeader>Type</TableHeader>
@@ -165,11 +148,10 @@ export function DQARuleMappingPanel() {
                   ) : (
                     mappable.map((c) => (
                       <TableRow key={c.code}>
-                        <TableCell className="cds--table-column-checkbox">
+                        <TableCell>
                           <Checkbox
                             id={`map-${c.code}`}
-                            labelText={`Select rule ${c.code}`}
-                            hideLabel
+                            labelText=""
                             checked={selected.has(c.code)}
                             onChange={() => toggle(c.code)}
                           />
@@ -219,11 +201,7 @@ export function DQARuleMappingPanel() {
             <Button kind="secondary" onClick={() => setCandidates(null)}>
               Cancel
             </Button>
-            <Button
-              kind="primary"
-              onClick={handleApply}
-              disabled={isApplying || selected.size === 0}
-            >
+            <Button kind="primary" onClick={handleApply} disabled={isApplying || selected.size === 0}>
               {isApplying ? "Applying…" : `Apply ${selected.size} rule(s)`}
             </Button>
           </ModalFooter>
