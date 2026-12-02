@@ -1,5 +1,23 @@
 # @moh-sso/types
 
+## 1.14.0
+
+### Minor Changes
+
+- Automatic minor release of all frontend apps and shared packages.
+
+### Patch Changes
+
+- Updated dependencies
+  - @moh-sso/ui@1.14.0
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.12.0`.
+
+- No direct source changes; this release updates version or dependency metadata.
+
 ## 1.13.0
 
 ### Minor Changes
@@ -14,6 +32,7 @@
   - @moh-sso/ui@1.13.0
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.11.0`.
