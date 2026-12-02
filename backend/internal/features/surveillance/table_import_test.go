@@ -281,8 +281,29 @@ func status(t *testing.T, conn *sql.DB, level, subject string, year, week int) s
 	return got
 }
 
+// forceStatusFallback makes flags.sql fail with a real database error, which
+// aborts the transaction until the savepoint is rolled back, so the importer
+// must recover and compute statuses in Go.
+func forceStatusFallback(t *testing.T) {
+	t.Helper()
+	original := runFlagsSQL
+	runFlagsSQL = func(ctx context.Context, tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `SELECT 1/0`)
+		return err
+	}
+	t.Cleanup(func() { runFlagsSQL = original })
+}
+
 func TestTableImporterComputesWeeklyStatus(t *testing.T) {
+	t.Run("sql", func(t *testing.T) { checkComputedWeeklyStatus(t, false) })
+	t.Run("go fallback", func(t *testing.T) { checkComputedWeeklyStatus(t, true) })
+}
+
+func checkComputedWeeklyStatus(t *testing.T, fallback bool) {
 	conn := tableImportDatabase(t)
+	if fallback {
+		forceStatusFallback(t)
+	}
 	mustExec(t, conn, `INSERT INTO regions(name) VALUES('Region B');
 INSERT INTO districts(name,region_id) SELECT 'District B',id FROM regions WHERE name='Region A';
 INSERT INTO districts(name,region_id) SELECT 'District C',id FROM regions WHERE name='Region B';
@@ -313,6 +334,9 @@ INSERT INTO weekly_status(disease_id,epi_week_id,status,source_name)
 	}, ","))
 
 	first := runImport(t, conn)
+	if fallback != (first.StatusSQLError != nil) {
+		t.Fatalf("fallback=%v but StatusSQLError=%v", fallback, first.StatusSQLError)
+	}
 	if first.StatusWeeks != 2 {
 		t.Fatalf("status computed for %d weeks, want 2026 week 1 and 2025 week 1", first.StatusWeeks)
 	}

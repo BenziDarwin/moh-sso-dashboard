@@ -91,6 +91,9 @@ type TableImportResult struct {
 	// StatusWeeks is how many weeks had their national, region and district
 	// status recomputed.
 	StatusWeeks int
+	// StatusSQLError is set when flags.sql failed and the Go implementation
+	// computed the statuses instead.
+	StatusSQLError error
 }
 
 // TableImporter stages new or changed rows of the source tables and runs the
@@ -184,7 +187,7 @@ CREATE TEMP TABLE selected_batches (id uuid PRIMARY KEY) ON COMMIT DROP`); err !
 			return result, err
 		}
 	}
-	if result.StatusWeeks, err = computeStatuses(ctx, tx); err != nil {
+	if result.StatusWeeks, result.StatusSQLError, err = computeStatuses(ctx, tx); err != nil {
 		return result, fmt.Errorf("compute weekly status: %w", err)
 	}
 	return result, t.commit(tx, sourcesNow, retry, geographyNow)
@@ -192,26 +195,47 @@ CREATE TEMP TABLE selected_batches (id uuid PRIMARY KEY) ON COMMIT DROP`); err !
 
 // computeStatuses recomputes the status of every stale week, including weeks
 // whose facts came from the CSV loader, which marks them stale the same way.
-func computeStatuses(ctx context.Context, tx *sql.Tx) (int, error) {
+// flags.sql runs inside a savepoint; if it fails, the savepoint is rolled back
+// and the Go implementation computes the same weeks, reported as sqlErr.
+func computeStatuses(ctx context.Context, tx *sql.Tx) (weeks int, sqlErr error, err error) {
 	// CREATE TABLE AS takes no bind parameters; the version is an integer constant.
 	query := strings.Replace(staleWeeks, "$1", strconv.Itoa(FlagRulesVersion), 1)
 	if _, err := tx.ExecContext(ctx, `CREATE TEMP TABLE target_weeks ON COMMIT DROP AS `+query); err != nil {
-		return 0, err
+		return 0, nil, err
 	}
-	var weeks int
 	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM target_weeks`).Scan(&weeks); err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	if weeks == 0 {
-		return 0, nil
+		return 0, nil, nil
 	}
 	if _, err := tx.ExecContext(ctx, `SELECT set_config('surveillance.rules_version', $1, true)`, strconv.Itoa(FlagRulesVersion)); err != nil {
-		return 0, err
+		return 0, nil, err
 	}
-	if _, err := tx.ExecContext(ctx, flagsSQL); err != nil {
-		return 0, err
+	if _, err := tx.ExecContext(ctx, `SAVEPOINT weekly_status_sql`); err != nil {
+		return 0, nil, err
 	}
-	return weeks, nil
+	sqlErr = runFlagsSQL(ctx, tx)
+	if sqlErr == nil {
+		_, err = tx.ExecContext(ctx, `RELEASE SAVEPOINT weekly_status_sql`)
+		return weeks, nil, err
+	}
+	if ctx.Err() != nil {
+		return 0, nil, sqlErr // cancelled, not a rules failure
+	}
+	if _, err := tx.ExecContext(ctx, `ROLLBACK TO SAVEPOINT weekly_status_sql`); err != nil {
+		return 0, nil, fmt.Errorf("roll back failed status SQL (%v): %w", sqlErr, err)
+	}
+	if err := computeStatusesGo(ctx, tx); err != nil {
+		return 0, nil, fmt.Errorf("status SQL failed (%v) and Go fallback failed: %w", sqlErr, err)
+	}
+	return weeks, sqlErr, nil
+}
+
+// runFlagsSQL executes flags.sql; tests replace it to exercise the fallback.
+var runFlagsSQL = func(ctx context.Context, tx *sql.Tx) error {
+	_, err := tx.ExecContext(ctx, flagsSQL)
+	return err
 }
 
 // commit records what was imported only once the transaction is committed.
@@ -333,6 +357,10 @@ func (w *TableImportWorker) runOnce(ctx context.Context) {
 		// A shutdown cancels the transaction (rolled back); only real failures are reported.
 		log.Error().Err(err).Msg("surveillance source-table import failed; it will retry")
 	case err == nil && (len(result.Staged) > 0 || result.Processed > 0 || result.StatusWeeks > 0):
+		if result.StatusSQLError != nil {
+			log.Warn().Err(result.StatusSQLError).Int("status_weeks", result.StatusWeeks).
+				Msg("weekly status SQL failed; statuses were computed by the Go fallback")
+		}
 		event := log.Info().Int("retried", result.Retried).Int("processed", result.Processed).
 			Int("held_for_review", result.Held).Int("status_weeks", result.StatusWeeks).Dur("duration", time.Since(started).Round(time.Millisecond))
 		for table, n := range result.Staged {
