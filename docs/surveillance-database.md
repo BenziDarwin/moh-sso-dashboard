@@ -376,6 +376,15 @@ computes it from the facility facts with the surveillance team's flag rules (the
   statuses loaded from the flag CSVs. Computed weeks replace them, with `source_name`
   `computed:flags:v<version>`.
 - **Not computed.** Sub-county statuses are not part of the rules and are left as they are.
+- **Go fallback.** `flags.sql` runs inside a savepoint. If it fails (a bug, or a value it
+  cannot handle), the importer rolls back to the savepoint and computes the same weeks with
+  the Go implementation in `flags.go`. Values are compared as exact cents, and malaria
+  positivity is rounded half up like PostgreSQL. The log line `weekly status SQL failed;
+  statuses were computed by the Go fallback` reports the SQL error, so fix the SQL rather
+  than relying on the fallback. A rule change must be made in both files.
+  `TestFlagImplementationsAgree` feeds both randomized facts on every threshold edge and fails
+  if they differ. If the database itself is unavailable, neither can run, and the import
+  retries next interval.
 
 Checked against the scripts on all 2026 facts, run with pandas 2.3: 15,774 of 15,776
 flags were identical. The two differences were the zero-tests Malaria case above.
