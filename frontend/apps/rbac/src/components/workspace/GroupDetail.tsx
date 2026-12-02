@@ -299,17 +299,17 @@ function GroupMembers({ group, users, canWriteRoles }: GroupDetailProps) {
                             <TableCell key={cell.id} className="rbac-table__actions">
                               <PermissionGuard permission={PERMISSIONS.rbacRolesWrite}>
                                 <Button
-                                  hasIconOnly
-                                  iconDescription="Remove group member"
-                                  tooltipPosition="left"
-                                  kind="ghost"
+                                  kind="danger--ghost"
                                   renderIcon={TrashCan}
                                   size="sm"
+                                  aria-label="Remove group member"
                                   disabled={!member || removing}
                                   onClick={() => {
                                     if (member) void handleRemove(member);
                                   }}
-                                />
+                                >
+                                  Remove
+                                </Button>
                               </PermissionGuard>
                             </TableCell>
                           ) : (

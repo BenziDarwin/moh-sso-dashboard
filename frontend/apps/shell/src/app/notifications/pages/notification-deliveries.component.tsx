@@ -2,6 +2,8 @@ import {
   Button,
   DataTable,
   InlineLoading,
+  OverflowMenu,
+  OverflowMenuItem,
   Search,
   Select,
   SelectItem,
@@ -16,7 +18,7 @@ import {
   TextArea,
   TextInput,
 } from "@carbon/react";
-import { Close, Renew, Send, View } from "@carbon/react/icons";
+import { Send } from "@carbon/react/icons";
 import { useMemo, useState } from "react";
 
 import {
@@ -403,52 +405,48 @@ export default function NotificationDeliveriesPage() {
                           if (cell.info.header === "actions") {
                             return (
                               <RowActionsCell key={cell.id}>
-                                <Button
-                                  kind="ghost"
+                                <OverflowMenu
                                   size="sm"
-                                  hasIconOnly
-                                  iconDescription="View delivery"
-                                  renderIcon={View}
-                                  onClick={() => openDelivery(delivery)}
-                                />
-                                <Button
-                                  kind="ghost"
-                                  size="sm"
-                                  hasIconOnly
-                                  iconDescription="Retry delivery"
-                                  renderIcon={Renew}
-                                  disabled={!canRetry(delivery)}
-                                  onClick={async () => {
-                                    try {
-                                      await retryDelivery({
-                                        deliveryId: delivery.id,
-                                        notificationId: delivery.notification_id,
-                                      }).unwrap();
-                                      toast.success({ title: "Delivery queued for retry" });
-                                    } catch {
-                                      toast.error({ title: "Unable to retry delivery" });
-                                    }
-                                  }}
-                                />
-                                <Button
-                                  kind="ghost"
-                                  size="sm"
-                                  hasIconOnly
-                                  iconDescription="Cancel delivery"
-                                  renderIcon={Close}
-                                  disabled={!canCancel(delivery)}
-                                  onClick={async () => {
-                                    try {
-                                      await cancelDelivery({
-                                        deliveryId: delivery.id,
-                                        notificationId: delivery.notification_id,
-                                      }).unwrap();
-                                      toast.warning({ title: "Delivery cancelled" });
-                                    } catch {
-                                      toast.error({ title: "Unable to cancel delivery" });
-                                    }
-                                  }}
-                                />
+                                  flipped
+                                  aria-label={`Actions for delivery to ${displayRecipient(delivery)}`}
+                                >
+                                  <OverflowMenuItem
+                                    itemText="View details"
+                                    onClick={() => openDelivery(delivery)}
+                                  />
+                                  <OverflowMenuItem
+                                    itemText="Retry delivery"
+                                    disabled={!canRetry(delivery)}
+                                    onClick={async () => {
+                                      try {
+                                        await retryDelivery({
+                                          deliveryId: delivery.id,
+                                          notificationId: delivery.notification_id,
+                                        }).unwrap();
+                                        toast.success({ title: "Delivery queued for retry" });
+                                      } catch {
+                                        toast.error({ title: "Unable to retry delivery" });
+                                      }
+                                    }}
+                                  />
+                                  <OverflowMenuItem
+                                    itemText="Cancel delivery"
+                                    isDelete
+                                    hasDivider
+                                    disabled={!canCancel(delivery)}
+                                    onClick={async () => {
+                                      try {
+                                        await cancelDelivery({
+                                          deliveryId: delivery.id,
+                                          notificationId: delivery.notification_id,
+                                        }).unwrap();
+                                        toast.warning({ title: "Delivery cancelled" });
+                                      } catch {
+                                        toast.error({ title: "Unable to cancel delivery" });
+                                      }
+                                    }}
+                                  />
+                                </OverflowMenu>
                               </RowActionsCell>
                             );
                           }
