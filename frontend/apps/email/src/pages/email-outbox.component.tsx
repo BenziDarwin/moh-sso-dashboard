@@ -389,7 +389,15 @@ export default function EmailOutbox() {
         {/* Table */}
         <Tile className="email-outbox-page__table-tile">
           <DataTable rows={rows} headers={headers}>
-            {({ rows, headers, getHeaderProps, getRowProps, getSelectionProps, selectedRows }) => {
+            {({
+              rows,
+              headers,
+              getHeaderProps,
+              getRowProps,
+              getSelectionProps,
+              getBatchActionProps,
+              selectedRows,
+            }) => {
               const selectedEmails = selectedRows.map(
                 (row) =>
                   row.cells.find((cell) => cell.info.header === "raw")?.value as EmailOutboxItem,
@@ -398,6 +406,7 @@ export default function EmailOutbox() {
               return (
                 <>
                   <EmailOutboxBulkActions
+                    onCancel={getBatchActionProps().onCancel}
                     emails={selectedEmails}
                     loadingAction={bulkAction}
                     onRetry={async () => {

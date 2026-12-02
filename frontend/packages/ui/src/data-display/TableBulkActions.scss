@@ -1,0 +1,42 @@
+.moh-table-bulk-actions {
+  min-width: 0;
+}
+
+.moh-table-bulk-actions .cds--table-toolbar {
+  min-height: 3rem;
+}
+
+.moh-table-bulk-actions__busy {
+  width: auto;
+  padding: 0 1rem;
+  color: var(--cds-text-on-color, #ffffff);
+}
+
+.moh-table-bulk-actions__busy .cds--inline-loading__text {
+  color: inherit;
+}
+
+.moh-table-bulk-actions__notice.cds--inline-notification {
+  max-width: none;
+  margin: 0;
+}
+
+@media (max-width: 672px) {
+  /* Keep the count on one line and make the actions compact so Cancel fits.
+     Carbon's bar still scrolls sideways when there are many actions. */
+  .moh-table-bulk-actions .cds--batch-summary__para {
+    white-space: nowrap;
+  }
+
+  .moh-table-bulk-actions .cds--action-list .cds--btn {
+    padding-inline: 0.5rem;
+  }
+
+  .moh-table-bulk-actions .cds--batch-summary {
+    padding-inline-end: 0.5rem;
+  }
+
+  .moh-table-bulk-actions .cds--action-list .cds--btn__icon {
+    display: none;
+  }
+}

@@ -10,6 +10,7 @@ import {
   TableSelectAll,
   TableSelectRow,
 } from "@carbon/react";
+import { Add } from "@carbon/react/icons";
 import { useAuthorization } from "@moh-sso/auth";
 import { useEffect, useMemo, useState } from "react";
 
@@ -162,8 +163,12 @@ export default function ClientsPage() {
     <DataTableShell
       title="Clients"
       description="Registered applications and services integrated with the platform."
-      topContent={
-        canOnboard ? <Button onClick={openOnboardPanel}>Onboard application</Button> : undefined
+      toolbarActions={
+        canOnboard ? (
+          <Button renderIcon={Add} onClick={openOnboardPanel}>
+            Onboard application
+          </Button>
+        ) : undefined
       }
       rows={rows}
       headers={headers}
@@ -218,7 +223,15 @@ export default function ClientsPage() {
       {({ rows, headers }) => (
         <>
         <DataTable rows={rows} headers={headers}>
-          {({ rows, headers, getHeaderProps, getRowProps, getSelectionProps, selectedRows }) => {
+          {({
+            rows,
+            headers,
+            getHeaderProps,
+            getRowProps,
+            getSelectionProps,
+            getBatchActionProps,
+            selectedRows,
+          }) => {
             const selectedClients = selectedRows.map(
               (r) => r.cells.find((c) => c.info.header === "raw")?.value as Client,
             );
@@ -226,6 +239,7 @@ export default function ClientsPage() {
             return (
               <>
                 <ClientBulkActions
+                  onCancel={getBatchActionProps().onCancel}
                   clients={selectedClients}
                   loadingAction={bulkAction}
                   onEnable={async () => {

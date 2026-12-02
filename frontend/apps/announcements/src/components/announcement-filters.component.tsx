@@ -117,7 +117,7 @@ export function AnnouncementFilters<
         }}
       />
 
-      <Button kind="ghost" onClick={onReset}>
+      <Button kind="ghost" size="md" onClick={onReset}>
         Clear filters
       </Button>
     </div>

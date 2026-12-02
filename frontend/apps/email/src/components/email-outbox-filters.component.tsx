@@ -50,7 +50,7 @@ export function EmailOutboxFilters<TStatus extends string>({
         }}
       />
 
-      <Button kind="ghost" onClick={onReset}>
+      <Button kind="ghost" size="md" onClick={onReset}>
         Clear filters
       </Button>
     </div>

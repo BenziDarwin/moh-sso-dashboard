@@ -5,21 +5,6 @@
   align-items: end;
 }
 
-.announcement-bulk-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-block-end: 0.75rem;
-}
-
-.announcement-bulk-actions__buttons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
 .announcement-attachments__title {
   margin: 0;
 }
@@ -149,10 +134,5 @@
   .announcement-attachments__upload-row,
   .announcement-attachments__item {
     grid-template-columns: 1fr;
-  }
-
-  .announcement-bulk-actions {
-    flex-direction: column;
-    align-items: flex-start;
   }
 }
