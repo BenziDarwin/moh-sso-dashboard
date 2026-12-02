@@ -11,24 +11,29 @@ import {
   SelectItem,
   Stack,
   Table,
+  TableBatchAction,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
+  TableSelectAll,
+  TableSelectRow,
   Tag,
   TextArea,
   TextInput,
   Toggle,
   Switch,
 } from "@carbon/react";
-import { Add, Launch, Save } from "@carbon/react/icons";
+import { Add, CheckmarkOutline, Launch, Misuse, Save } from "@carbon/react/icons";
 import { useMemo, useState } from "react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { selectIsAdmin, useAuthorization } from "@moh-sso/auth";
+import type { AppDispatch } from "@moh-sso/state";
 import { ApplicationManifestPanel } from "../components/application-manifest-panel";
 
 import {
+  rbacApi,
   useGetRbacSystemQuery,
   useListRbacSystemsQuery,
   useUpdateRbacSystemMutation,
@@ -41,6 +46,7 @@ import {
   RowActionsCell,
   StatTile,
   StatTileGroup,
+  TableBulkActions,
   TableStatusTag,
   useHeaderPanel,
   useToast,
@@ -112,6 +118,52 @@ export default function SystemsPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const { openPanel, closePanel } = useHeaderPanel();
+  const toast = useToast();
+  const dispatch = useDispatch<AppDispatch>();
+  const [updateSystem] = useUpdateRbacSystemMutation();
+  const [bulkAction, setBulkAction] = useState<"enable" | "disable" | null>(null);
+
+  // Saves load each system's full detail first, like the edit panel, so
+  // changing `enabled` never blanks fields the list response leaves out.
+  const setSystemsEnabled = async (
+    selected: RbacSystem[],
+    enabled: boolean,
+    onDone: () => void,
+  ) => {
+    const targets = selected.filter((system) => system.enabled !== enabled);
+    if (targets.length === 0) return;
+    setBulkAction(enabled ? "enable" : "disable");
+    const results = await Promise.allSettled(
+      targets.map(async (system) => {
+        const request = dispatch(
+          rbacApi.endpoints.getRbacSystem.initiate(system.clientId, { forceRefetch: true }),
+        );
+        try {
+          const detail = await request.unwrap();
+          await updateSystem({
+            clientId: system.clientId,
+            data: { ...toDraft(detail), enabled },
+          }).unwrap();
+        } finally {
+          request.unsubscribe();
+        }
+      }),
+    );
+    setBulkAction(null);
+    const failed = results.filter((result) => result.status === "rejected").length;
+    const done = targets.length - failed;
+    if (failed > 0) {
+      toast.error(
+        enabled ? "Enable failed" : "Disable failed",
+        `${done} of ${targets.length} system(s) updated; ${failed} could not be saved.`,
+      );
+    } else if (enabled) {
+      toast.success("Systems enabled", `${done} system(s) enabled.`);
+    } else {
+      toast.warning("Systems disabled", `${done} system(s) disabled.`);
+    }
+    onDone();
+  };
 
   const rows = useMemo(
     () =>
@@ -267,112 +319,158 @@ export default function SystemsPage() {
     >
       {({ rows, headers }) => (
         <DataTable rows={rows} headers={headers}>
-          {({ rows, headers, getHeaderProps, getRowProps }) => (
-            <Table size="lg">
-              <TableHead>
-                <TableRow>
-                  {headers
-                    .filter((header) => header.key !== "raw")
-                    .map((header) => (
-                      <TableHeader {...getHeaderProps({ header })}>{header.header}</TableHeader>
-                    ))}
-                </TableRow>
-              </TableHead>
+          {({
+            rows,
+            headers,
+            getHeaderProps,
+            getRowProps,
+            getSelectionProps,
+            getBatchActionProps,
+            selectedRows,
+          }) => {
+            const selectedSystems = selectedRows
+              .map((row) => row.cells.find((cell) => cell.info.header === "raw")?.value)
+              .filter(Boolean) as RbacSystem[];
+            const { onCancel } = getBatchActionProps();
+            const busy = bulkAction !== null;
 
-              <TableBody>
-                {rows.map((row) => {
-                  const system = row.cells.find((cell) => cell.info.header === "raw")
-                    ?.value as RbacSystem;
-
-                  return (
-                    <TableRow {...getRowProps({ row })}>
-                      {row.cells.map((cell) => {
-                        if (cell.info.header === "raw") return null;
-
-                        if (cell.info.header === "displayName") {
-                          return (
-                            <TableCell key={cell.id}>
-                              <div className="systems-table__stacked">
-                                <span>{String(cell.value)}</span>
-                                <span className="systems-table__secondary">{system.clientId}</span>
-                              </div>
-                            </TableCell>
-                          );
-                        }
-
-                        if (cell.info.header === "launchMode") {
-                          return (
-                            <TableCell key={cell.id}>
-                              <div className="systems-table__stacked">
-                                <span>{String(cell.value)}</span>
-                                {system.launchUrl && (
-                                  <span
-                                    className="systems-table__secondary systems-table__url"
-                                    title={system.launchUrl}
-                                  >
-                                    {system.launchUrl}
-                                  </span>
-                                )}
-                              </div>
-                            </TableCell>
-                          );
-                        }
-
-                        if (cell.info.header === "enabled") {
-                          return (
-                            <TableCell key={cell.id}>
-                              <TableStatusTag
-                                status={String(cell.value)}
-                                kind={system.enabled ? "green" : "red"}
-                              />
-                            </TableCell>
-                          );
-                        }
-
-                        if (cell.info.header === "criticality") {
-                          return (
-                            <TableCell key={cell.id}>
-                              <Tag size="sm" type={getCriticalityTag(system.criticality)}>
-                                {system.criticality || "Unclassified"}
-                              </Tag>
-                            </TableCell>
-                          );
-                        }
-
-                        if (cell.info.header === "actions") {
-                          return (
-                            <RowActionsCell key={cell.id}>
-                              <Button
-                                size="sm"
-                                kind="ghost"
-                                renderIcon={Launch}
-                                onClick={() => {
-                                  openPanel({
-                                    title: `System: ${system.displayName || system.clientId}`,
-                                    size: "lg",
-                                    content: (
-                                      <SystemPanel
-                                        clientId={system.clientId}
-                                        onClose={closePanel}
-                                      />
-                                    ),
-                                  });
-                                }}
-                              >
-                                Manage
-                              </Button>
-                            </RowActionsCell>
-                          );
-                        }
-
-                        return <TableCell key={cell.id}>{cell.value || "—"}</TableCell>;
-                      })}
+            return (
+              <>
+                <TableBulkActions
+                  label="System bulk actions"
+                  totalSelected={selectedSystems.length}
+                  onCancel={onCancel}
+                  busy={busy}
+                  busyLabel={bulkAction === "disable" ? "Disabling…" : "Enabling…"}
+                >
+                  <TableBatchAction
+                    renderIcon={CheckmarkOutline}
+                    iconDescription="Enable"
+                    disabled={busy || selectedSystems.every((system) => system.enabled)}
+                    onClick={() => setSystemsEnabled(selectedSystems, true, onCancel)}
+                  >
+                    Enable
+                  </TableBatchAction>
+                  <TableBatchAction
+                    renderIcon={Misuse}
+                    iconDescription="Disable"
+                    disabled={busy || selectedSystems.every((system) => !system.enabled)}
+                    onClick={() => setSystemsEnabled(selectedSystems, false, onCancel)}
+                  >
+                    Disable
+                  </TableBatchAction>
+                </TableBulkActions>
+                <Table size="lg">
+                  <TableHead>
+                    <TableRow>
+                      <TableSelectAll {...getSelectionProps()} />
+                      {headers
+                        .filter((header) => header.key !== "raw")
+                        .map((header) => (
+                          <TableHeader {...getHeaderProps({ header })}>{header.header}</TableHeader>
+                        ))}
                     </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
+                  </TableHead>
+
+                  <TableBody>
+                    {rows.map((row) => {
+                      const system = row.cells.find((cell) => cell.info.header === "raw")
+                        ?.value as RbacSystem;
+
+                      return (
+                        <TableRow {...getRowProps({ row })}>
+                          <TableSelectRow {...getSelectionProps({ row })} />
+                          {row.cells.map((cell) => {
+                            if (cell.info.header === "raw") return null;
+
+                            if (cell.info.header === "displayName") {
+                              return (
+                                <TableCell key={cell.id}>
+                                  <div className="systems-table__stacked">
+                                    <span>{String(cell.value)}</span>
+                                    <span className="systems-table__secondary">
+                                      {system.clientId}
+                                    </span>
+                                  </div>
+                                </TableCell>
+                              );
+                            }
+
+                            if (cell.info.header === "launchMode") {
+                              return (
+                                <TableCell key={cell.id}>
+                                  <div className="systems-table__stacked">
+                                    <span>{String(cell.value)}</span>
+                                    {system.launchUrl && (
+                                      <span
+                                        className="systems-table__secondary systems-table__url"
+                                        title={system.launchUrl}
+                                      >
+                                        {system.launchUrl}
+                                      </span>
+                                    )}
+                                  </div>
+                                </TableCell>
+                              );
+                            }
+
+                            if (cell.info.header === "enabled") {
+                              return (
+                                <TableCell key={cell.id}>
+                                  <TableStatusTag
+                                    status={String(cell.value)}
+                                    kind={system.enabled ? "green" : "red"}
+                                  />
+                                </TableCell>
+                              );
+                            }
+
+                            if (cell.info.header === "criticality") {
+                              return (
+                                <TableCell key={cell.id}>
+                                  <Tag size="sm" type={getCriticalityTag(system.criticality)}>
+                                    {system.criticality || "Unclassified"}
+                                  </Tag>
+                                </TableCell>
+                              );
+                            }
+
+                            if (cell.info.header === "actions") {
+                              return (
+                                <RowActionsCell key={cell.id}>
+                                  <Button
+                                    size="sm"
+                                    kind="ghost"
+                                    renderIcon={Launch}
+                                    onClick={() => {
+                                      openPanel({
+                                        title: `System: ${system.displayName || system.clientId}`,
+                                        size: "lg",
+                                        content: (
+                                          <SystemPanel
+                                            clientId={system.clientId}
+                                            onClose={closePanel}
+                                          />
+                                        ),
+                                      });
+                                    }}
+                                  >
+                                    Manage
+                                  </Button>
+                                </RowActionsCell>
+                              );
+                            }
+
+                            return <TableCell key={cell.id}>{cell.value || "—"}</TableCell>;
+                          })}
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </>
+            );
+          }}
         </DataTable>
       )}
     </DataTableShell>
