@@ -9,16 +9,19 @@ import {
   SelectItem,
   Stack,
   Table,
+  TableBatchAction,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
+  TableSelectAll,
+  TableSelectRow,
   Tag,
   TextArea,
   TextInput,
 } from "@carbon/react";
-import { Send } from "@carbon/react/icons";
+import { Close, Renew, Send } from "@carbon/react/icons";
 import { useMemo, useState } from "react";
 
 import {
@@ -38,6 +41,7 @@ import {
   RowActionsCell,
   StatTile,
   StatTileGroup,
+  TableBulkActions,
   TableStatusTag,
   useHeaderPanel,
   useToast,
@@ -76,7 +80,6 @@ const headers = [
   { key: "actions", header: "" },
   { key: "raw", header: "" },
 ];
-
 
 function displayRecipient(delivery: NotificationDelivery) {
   const recipient = delivery.recipient ?? {};
@@ -178,7 +181,10 @@ function TestSMSPanel({ onSent }: { onSent: () => void }) {
           onClick={async () => {
             try {
               await sendTestSMS({ to, message }).unwrap();
-              toast.success({ title: "Test SMS queued", subtitle: "The delivery worker will send it." });
+              toast.success({
+                title: "Test SMS queued",
+                subtitle: "The delivery worker will send it.",
+              });
               onSent();
             } catch {
               toast.error({ title: "Unable to queue test SMS" });
@@ -210,9 +216,11 @@ export default function NotificationDeliveriesPage() {
   };
   const { data, isLoading, isFetching, isError, error, refetch } =
     useGetAllNotificationDeliveriesQuery(query);
-  const { data: metricsData, isLoading: isLoadingMetrics } = useGetNotificationDeliveryMetricsQuery();
+  const { data: metricsData, isLoading: isLoadingMetrics } =
+    useGetNotificationDeliveryMetricsQuery();
   const [retryDelivery] = useRetryNotificationDeliveryMutation();
   const [cancelDelivery] = useCancelNotificationDeliveryMutation();
+  const [bulkAction, setBulkAction] = useState<"retry" | "cancel" | null>(null);
 
   const rows = useMemo(
     () =>
@@ -246,6 +254,37 @@ export default function NotificationDeliveriesPage() {
     ["FAILED", "RETRY", "PENDING", "CANCELLED"].includes(String(delivery.status).toUpperCase());
   const canCancel = (delivery: NotificationDelivery) =>
     ["PENDING", "RETRY", "PROCESSING"].includes(String(delivery.status).toUpperCase());
+
+  // Bulk actions apply only to the selected rows the row menu would allow.
+  const runBulk = async (
+    action: "retry" | "cancel",
+    selected: NotificationDelivery[],
+    onDone: () => void,
+  ) => {
+    const targets = selected.filter(action === "retry" ? canRetry : canCancel);
+    if (targets.length === 0) return;
+    setBulkAction(action);
+    const results = await Promise.allSettled(
+      targets.map((delivery) => {
+        const args = { deliveryId: delivery.id, notificationId: delivery.notification_id };
+        return (action === "retry" ? retryDelivery(args) : cancelDelivery(args)).unwrap();
+      }),
+    );
+    setBulkAction(null);
+    const failed = results.filter((result) => result.status === "rejected").length;
+    const done = targets.length - failed;
+    if (failed > 0) {
+      toast.error({
+        title: action === "retry" ? "Some retries failed" : "Some cancellations failed",
+        subtitle: `${done} of ${targets.length} deliveries updated.`,
+      });
+    } else if (action === "retry") {
+      toast.success({ title: "Deliveries queued for retry", subtitle: `${done} queued.` });
+    } else {
+      toast.warning({ title: "Deliveries cancelled", subtitle: `${done} cancelled.` });
+    }
+    onDone();
+  };
 
   return (
     <DataTableShell
@@ -355,107 +394,151 @@ export default function NotificationDeliveriesPage() {
         <>
           {isFetching && !isLoading ? <InlineLoading description="Refreshing..." /> : null}
           <DataTable rows={rows} headers={headers}>
-            {({ rows, headers, getHeaderProps, getRowProps }) => (
-              <Table size="lg">
-                <TableHead>
-                  <TableRow>
-                    {headers
-                      .filter((header) => header.key !== "raw")
-                      .map((header) => {
-                        const { key, ...headerProps } = getHeaderProps({ header });
+            {({
+              rows,
+              headers,
+              getHeaderProps,
+              getRowProps,
+              getSelectionProps,
+              getBatchActionProps,
+              selectedRows,
+            }) => {
+              const selectedDeliveries = selectedRows
+                .map((row) => row.cells.find((cell) => cell.info.header === "raw")?.value)
+                .filter(Boolean) as NotificationDelivery[];
+              const { onCancel } = getBatchActionProps();
+              const busy = bulkAction !== null;
+
+              return (
+                <>
+                  <TableBulkActions
+                    label="Delivery bulk actions"
+                    totalSelected={selectedDeliveries.length}
+                    onCancel={onCancel}
+                    busy={busy}
+                    busyLabel={bulkAction === "cancel" ? "Cancelling…" : "Retrying…"}
+                  >
+                    <TableBatchAction
+                      renderIcon={Renew}
+                      iconDescription="Retry"
+                      disabled={busy || !selectedDeliveries.some(canRetry)}
+                      onClick={() => runBulk("retry", selectedDeliveries, onCancel)}
+                    >
+                      Retry
+                    </TableBatchAction>
+                    <TableBatchAction
+                      renderIcon={Close}
+                      iconDescription="Cancel deliveries"
+                      disabled={busy || !selectedDeliveries.some(canCancel)}
+                      onClick={() => runBulk("cancel", selectedDeliveries, onCancel)}
+                    >
+                      Cancel deliveries
+                    </TableBatchAction>
+                  </TableBulkActions>
+                  <Table size="lg">
+                    <TableHead>
+                      <TableRow>
+                        <TableSelectAll {...getSelectionProps()} />
+                        {headers
+                          .filter((header) => header.key !== "raw")
+                          .map((header) => {
+                            const { key, ...headerProps } = getHeaderProps({ header });
+                            return (
+                              <TableHeader key={key} {...headerProps}>
+                                {header.header}
+                              </TableHeader>
+                            );
+                          })}
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {rows.map((row) => {
+                        const delivery = row.cells.find((cell) => cell.info.header === "raw")
+                          ?.value as NotificationDelivery;
+                        const { key, ...rowProps } = getRowProps({ row });
+
                         return (
-                          <TableHeader key={key} {...headerProps}>
-                            {header.header}
-                          </TableHeader>
+                          <TableRow key={key} {...rowProps}>
+                            <TableSelectRow {...getSelectionProps({ row })} />
+                            {row.cells.map((cell) => {
+                              if (cell.info.header === "raw") return null;
+                              if (cell.info.header === "status") {
+                                return (
+                                  <TableCell key={cell.id}>
+                                    <TableStatusTag
+                                      status={formatCodeLabel(String(cell.value))}
+                                      kind={deliveryStatusKind(String(cell.value))}
+                                    />
+                                  </TableCell>
+                                );
+                              }
+                              if (cell.info.header === "channel") {
+                                return (
+                                  <TableCell key={cell.id}>
+                                    <Tag type={cell.value === "sms" ? "purple" : "blue"}>
+                                      {formatCodeLabel(String(cell.value))}
+                                    </Tag>
+                                  </TableCell>
+                                );
+                              }
+                              if (cell.info.header === "actions") {
+                                return (
+                                  <RowActionsCell key={cell.id}>
+                                    <OverflowMenu
+                                      size="sm"
+                                      flipped
+                                      aria-label={`Actions for delivery to ${displayRecipient(delivery)}`}
+                                    >
+                                      <OverflowMenuItem
+                                        itemText="View details"
+                                        onClick={() => openDelivery(delivery)}
+                                      />
+                                      <OverflowMenuItem
+                                        itemText="Retry delivery"
+                                        disabled={!canRetry(delivery)}
+                                        onClick={async () => {
+                                          try {
+                                            await retryDelivery({
+                                              deliveryId: delivery.id,
+                                              notificationId: delivery.notification_id,
+                                            }).unwrap();
+                                            toast.success({ title: "Delivery queued for retry" });
+                                          } catch {
+                                            toast.error({ title: "Unable to retry delivery" });
+                                          }
+                                        }}
+                                      />
+                                      <OverflowMenuItem
+                                        itemText="Cancel delivery"
+                                        isDelete
+                                        hasDivider
+                                        disabled={!canCancel(delivery)}
+                                        onClick={async () => {
+                                          try {
+                                            await cancelDelivery({
+                                              deliveryId: delivery.id,
+                                              notificationId: delivery.notification_id,
+                                            }).unwrap();
+                                            toast.warning({ title: "Delivery cancelled" });
+                                          } catch {
+                                            toast.error({ title: "Unable to cancel delivery" });
+                                          }
+                                        }}
+                                      />
+                                    </OverflowMenu>
+                                  </RowActionsCell>
+                                );
+                              }
+                              return <TableCell key={cell.id}>{cell.value}</TableCell>;
+                            })}
+                          </TableRow>
                         );
                       })}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {rows.map((row) => {
-                    const delivery = row.cells.find((cell) => cell.info.header === "raw")
-                      ?.value as NotificationDelivery;
-                    const { key, ...rowProps } = getRowProps({ row });
-
-                    return (
-                      <TableRow key={key} {...rowProps}>
-                        {row.cells.map((cell) => {
-                          if (cell.info.header === "raw") return null;
-                          if (cell.info.header === "status") {
-                            return (
-                              <TableCell key={cell.id}>
-                                <TableStatusTag
-                                  status={formatCodeLabel(String(cell.value))}
-                                  kind={deliveryStatusKind(String(cell.value))}
-                                />
-                              </TableCell>
-                            );
-                          }
-                          if (cell.info.header === "channel") {
-                            return (
-                              <TableCell key={cell.id}>
-                                <Tag type={cell.value === "sms" ? "purple" : "blue"}>
-                                  {formatCodeLabel(String(cell.value))}
-                                </Tag>
-                              </TableCell>
-                            );
-                          }
-                          if (cell.info.header === "actions") {
-                            return (
-                              <RowActionsCell key={cell.id}>
-                                <OverflowMenu
-                                  size="sm"
-                                  flipped
-                                  aria-label={`Actions for delivery to ${displayRecipient(delivery)}`}
-                                >
-                                  <OverflowMenuItem
-                                    itemText="View details"
-                                    onClick={() => openDelivery(delivery)}
-                                  />
-                                  <OverflowMenuItem
-                                    itemText="Retry delivery"
-                                    disabled={!canRetry(delivery)}
-                                    onClick={async () => {
-                                      try {
-                                        await retryDelivery({
-                                          deliveryId: delivery.id,
-                                          notificationId: delivery.notification_id,
-                                        }).unwrap();
-                                        toast.success({ title: "Delivery queued for retry" });
-                                      } catch {
-                                        toast.error({ title: "Unable to retry delivery" });
-                                      }
-                                    }}
-                                  />
-                                  <OverflowMenuItem
-                                    itemText="Cancel delivery"
-                                    isDelete
-                                    hasDivider
-                                    disabled={!canCancel(delivery)}
-                                    onClick={async () => {
-                                      try {
-                                        await cancelDelivery({
-                                          deliveryId: delivery.id,
-                                          notificationId: delivery.notification_id,
-                                        }).unwrap();
-                                        toast.warning({ title: "Delivery cancelled" });
-                                      } catch {
-                                        toast.error({ title: "Unable to cancel delivery" });
-                                      }
-                                    }}
-                                  />
-                                </OverflowMenu>
-                              </RowActionsCell>
-                            );
-                          }
-                          return <TableCell key={cell.id}>{cell.value}</TableCell>;
-                        })}
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            )}
+                    </TableBody>
+                  </Table>
+                </>
+              );
+            }}
           </DataTable>
           <DataTablePagination
             page={page}
