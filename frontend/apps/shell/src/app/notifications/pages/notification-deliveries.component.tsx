@@ -265,6 +265,19 @@ export default function NotificationDeliveriesPage() {
           />
         ) : undefined
       }
+      toolbarActions={
+        <Button
+          renderIcon={Send}
+          onClick={() =>
+            openPanel({
+              title: "Send test SMS",
+              content: <TestSMSPanel onSent={closePanel} />,
+            })
+          }
+        >
+          Send test SMS
+        </Button>
+      }
       topContent={
         <section className="notification-delivery-metrics">
           {isLoadingMetrics ? (
@@ -339,17 +352,6 @@ export default function NotificationDeliveriesPage() {
               />
             ))}
           </Select>
-          <Button
-            kind="tertiary"
-            onClick={() =>
-              openPanel({
-                title: "Send test SMS",
-                content: <TestSMSPanel onSent={closePanel} />,
-              })
-            }
-          >
-            Send test SMS
-          </Button>
         </div>
       }
     >
