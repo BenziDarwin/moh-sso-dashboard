@@ -28,6 +28,7 @@ import type { EmailStatus, EmailOutboxItem } from "../types";
 
 import {
   ErrorState,
+  formatDateTime,
   PageLoading,
   PageShell,
   useFirstLoad,
@@ -73,14 +74,6 @@ const headers = [
   { key: "raw", header: "" }, // hidden
 ];
 
-function formatDate(value?: string | null) {
-  if (!value) return "—";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-
-  return date.toLocaleString();
-}
 
 function getStatusTagType(status?: string) {
   switch (status) {
@@ -215,9 +208,9 @@ export default function EmailOutbox() {
       to: getRecipients(item),
       status: item.status,
       attempts: `${item.attempts ?? 0}/${item.max_attempts ?? "—"}`,
-      scheduledAt: formatDate(item.scheduled_at),
-      sentAt: formatDate(item.sent_at),
-      createdAt: formatDate(item.created_at),
+      scheduledAt: formatDateTime(item.scheduled_at),
+      sentAt: formatDateTime(item.sent_at),
+      createdAt: formatDateTime(item.created_at),
       actions: "",
       raw: item,
     }));

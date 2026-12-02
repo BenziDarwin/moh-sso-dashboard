@@ -31,6 +31,7 @@ import {
   DataTablePagination,
   DataTableShell,
   ErrorState,
+  formatDateTime,
   RowActionsCell,
   TableStatusTag,
   useHeaderPanel,
@@ -55,12 +56,6 @@ const headers = [
   { key: "raw", header: "" },
 ];
 
-function formatDate(value?: string) {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString();
-}
 
 function displayRecipient(delivery: NotificationDelivery) {
   const recipient = delivery.recipient ?? {};
@@ -207,9 +202,9 @@ export default function NotificationDeliveriesPage() {
         status: delivery.status,
         provider: delivery.provider || "—",
         attempts: `${delivery.attempts}/${delivery.max_attempts}`,
-        scheduled: formatDate(delivery.scheduled_at),
-        sent: formatDate(delivery.sent_at),
-        updated: formatDate(delivery.updated_at),
+        scheduled: formatDateTime(delivery.scheduled_at),
+        sent: formatDateTime(delivery.sent_at),
+        updated: formatDateTime(delivery.updated_at),
         actions: "",
         raw: delivery,
       })),

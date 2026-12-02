@@ -1,4 +1,5 @@
 import { Stack, Tag } from "@carbon/react";
+import { formatDateTime } from "@moh-sso/ui";
 
 import type { EmailOutboxItem } from "../../types";
 import "./email-outbox-details.scss";
@@ -6,15 +7,6 @@ import "./email-outbox-details.scss";
 type Props = {
   email: EmailOutboxItem;
 };
-
-function formatDate(value?: string | null) {
-  if (!value) return "—";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-
-  return date.toLocaleString();
-}
 
 function formatJson(value?: Record<string, unknown> | null) {
   if (!value) return "—";
@@ -79,15 +71,15 @@ export function EmailDetailsContent({ email }: Props) {
           {email.attempts ?? 0}/{email.max_attempts ?? "—"}
         </DetailItem>
 
-        <DetailItem label="Scheduled at">{formatDate(email.scheduled_at)}</DetailItem>
+        <DetailItem label="Scheduled at">{formatDateTime(email.scheduled_at)}</DetailItem>
 
-        <DetailItem label="Locked at">{formatDate(email.locked_at)}</DetailItem>
+        <DetailItem label="Locked at">{formatDateTime(email.locked_at)}</DetailItem>
 
-        <DetailItem label="Sent at">{formatDate(email.sent_at)}</DetailItem>
+        <DetailItem label="Sent at">{formatDateTime(email.sent_at)}</DetailItem>
 
-        <DetailItem label="Created at">{formatDate(email.created_at)}</DetailItem>
+        <DetailItem label="Created at">{formatDateTime(email.created_at)}</DetailItem>
 
-        <DetailItem label="Updated at">{formatDate(email.updated_at)}</DetailItem>
+        <DetailItem label="Updated at">{formatDateTime(email.updated_at)}</DetailItem>
 
         {email.message?.template_name ? (
           <DetailItem label="Template">

@@ -1,4 +1,5 @@
 import { Button, CodeSnippet, Tag } from "@carbon/react";
+import { formatDateTime } from "@moh-sso/ui";
 import { Close } from "@carbon/react/icons";
 import type { ReactNode } from "react";
 
@@ -43,7 +44,7 @@ export function AuditLogPanel({ log, onClose }: { log: AuditLog | null; onClose:
         <div>
           <p className="audit-log-panel__eyebrow">Audit event</p>
           <h3>{log.action}</h3>
-          <p>{formatDate(log.createdAt)}</p>
+          <p>{formatDateTime(log.createdAt)}</p>
         </div>
 
         <Button
@@ -146,10 +147,6 @@ function toRecord(value: unknown): JsonRecord {
   return value as JsonRecord;
 }
 
-function formatDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
-}
 
 function stringValue(value: unknown): string {
   if (typeof value === "string") return value;

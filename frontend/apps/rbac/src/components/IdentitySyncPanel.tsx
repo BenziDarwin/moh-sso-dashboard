@@ -16,7 +16,7 @@ import {
   Toggle,
 } from "@carbon/react";
 import { Play, Renew, Save } from "@carbon/react/icons";
-import { useModal } from "@moh-sso/ui";
+import { formatDateTime, useModal } from "@moh-sso/ui";
 
 import {
   useApplyIdentitySyncRunMutation,
@@ -105,9 +105,7 @@ function errorStatus(error: unknown): number | undefined {
 }
 
 function formatTime(value?: string): string {
-  if (!value) return "";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return value ? formatDateTime(value) : "";
 }
 
 /** Rows a reviewer may decide: reuse or create rows that were never attempted. */

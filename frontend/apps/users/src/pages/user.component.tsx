@@ -18,6 +18,7 @@ import {
   DataTablePagination,
   DataTableShell,
   ErrorState,
+  formatDateTime,
   PageLoading,
   RowActionsCell,
   TableStatusTag,
@@ -143,7 +144,7 @@ export default function UsersPage() {
     email: u.email ?? "—",
     status: (u.enabled ?? u.isActive) ? "Active" : "Disabled",
     verified: u.emailVerified ? "Verified" : "Not verified",
-    lastLogin: u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : "Never",
+    lastLogin: u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "Never",
     actions: "",
     raw: u,
   }));
