@@ -1,6 +1,14 @@
 import { Button, Tile } from "@carbon/react";
-import { ArrowRight, Notification, Security, SettingsAdjust, UserAvatar } from "@carbon/react/icons";
+import {
+  ArrowRight,
+  Notification,
+  Security,
+  SettingsAdjust,
+  UserAvatar,
+} from "@carbon/react/icons";
 import { useNavigate } from "react-router-dom";
+
+import { SettingsSectionExtensions } from "@/app/extensions/SettingsSectionExtensions";
 
 const cards = [
   {
@@ -55,7 +63,12 @@ export default function SettingsHomePage() {
               <p className="settings-card__text">{card.description}</p>
 
               <div className="settings-card__actions">
-                <Button size="sm" kind="ghost" renderIcon={ArrowRight} onClick={() => navigate(card.path)}>
+                <Button
+                  size="sm"
+                  kind="ghost"
+                  renderIcon={ArrowRight}
+                  onClick={() => navigate(card.path)}
+                >
                   Open
                 </Button>
               </div>
@@ -63,6 +76,8 @@ export default function SettingsHomePage() {
           );
         })}
       </div>
+
+      <SettingsSectionExtensions />
     </div>
   );
 }

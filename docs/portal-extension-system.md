@@ -32,10 +32,11 @@ The registry and resolver (EXT-02) are in `@moh-sso/microfrontend`
 | EXT-07 | Authoring guide and pilot flag | Done: [authoring guide](portal-extension-authoring.md), [operator runbook](operations/portal-extensions-runbook.md) |
 
 Admin Overview has the pilot slot, `admin.home.widgets`, with Report Scheduler's
-scheduled-reports summary as its first extension. The shell has three more slots:
+scheduled-reports summary as its first extension. The shell has four more slots:
 `shell.header.actions` on the navigation bar (see [Navigation bar actions](#navigation-bar-actions)),
-and `admin.home.quick-actions` and `shell.account.links` (see
-[Quick actions and account links](#quick-actions-and-account-links)). All are off unless
+`admin.home.quick-actions` and `shell.account.links` (see
+[Quick actions and account links](#quick-actions-and-account-links)), and
+`settings.home.sections` (see [Settings sections](#settings-sections)). All are off unless
 the deployment sets `dashboardExtensions` (see [Pilot host](#pilot-host)).
 
 ## Example
@@ -601,6 +602,33 @@ panel before navigating, as the portal's own links do.
 `tests/browser/quick-actions-account-extensions.spec.mjs` covers both slots: off by
 default, placement, access, failures, the cap, navigation (the panel closes) and the
 layout at 390px.
+
+## Settings sections
+
+**`settings.home.sections`** adds cards for module settings to the Settings overview
+(`/apps/settings`), so a module's preferences live on its own page instead of in the
+shell.
+
+- **Where.** After the portal's own cards (Profile, Security, Notifications,
+  Preferences), as a second block of the same two-column grid (one column on narrow
+  screens). Host component: `SettingsSectionExtensions`.
+- **Route policy.** That of Settings: a signed-in user with the `settings` system.
+- **`maxInstances`** is 8. With no instances, nothing is rendered.
+- **Loading and errors.** Nothing while a card loads. A failed card shows the
+  extension's title, "This section could not be shown." and **Try again**.
+
+**Writing a settings card.** Render one card with the overview's classes, and use
+`navigate` for **Open**:
+
+```html
+<div class="cds--tile settings-card">
+  <div class="settings-card__heading"><!-- 20px icon --><h3>Report delivery</h3></div>
+  <p class="settings-card__text">Default formats and recipients for your scheduled reports.</p>
+  <div class="settings-card__actions"><!-- ghost "Open" button calling navigate(...) --></div>
+</div>
+```
+
+`tests/browser/settings-extensions.spec.mjs` covers the slot.
 
 ## Trust
 

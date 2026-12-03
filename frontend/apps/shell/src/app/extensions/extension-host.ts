@@ -13,6 +13,9 @@ export const ADMIN_HOME_QUICK_ACTIONS = "admin.home.quick-actions";
 /** Links in the "Your account" panel, after the portal's own. */
 export const SHELL_ACCOUNT_LINKS = "shell.account.links";
 
+/** Section cards on the Settings overview, after the portal's own. */
+export const SETTINGS_HOME_SECTIONS = "settings.home.sections";
+
 type SlotDefinition = {
   name: string;
   owner: string;
@@ -46,6 +49,12 @@ const SHELL_SLOTS: SlotDefinition[] = [
     owner: "@moh-sso/shell",
     description: 'Personal links in the "Your account" panel, after the portal\'s own.',
     maxInstances: 6,
+  },
+  {
+    name: SETTINGS_HOME_SECTIONS,
+    owner: "@moh-sso/shell",
+    description: "Cards for module settings on the Settings overview, after the portal's own.",
+    maxInstances: 8,
   },
 ];
 
