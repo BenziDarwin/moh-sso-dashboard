@@ -167,8 +167,9 @@ function SurveillanceDashboardContent() {
   const { data: districtsGeoJsonResponse, isLoading: districtsGeoJsonLoading } =
     useGetGeoJsonQuery("geo_districts");
 
+  // Sub-county boundaries are a large file and only drawn inside a district.
   const { data: subcountiesGeoJsonResponse, isLoading: subcountiesGeoJsonLoading } =
-    useGetGeoJsonQuery("geo_subcounties");
+    useGetGeoJsonQuery("geo_subcounties", { skip: !selectedDistrictId });
 
   const { data: waterGeoJsonResponse, isLoading: waterGeoJsonLoading } =
     useGetGeoJsonQuery("geo_water");
@@ -231,7 +232,11 @@ function SurveillanceDashboardContent() {
     isError: facilitiesError,
   } = metricsQuery;
 
-  const alertsQuery = useListAlertsQuery();
+  const alertsParams = useMemo(
+    () => (selectedWeekId ? { epiWeekID: selectedWeekId } : undefined),
+    [selectedWeekId],
+  );
+  const alertsQuery = useListAlertsQuery(alertsParams, { skip: !selectedWeekId });
   const { data: alertsResponse, isFetching: alertsLoading } = alertsQuery;
 
   const weeklyStatuses = Array.isArray(weeklyStatusesResponse)
@@ -494,6 +499,14 @@ function SurveillanceDashboardContent() {
   }, [subcounties]);
 
   const activeMap = useMemo(() => {
+    if (selectedDistrictId && subcountiesGeoJsonLoading) {
+      return {
+        geoJson: EMPTY_FEATURE_COLLECTION,
+        level: "subcounty" as const,
+        fallback: false,
+        unlinked: false,
+      };
+    }
     if (selectedDistrictId) {
       const districtName = districtKey(
         (
@@ -537,6 +550,7 @@ function SurveillanceDashboardContent() {
     };
   }, [
     selectedDistrictId,
+    subcountiesGeoJsonLoading,
     selectedRegionId,
     districts,
     allDistricts,
@@ -662,6 +676,8 @@ function SurveillanceDashboardContent() {
             facilityMetrics={filteredFacilityMetrics}
             alerts={filteredAlerts}
             loading={loading}
+            facilitiesLoading={facilitiesLoading}
+            alertsLoading={alertsLoading}
             mapContent={
               <SurveillanceUgandaMap
                 geoJson={activeMap.geoJson}
@@ -676,6 +692,10 @@ function SurveillanceDashboardContent() {
                 mapLevel={activeMapLevel}
                 weeklyStatuses={filteredWeeklyStatusesDetailed}
                 facilityMetrics={filteredFacilityMetrics}
+                boundariesLoading={
+                  districtsGeoJsonLoading ||
+                  (Boolean(selectedDistrictId) && subcountiesGeoJsonLoading)
+                }
                 metricsLoading={facilitiesLoading}
                 metricsError={facilitiesError}
                 selectedWeek={{

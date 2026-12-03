@@ -46,6 +46,8 @@ interface SurveillanceUgandaMapProps {
   };
   title?: string;
   boundaryNotice?: string;
+  /** The boundary file is still downloading: say so rather than "no boundaries". */
+  boundariesLoading?: boolean;
   mapLevel?: MapLevel;
   onDistrictSelect?: (districtName: string) => void;
   onSubCountySelect?: (subcountyName: string) => void;
@@ -203,6 +205,7 @@ export default function SurveillanceUgandaMap({
   selectedWeek,
   title,
   boundaryNotice,
+  boundariesLoading = false,
   mapLevel = "district",
   onDistrictSelect,
   onSubCountySelect,
@@ -520,7 +523,9 @@ export default function SurveillanceUgandaMap({
       ) : null}
       {!hasGeoJsonFeatures(geoJson) ? (
         <p className="surveillance-map__notice" role="status">
-          No map boundaries are available for the selected location.
+          {boundariesLoading
+            ? "Loading map boundaries…"
+            : "No map boundaries are available for the selected location."}
         </p>
       ) : null}
       <div className="surveillance-map__canvas" hidden={!hasGeoJsonFeatures(geoJson)}>
