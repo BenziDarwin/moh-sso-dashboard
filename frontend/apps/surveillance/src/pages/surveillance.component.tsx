@@ -307,19 +307,14 @@ function SurveillanceDashboardContent() {
   );
 
   const epiWeekOptions: FilterOption[] = useMemo(
-    () => [
-      {
-        value: "",
-        label: "Select...",
-      },
-      ...weeks.map((week) => ({
+    () =>
+      weeks.map((week) => ({
         value: week.id,
         label:
           week.epi_year && week.epi_week
             ? `${week.epi_year} - Week ${week.epi_week}`
             : `Week ${week.epi_week ?? ""}`,
       })),
-    ],
     [weeks],
   );
 

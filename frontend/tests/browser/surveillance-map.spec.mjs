@@ -8,6 +8,12 @@ import {
 } from "../../apps/surveillance/src/pages/surveillance-map-metrics.ts";
 
 const base = "/apps/dwh/surveillance";
+
+// Carbon dropdowns: open one by its label, then pick an option by its text.
+async function choose(page, label, option) {
+  await page.getByRole("combobox", { name: label, exact: true }).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+}
 const weekId = "00000000-0000-0000-0000-000000000053";
 const diseases = [
   { id: "measles", name: "Measles" },
@@ -155,13 +161,10 @@ for (const width of [390, 1440]) {
         colour,
       );
     }
-    await page.getByLabel("Region", { exact: true }).selectOption("bunyoro");
-    await expect(
-      page
-        .getByLabel("District", { exact: true })
-        .getByRole("option", { name: "Hoima City", exact: true }),
-    ).toHaveCount(1);
-    await page.getByLabel("District", { exact: true }).selectOption("city");
+    await choose(page, "Region", "Bunyoro");
+    await page.getByRole("combobox", { name: "District", exact: true }).click();
+    await expect(page.getByRole("option", { name: "Hoima City", exact: true })).toHaveCount(1);
+    await page.getByRole("option", { name: "Hoima City", exact: true }).click();
     await expect(
       page.getByText("Sub-county boundaries are unavailable", { exact: false }),
     ).toBeVisible();
@@ -177,7 +180,7 @@ for (const width of [390, 1440]) {
       page.getByText("No facility reports for the selected week and location.", { exact: true }),
     ).toBeVisible();
     await page.screenshot({ path: `/tmp/moh-map-fallback-${width}.png`, fullPage: true });
-    await page.getByLabel("District", { exact: true }).selectOption("alpha");
+    await choose(page, "District", "Alpha");
     await expect(
       page.getByText("Sub-county boundaries are unavailable", { exact: false }),
     ).toHaveCount(0);
@@ -243,13 +246,13 @@ for (const width of [390, 1440]) {
       [endedWeek(weekId, 39), endedWeek(nextWeek, 38)],
     );
     await page.goto(base);
-    await page.getByLabel("Region", { exact: true }).selectOption("bunyoro");
-    await page.getByLabel("District", { exact: true }).selectOption("city");
+    await choose(page, "Region", "Bunyoro");
+    await choose(page, "District", "Hoima City");
     const area = page.locator(".surveillance-map__leaflet path.leaflet-interactive").first();
     await area.hover();
     await expect(page.locator(".leaflet-tooltip")).toContainText("Reported cases: 25");
     await expect(page.locator(".leaflet-tooltip")).toContainText("Reporting facilities: 2");
-    await page.getByLabel("EPI Week", { exact: true }).selectOption(nextWeek);
+    await choose(page, "EPI Week", "2026 - Week 38");
     await area.hover();
     await expect(page.locator(".leaflet-tooltip")).toHaveCount(1);
     await expect(page.locator(".leaflet-tooltip")).toContainText("Reported cases: Loading…");
@@ -287,8 +290,8 @@ test("a district whose reporting sub-counties match no boundary shows its own st
   // boundaries are the UBOS divisions: no division can be coloured.
   const errors = await mapFixture(page, false, true);
   await page.goto(base);
-  await page.getByLabel("Region", { exact: true }).selectOption("bunyoro");
-  await page.getByLabel("District", { exact: true }).selectOption("city");
+  await choose(page, "Region", "Bunyoro");
+  await choose(page, "District", "Hoima City");
   await expect(
     page.getByText("Sub-county flags are not available for this district yet", { exact: false }),
   ).toBeVisible();
@@ -310,13 +313,10 @@ test("UBOS city divisions render without assigning district flags to sub-countie
     { id: "east", name: "Hoima East Division" },
   ]);
   await page.goto(base);
-  await page.getByLabel("Region", { exact: true }).selectOption("bunyoro");
-  await expect(
-    page
-      .getByLabel("District", { exact: true })
-      .getByRole("option", { name: "Hoima City", exact: true }),
-  ).toHaveCount(1);
-  await page.getByLabel("District", { exact: true }).selectOption("city");
+  await choose(page, "Region", "Bunyoro");
+  await page.getByRole("combobox", { name: "District", exact: true }).click();
+  await expect(page.getByRole("option", { name: "Hoima City", exact: true })).toHaveCount(1);
+  await page.getByRole("option", { name: "Hoima City", exact: true }).click();
   await expect(
     page.getByText("Some geographic sub-counties are not yet linked", { exact: false }),
   ).toBeVisible();
@@ -339,7 +339,7 @@ test("the dashboard opens on the newest finished week that has reports", async (
     endedWeek(reportedWeek, 39),
   ]);
   await page.goto(base);
-  await expect(page.getByLabel("EPI Week", { exact: true }).locator("option:checked")).toHaveText(
+  await expect(page.getByRole("combobox", { name: "EPI Week", exact: true })).toContainText(
     "2026 - Week 39",
   );
 });
