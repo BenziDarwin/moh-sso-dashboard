@@ -226,3 +226,22 @@ func (s *EpiWeekService) notify(
 		}
 	}
 }
+
+// ListReportedEpiWeekIDsByYear returns the weeks of the year that have disease facts.
+func (s *EpiWeekService) ListReportedEpiWeekIDsByYear(ctx context.Context, year int32) (map[uuid.UUID]bool, error) {
+	if s == nil || s.epiWeekRepo == nil {
+		return nil, errors.New("epi week repository is nil")
+	}
+	ids, err := s.epiWeekRepo.ListReportedIDsByYear(ctx, year)
+	if err != nil {
+		if s.log != nil {
+			s.log.Error(ctx, "failed to list reported epi weeks", "year", year, "error", err)
+		}
+		return nil, fmt.Errorf("list reported epi weeks: %w", err)
+	}
+	reported := make(map[uuid.UUID]bool, len(ids))
+	for _, id := range ids {
+		reported[id] = true
+	}
+	return reported, nil
+}

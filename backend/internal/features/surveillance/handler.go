@@ -232,8 +232,17 @@ func (h *Handler) ListEpiWeeksByYear(c *gin.Context) {
 		response.Fail(c, http.StatusInternalServerError, "failed to list epi weeks by year", "request failed")
 		return
 	}
+	reported, err := h.epiWeekService.ListReportedEpiWeekIDsByYear(ctx, int32(year))
+	if err != nil {
+		response.Fail(c, http.StatusInternalServerError, "failed to list epi weeks by year", "request failed")
+		return
+	}
 
-	response.OK(c, http.StatusOK, toEpiWeekResponses(data))
+	weeks := toEpiWeekResponses(data)
+	for i := range weeks {
+		weeks[i].HasReports = reported[weeks[i].ID]
+	}
+	response.OK(c, http.StatusOK, weeks)
 }
 
 // diseases

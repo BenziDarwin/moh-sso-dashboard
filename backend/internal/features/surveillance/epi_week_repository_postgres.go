@@ -31,6 +31,10 @@ func (r *postgresEpiWeekRepository) ListByYear(ctx context.Context, year int32) 
 	return r.db.ListEpiWeeksByYear(ctx, year)
 }
 
+func (r *postgresEpiWeekRepository) ListReportedIDsByYear(ctx context.Context, year int32) ([]uuid.UUID, error) {
+	return r.db.ListReportedEpiWeekIDsByYear(ctx, year)
+}
+
 func (r *postgresEpiWeekRepository) Upsert(ctx context.Context, arg db.UpsertEpiWeekParams) (db.EpiWeek, error) {
 	return r.db.UpsertEpiWeek(ctx, arg)
 }

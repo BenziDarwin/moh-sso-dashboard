@@ -12,5 +12,7 @@ type EpiWeekRepository interface {
 	GetByID(ctx context.Context, id uuid.UUID) (db.EpiWeek, error)
 	GetByYearWeek(ctx context.Context, arg db.GetEpiWeekByYearWeekParams) (db.EpiWeek, error)
 	ListByYear(ctx context.Context, year int32) ([]db.EpiWeek, error)
+	// ListReportedIDsByYear returns the weeks of the year that have disease facts.
+	ListReportedIDsByYear(ctx context.Context, year int32) ([]uuid.UUID, error)
 	Upsert(ctx context.Context, arg db.UpsertEpiWeekParams) (db.EpiWeek, error)
 }

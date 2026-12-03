@@ -141,7 +141,12 @@ function SurveillanceDashboardContent() {
   const [selectedDistrictId, setSelectedDistrictId] = useState("");
   const [selectedSubCountyId, setSelectedSubCountyId] = useState("");
 
-  const { weeks, isLoading: weeksLoading, queries: weekQueries } = useCompletedEpiWeeks();
+  const {
+    weeks,
+    defaultWeek,
+    isLoading: weeksLoading,
+    queries: weekQueries,
+  } = useCompletedEpiWeeks();
 
   const diseasesQuery = useListDiseasesQuery();
   const { data: diseasesResponse, isLoading: diseasesLoading } = diseasesQuery;
@@ -265,10 +270,10 @@ function SurveillanceDashboardContent() {
   const alerts = Array.isArray(alertsResponse) ? alertsResponse : EMPTY_LIST;
 
   useEffect(() => {
-    if (!selectedWeekId && weeks.length > 0) {
-      setSelectedWeekId(weeks[0].id);
+    if (!selectedWeekId && defaultWeek) {
+      setSelectedWeekId(defaultWeek.id);
     }
-  }, [weeks, selectedWeekId]);
+  }, [defaultWeek, selectedWeekId]);
 
   // A narrower selection is cleared together with the wider one it belongs to.
   const handleRegionChange = useCallback((regionId: string) => {
@@ -497,6 +502,7 @@ function SurveillanceDashboardContent() {
         geoJson: EMPTY_FEATURE_COLLECTION,
         level: "subcounty" as const,
         fallback: false,
+        unmapped: false,
         unlinked: false,
       };
     }
@@ -511,14 +517,40 @@ function SurveillanceDashboardContent() {
         subcountyGeoJson,
         (feature) => getDistrictFeatureName(feature.properties) === districtName,
       );
+      const linked = subcountyBoundaries.features.filter((feature) =>
+        districtSubcountyNames.has(getSubcountyFeatureName(feature.properties)),
+      ).length;
+      // Sub-county shapes are coloured only where a reporting sub-county has the
+      // same name. If none has, the district's own status is the only one to show.
+      if (linked > 0) {
+        return {
+          geoJson: subcountyBoundaries,
+          level: "subcounty" as const,
+          fallback: false,
+          unmapped: false,
+          unlinked: linked < subcountyBoundaries.features.length,
+        };
+      }
+      // Wait for the district's reporting sub-counties before concluding none is linked.
+      if (subcountyBoundaries.features.length && subcountiesResponse !== undefined) {
+        return {
+          geoJson: filterFeatureCollection(
+            districtGeoJson,
+            (feature) => getDistrictFeatureName(feature.properties) === districtName,
+          ),
+          level: "district" as const,
+          fallback: false,
+          unmapped: true,
+          unlinked: false,
+        };
+      }
       if (subcountyBoundaries.features.length) {
         return {
           geoJson: subcountyBoundaries,
           level: "subcounty" as const,
           fallback: false,
-          unlinked: subcountyBoundaries.features.some(
-            (feature) => !districtSubcountyNames.has(getSubcountyFeatureName(feature.properties)),
-          ),
+          unmapped: false,
+          unlinked: false,
         };
       }
       return {
@@ -528,6 +560,7 @@ function SurveillanceDashboardContent() {
         ),
         level: "district" as const,
         fallback: true,
+        unmapped: false,
         unlinked: false,
       };
     }
@@ -539,6 +572,7 @@ function SurveillanceDashboardContent() {
         : districtGeoJson,
       level: "district" as const,
       fallback: false,
+      unmapped: false,
       unlinked: false,
     };
   }, [
@@ -550,6 +584,7 @@ function SurveillanceDashboardContent() {
     districtGeoJson,
     subcountyGeoJson,
     districtSubcountyNames,
+    subcountiesResponse,
     regionDistrictNames,
   ]);
 
@@ -677,9 +712,11 @@ function SurveillanceDashboardContent() {
                 boundaryNotice={
                   activeMap.fallback
                     ? "Sub-county boundaries are unavailable for this district. Showing the district boundary instead."
-                    : activeMap.unlinked
-                      ? "Some geographic sub-counties are not yet linked to reporting locations. Only matched sub-county status records are coloured."
-                      : undefined
+                    : activeMap.unmapped
+                      ? "Sub-county flags are not available for this district yet: its facilities are not linked to sub-counties. Showing the district's status instead."
+                      : activeMap.unlinked
+                        ? "Some geographic sub-counties are not yet linked to reporting locations. Only matched sub-county status records are coloured."
+                        : undefined
                 }
                 waterGeoJson={activeWaterGeoJson}
                 mapLevel={activeMapLevel}
