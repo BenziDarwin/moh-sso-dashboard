@@ -3,6 +3,8 @@ export type {
   EventBus,
   MicrofrontendMountProps,
   MicrofrontendRuntimeProps,
+  MountParcel,
+  SingleSpaParcel,
 } from "./props";
 export type { MicrofrontendLifecycle } from "./lifecycle";
 export type { MicrofrontendRoute } from "./routes";
@@ -18,8 +20,10 @@ export type {
   ExtensionDiagnosticCode,
   ExtensionFailure,
   ExtensionInstanceProps,
+  ExtensionMountProps,
   ExtensionParcel,
   ExtensionRequirements,
+  ExtensionRuntimeServices,
   ExtensionSettings,
   ExtensionSettingValue,
   ResolvedExtensionInstance,
@@ -36,3 +40,15 @@ export {
   meetsExtensionRequirements,
 } from "./extensions/registry";
 export { createExtensionAccessContext } from "./extensions/access";
+export type {
+  ExtensionInstanceHandle,
+  ExtensionInstanceState,
+  MountExtensionInstanceOptions,
+} from "./extensions/instance";
+export { mountExtensionInstance } from "./extensions/instance";
+export type { ParcelRoot } from "./extensions/parcel-roots";
+export { createParcelRoots } from "./extensions/parcel-roots";
+export type { ReactExtensionOptions } from "./extensions/react-parcel";
+export { createReactExtensionParcel } from "./extensions/react-parcel";
+export type { ExtensionHostContextValue } from "./extensions/context";
+export { ExtensionHostContext, useMountParcel } from "./extensions/context";

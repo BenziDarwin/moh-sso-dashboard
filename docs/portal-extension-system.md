@@ -21,7 +21,7 @@ The registry and resolver (EXT-02) are in `@moh-sso/microfrontend`
 | --- | --- | --- |
 | EXT-01 | Contracts and pilot host | This document |
 | EXT-02 | Shared registry and configuration resolver | Done |
-| EXT-03 | Parcel lifecycle and runtime services | Not started |
+| EXT-03 | Parcel lifecycle and runtime services | Done |
 | EXT-04 | `ExtensionSlot` renderer | Not started |
 | EXT-05 | First dashboard extension | Not started |
 | EXT-06 | Production packaging and browser checks | Not started |
@@ -130,7 +130,7 @@ All types are exported from `@moh-sso/microfrontend`.
 One extension can appear several times in a slot. Each appearance is an **instance**
 with a stable id: the extension id, plus `:key` for extra instances
 (`report-scheduler.scheduled-reports-summary:failed`). Each instance has its own
-order and settings, and (from EXT-03) its own mounted parcel and React root.
+order and settings, and its own mounted parcel, element and React root.
 
 ### Parcels and lifecycle
 
@@ -139,16 +139,90 @@ order and settings, and (from EXT-03) its own mounted parcel and React root.
 | Lifecycle | Required | Behaviour |
 | --- | --- | --- |
 | `mount(props)` | yes | Render into `props.domElement`. |
-| `unmount(props)` | yes | Remove everything `mount` created: roots, subscriptions, listeners. |
-| `bootstrap(props)` | no | One-time setup before the first mount. |
-| `update(props)` | no | Apply new settings in place. Without it, the slot unmounts and remounts the instance when its settings change. |
+| `unmount(props)` | yes | Remove everything `mount` created: roots, subscriptions, listeners. Must be safe to call after a mount that failed part-way. |
+| `bootstrap(props)` | no | Setup before an instance's first mount. |
+| `update(props)` | no | Apply new props in place. Without it, the instance is unmounted and mounted again when its props change. |
 
-Props (`ExtensionInstanceProps`) are `{ extensionId, instanceId, slotName, settings }`.
-EXT-03 adds the runtime services (auth, API, event bus, navigation) and documents
-them; extensions must take everything from props and keep no module-level state that
-is shared between instances.
+**One parcel object serves every instance of its extension at the same time**,
+because `loadExtension` loads each extension once. A parcel therefore keeps its
+per-instance state keyed by `props.domElement`, never in module-level variables.
+`createReactExtensionParcel` and `createParcelRoots` do this for you.
 
 A parcel that resolves without `mount` and `unmount` functions fails to load.
+
+### Props and runtime services
+
+Every lifecycle receives `ExtensionMountProps` plus `domElement`:
+
+| Prop | |
+| --- | --- |
+| `extensionId`, `instanceId`, `slotName` | Which instance this is. |
+| `settings` | The instance's resolved settings. |
+| `auth` | `{ isAuthenticated, user }` of the signed-in user. |
+| `apiBaseUrl` | Base URL of the portal API. |
+| `eventBus` | The portal event bus (`publish`, `subscribe`). Unsubscribe in `unmount`, or in a React effect cleanup. |
+| `healthContext` | The active health context and the user's contexts. |
+| `navigate(to)` | Navigate the portal through the host's router. |
+| `slotState` | JSON data the host shares with every instance in the slot, e.g. a selected period. |
+| `onRenderError(error)` | Report an error caught while rendering. Supplied by the mounting adapter. |
+
+A parcel renders in its own root, outside the host's React tree. It does not see the
+host's React contexts or router, so it takes everything from these props. The
+page's Redux store is shared (`@moh-sso/state`), so `useSelector` works inside a
+React parcel.
+
+### Writing a React extension
+
+```tsx
+import { createReactExtensionParcel, type ExtensionMountProps } from "@moh-sso/microfrontend";
+
+function ScheduledReportsSummary({ settings, navigate }: ExtensionMountProps<{ limit: number }>) {
+  // …fetch with the existing authorized API, render up to settings.limit items…
+  return <button onClick={() => navigate?.("/apps/dwh/report-scheduler")}>Open</button>;
+}
+
+export const parcel = createReactExtensionParcel(ScheduledReportsSummary);
+```
+
+`createReactExtensionParcel(Component, options?)` gives each instance its own React
+root and providers. `update` re-renders that root with the new props; `unmount`
+removes it. Redux and the theme are provided by default. Modal, toast and
+header-panel providers render their own containers, so they are off unless asked for
+(`{ withToast: true }`). A render error stops at the instance and is reported through
+`onRenderError`; siblings keep working.
+
+### Mounting instances
+
+`mountExtensionInstance({ host, extensionId, load, props, mountParcel?, onError?, onStateChange? })`
+loads one instance and owns it until `handle.unmount()`. The `ExtensionSlot` renderer
+(EXT-04) uses it; it is exported for hosts with special needs.
+
+- **Its own element.** The instance mounts into a new child element of `host` and
+  removes it on unmount. Two instances, or a remount racing an earlier unmount, never
+  share an element or a React root.
+- **One queue.** Load, mount, update and unmount run in order, so races resolve
+  safely. An instance unmounted while loading never mounts, even when the load
+  arrives later. An unmount during mount waits for the mount, then unmounts. Props
+  updated before the mount are used by the mount. Several quick updates become one
+  update with the latest props.
+- **React Strict Mode.** A host effect that mounts, unmounts and mounts again ends
+  with exactly one mounted instance.
+- **Failures.** A failed load, bootstrap, mount, update or render is reported once
+  through `onError` with its stage. The instance is then released and its state
+  is `failed`; the host shows an error and retries with a new handle. A failing
+  `unmount` is reported too, and the element is removed regardless.
+- **`handle.unmount()`** is safe at any point and more than once; it resolves when
+  the instance is gone. Every path that removes a host (route change, logout,
+  configuration removing the instance) calls it.
+
+**Hybrid mode, or a slot in the shell:** the adapter calls the parcel's lifecycles
+directly. It needs no single-spa, and nothing outlives `handle.unmount()`.
+
+**Orchestrated mode:** single-spa passes each application an application-bound
+`mountParcel`. `orchestrator.ts` already forwards it, and `createReactMicrofrontendLifecycle`
+now provides it to the app's React tree, where `useMountParcel()` reads it. A slot
+inside an orchestrated app passes it to the adapter, so single-spa tracks the
+parcels and unmounts them with their application as well.
 
 ### Failures
 
@@ -269,7 +343,7 @@ The shell mounts microfrontends in one of two ways (`orchestrator.ts`):
 | Registry | One page registry; the shell's bundled copy usually creates it. | The same registry, found through `globalThis` by every bundle. |
 | Registration | A module registers when its small registration entry is imported. It holds metadata only, not the extension's UI. | Same. |
 | Loading | `load` resolves a dynamic import: local code or a remote module. | `load` resolves through the import map. |
-| Mounting | A shell-owned slot mounts root parcels and must unmount them with its host (EXT-03). | A slot inside an orchestrated app uses that app's `mountParcel` (EXT-03). |
+| Mounting | `mountExtensionInstance` calls the lifecycles directly; the slot unmounts every instance with its host. | A slot inside the app passes `useMountParcel()` to `mountExtensionInstance`, which mounts through single-spa. |
 
 Resolution and access filtering are identical in both; only how `load` finds the
 code and who owns the mounted parcel differ.

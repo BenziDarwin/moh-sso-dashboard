@@ -3,6 +3,8 @@
 // Configuration is data only; it adds, removes, orders and configures instances.
 // See docs/portal-extension-system.md.
 
+import type { EventBus, MicrofrontendRuntimeProps } from "../props";
+
 /** A JSON value, so settings and configuration stay serializable data. */
 export type ExtensionSettingValue =
   | string
@@ -51,7 +53,7 @@ export type SlotDefinition = {
   maxInstances?: number;
 };
 
-/** Props every extension parcel receives from its slot. */
+/** Which instance is mounting, and its resolved settings. */
 export type ExtensionInstanceProps<S extends ExtensionSettings = ExtensionSettings> = {
   extensionId: string;
   instanceId: string;
@@ -60,11 +62,34 @@ export type ExtensionInstanceProps<S extends ExtensionSettings = ExtensionSettin
 };
 
 /**
+ * Services the host passes to every instance. A parcel renders in its own React
+ * root, outside the host's React tree, so it gets these as props, never by
+ * reaching into the host's contexts or router.
+ */
+export type ExtensionRuntimeServices = {
+  auth?: MicrofrontendRuntimeProps["auth"];
+  apiBaseUrl?: string;
+  eventBus?: EventBus;
+  healthContext?: MicrofrontendRuntimeProps["healthContext"];
+  /** Navigate the portal to a path, through the host's router. */
+  navigate?: (to: string) => void;
+  /** Data the host shares with every instance in the slot, e.g. a selected period. */
+  slotState?: ExtensionSettings;
+  /** Reports an error a parcel caught while rendering; filled in by the mounting adapter. */
+  onRenderError?: (error: unknown) => void;
+};
+
+/** Everything a parcel lifecycle receives, apart from the element it mounts into. */
+export type ExtensionMountProps<S extends ExtensionSettings = ExtensionSettings> =
+  ExtensionInstanceProps<S> & ExtensionRuntimeServices;
+
+/**
  * The single-spa parcel an extension's `load` resolves to. `mount` and `unmount`
  * are required. Without `update`, the host unmounts and remounts the instance
- * when its settings change.
+ * when its props change. One parcel object serves every instance of its
+ * extension at once, so it keeps per-instance state by `domElement`.
  */
-export type ExtensionParcel<P extends ExtensionInstanceProps = ExtensionInstanceProps> = {
+export type ExtensionParcel<P extends ExtensionMountProps = ExtensionMountProps> = {
   bootstrap?: (props: P) => Promise<void> | void;
   mount: (props: P & { domElement: HTMLElement }) => Promise<void> | void;
   unmount: (props: P & { domElement: HTMLElement }) => Promise<void> | void;
