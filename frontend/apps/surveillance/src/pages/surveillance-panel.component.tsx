@@ -20,6 +20,9 @@ interface SurveillancePanelsProps {
   facilityMetrics?: FacilityWeeklyMetric[];
   alerts?: Alert[];
   loading?: boolean;
+  /** Each side panel waits only for its own data; both default to loading. */
+  facilitiesLoading?: boolean;
+  alertsLoading?: boolean;
   mapContent?: React.ReactNode;
 }
 
@@ -156,6 +159,8 @@ export default function SurveillancePanels({
   facilityMetrics = [],
   alerts = [],
   loading = false,
+  facilitiesLoading = loading,
+  alertsLoading = loading,
   mapContent,
 }: SurveillancePanelsProps) {
   const filteredWeeklyStatuses = useMemo(() => {
@@ -232,7 +237,7 @@ export default function SurveillancePanels({
         <RankingPanel
           title="Facilities Reporting"
           items={facilitiesReporting}
-          loading={loading}
+          loading={facilitiesLoading}
           emptyText="No facility reports for the selected week and location."
         />
 
@@ -250,7 +255,7 @@ export default function SurveillancePanels({
         <RankingPanel
           title="EIDSR Alerts"
           items={eidsrAlerts}
-          loading={loading}
+          loading={alertsLoading}
           emptyText="No EIDSR alerts for the selected week and location. Disease status flags are reported separately."
         />
       </div>
