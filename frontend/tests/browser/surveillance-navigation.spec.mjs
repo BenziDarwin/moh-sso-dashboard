@@ -154,7 +154,7 @@ for (const hybrid of [false, true]) {
       .getByRole("button", { name: "Measles", exact: true })
       .click();
     await expect(page.locator(".moh-breadcrumbs__current")).toHaveText("Measles");
-    await expect(page.getByRole("combobox", { name: "Reporting week", exact: true })).toContainText(
+    await expect(page.getByRole("combobox", { name: "Reporting week", exact: true })).toHaveValue(
       "Week 1, 2026",
     );
     await expect(
@@ -256,7 +256,7 @@ for (const width of [390, 1440]) {
 
     await expect(page.locator(".disease-details-page__chart svg").first()).toBeVisible();
     await expect(page.locator(".disease-details-page__chart .bar")).toHaveCount(2);
-    await page.getByRole("combobox", { name: "Reporting week", exact: true }).click();
+    await page.getByRole("combobox", { name: "Reporting week", exact: true }).fill("53");
     await page.getByRole("option", { name: "Week 53, 2026", exact: true }).click();
     await expect(page).toHaveURL(`${base}/measles?weekId=${otherWeek}&regionId=north`);
     await expect(page.locator(".moh-breadcrumbs__current")).toHaveText("Measles");

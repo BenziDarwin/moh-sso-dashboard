@@ -1,4 +1,4 @@
-import { Dropdown } from "@carbon/react";
+import { SearchDropdown } from "./surveillance-search-dropdown";
 import "./surveillance.scss";
 
 type FilterOption = {
@@ -30,19 +30,24 @@ interface FilterDropdownProps {
   onChange?: (value: string) => void;
 }
 
-/** A Carbon dropdown over value/label options; the selected value is controlled by the page. */
+/**
+ * A searchable dropdown over value/label options; the page controls the value.
+ * Clearing it chooses the blank ("All …") option, if the list has one.
+ */
 function FilterDropdown({ id, label, placeholder, value, options, onChange }: FilterDropdownProps) {
-  const selected = options.find((option) => option.value === value);
   return (
-    <Dropdown<FilterOption>
+    <SearchDropdown<FilterOption>
       id={id}
-      titleText={label}
-      label={placeholder}
+      label={label}
+      placeholder={placeholder}
       items={options}
-      selectedItem={selected}
+      selectedItem={options.find((option) => option.value === value)}
       itemToString={(option) => option?.label ?? ""}
       disabled={!options.length}
-      onChange={({ selectedItem }) => onChange?.(selectedItem?.value ?? "")}
+      onChange={(option) => {
+        if (option) onChange?.(option.value);
+        else if (options.some((item) => item.value === "")) onChange?.("");
+      }}
     />
   );
 }

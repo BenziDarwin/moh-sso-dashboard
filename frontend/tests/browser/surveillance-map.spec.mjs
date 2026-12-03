@@ -9,9 +9,9 @@ import {
 
 const base = "/apps/dwh/surveillance";
 
-// Carbon dropdowns: open one by its label, then pick an option by its text.
+// Searchable dropdowns: type into one by its label, then pick an option by its text.
 async function choose(page, label, option) {
-  await page.getByRole("combobox", { name: label, exact: true }).click();
+  await page.getByRole("combobox", { name: label, exact: true }).fill(option);
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 const weekId = "00000000-0000-0000-0000-000000000053";
@@ -162,7 +162,13 @@ for (const width of [390, 1440]) {
       );
     }
     await choose(page, "Region", "Bunyoro");
-    await page.getByRole("combobox", { name: "District", exact: true }).click();
+    // Typing narrows the districts to the matching ones (once the region's list has loaded).
+
+    await expect(async () => {
+      await page.getByRole("combobox", { name: "District", exact: true }).fill("hoima");
+
+      await expect(page.getByRole("option")).toHaveCount(1, { timeout: 1000 });
+    }).toPass();
     await expect(page.getByRole("option", { name: "Hoima City", exact: true })).toHaveCount(1);
     await page.getByRole("option", { name: "Hoima City", exact: true }).click();
     await expect(
@@ -314,7 +320,13 @@ test("UBOS city divisions render without assigning district flags to sub-countie
   ]);
   await page.goto(base);
   await choose(page, "Region", "Bunyoro");
-  await page.getByRole("combobox", { name: "District", exact: true }).click();
+  // Typing narrows the districts to the matching ones (once the region's list has loaded).
+
+  await expect(async () => {
+    await page.getByRole("combobox", { name: "District", exact: true }).fill("hoima");
+
+    await expect(page.getByRole("option")).toHaveCount(1, { timeout: 1000 });
+  }).toPass();
   await expect(page.getByRole("option", { name: "Hoima City", exact: true })).toHaveCount(1);
   await page.getByRole("option", { name: "Hoima City", exact: true }).click();
   await expect(
@@ -339,7 +351,7 @@ test("the dashboard opens on the newest finished week that has reports", async (
     endedWeek(reportedWeek, 39),
   ]);
   await page.goto(base);
-  await expect(page.getByRole("combobox", { name: "EPI Week", exact: true })).toContainText(
+  await expect(page.getByRole("combobox", { name: "EPI Week", exact: true })).toHaveValue(
     "2026 - Week 39",
   );
 });

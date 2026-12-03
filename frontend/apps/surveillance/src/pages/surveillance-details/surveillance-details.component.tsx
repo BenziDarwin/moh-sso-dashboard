@@ -2,7 +2,8 @@ import {
   useSurveillanceRecovery,
   SurveillanceUnavailableNotice,
 } from "../surveillance-availability";
-import { Content, Tile, Link, InlineLoading, Dropdown } from "@carbon/react";
+import { Content, Tile, Link, InlineLoading } from "@carbon/react";
+import { SearchDropdown } from "../surveillance-search-dropdown";
 import { PERMISSIONS, PermissionGuard } from "@moh-sso/auth";
 import { useMemo, useState } from "react";
 import { useParams, useSearchParams, useHref } from "react-router-dom";
@@ -516,19 +517,19 @@ function DiseaseDetailsContent() {
           <h1>{title}</h1>
           <p>Monitor weekly reports, review alerts, and follow up with reporting facilities.</p>
         </div>
-        <Dropdown<EpiWeek>
+        <SearchDropdown<EpiWeek>
           id="disease-reporting-week"
-          titleText="Reporting week"
-          label={weeks.length ? "Select a week" : "No reporting weeks"}
+          label="Reporting week"
+          placeholder={weeks.length ? "Search weeks" : "No reporting weeks"}
           size="sm"
           items={weeks}
           selectedItem={selectedWeek}
           itemToString={(week) => (week ? `Week ${week.epi_week}, ${week.epi_year}` : "")}
           disabled={weeksLoading || !weeks.length}
-          onChange={({ selectedItem }) => {
-            if (!selectedItem) return;
+          onChange={(week) => {
+            if (!week) return;
             const next = new URLSearchParams(searchParams);
-            next.set("weekId", selectedItem.id);
+            next.set("weekId", week.id);
             setSearchParams(next);
           }}
         />
