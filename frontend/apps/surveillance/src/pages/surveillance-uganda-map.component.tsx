@@ -169,6 +169,9 @@ function RefreshMapSize() {
   return null;
 }
 
+// Boundaries sit close to the panel edges, so the map fills the space it has.
+const FIT_PADDING: [number, number] = [8, 8];
+
 function FitMapToGeoJson({ geoJson }: { geoJson: GeoJSONType }) {
   const map = useMap();
 
@@ -180,7 +183,7 @@ function FitMapToGeoJson({ geoJson }: { geoJson: GeoJSONType }) {
       map.invalidateSize();
       map.fitBounds(bounds, {
         animate: false,
-        padding: [24, 24],
+        padding: FIT_PADDING,
       });
 
       map.invalidateSize();
@@ -380,7 +383,7 @@ export default function SurveillanceUgandaMap({
     if (bounds.isValid()) {
       mapRef.current.fitBounds(bounds, {
         animate: false,
-        padding: [24, 24],
+        padding: FIT_PADDING,
       });
 
       mapRef.current.invalidateSize();
@@ -525,6 +528,7 @@ export default function SurveillanceUgandaMap({
           ref={mapRef}
           center={[1.3733, 32.2903]}
           zoom={7}
+          zoomSnap={0.1}
           zoomControl={false}
           attributionControl={false}
           dragging={false}

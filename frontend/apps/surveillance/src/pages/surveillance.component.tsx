@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import type { Feature, FeatureCollection, GeoJsonProperties, Geometry } from "geojson";
 
 import { districtKey } from "./surveillance-geography";
+import { useCompletedEpiWeeks } from "./surveillance-weeks";
 
 import SurveillanceFilters from "./surveillance-filters.component";
 import SurveillanceTiles from "./surveillance-tiles.component";
@@ -22,7 +23,7 @@ import {
   useListAlertsQuery,
   useListDiseasesQuery,
   useListDistrictsByRegionQuery,
-  useListEpiWeeksQuery,
+  useListDistrictsQuery,
   useListFacilityWeeklyMetricsByWeekQuery,
   useListRegionsQuery,
   useListSubcountiesByDistrictQuery,
@@ -140,16 +141,17 @@ function SurveillanceDashboardContent() {
   const [selectedDistrictId, setSelectedDistrictId] = useState("");
   const [selectedSubCountyId, setSelectedSubCountyId] = useState("");
 
-  const currentYear = new Date().getFullYear();
-
-  const weeksQuery = useListEpiWeeksQuery(currentYear);
-  const { data: weeksResponse, isLoading: weeksLoading } = weeksQuery;
+  const { weeks, isLoading: weeksLoading, queries: weekQueries } = useCompletedEpiWeeks();
 
   const diseasesQuery = useListDiseasesQuery();
   const { data: diseasesResponse, isLoading: diseasesLoading } = diseasesQuery;
 
   const regionsQuery = useListRegionsQuery();
   const { data: regionsResponse, isLoading: regionsReferenceLoading } = regionsQuery;
+
+  // Every district with its region, so a click on the national map can drill down.
+  const allDistrictsQuery = useListDistrictsQuery();
+  const { data: allDistrictsResponse } = allDistrictsQuery;
 
   const districtsQuery = useListDistrictsByRegionQuery(selectedRegionId, {
     skip: !selectedRegionId,
@@ -171,13 +173,13 @@ function SurveillanceDashboardContent() {
   const { data: waterGeoJsonResponse, isLoading: waterGeoJsonLoading } =
     useGetGeoJsonQuery("geo_water");
 
-  const weeks = Array.isArray(weeksResponse) ? weeksResponse : EMPTY_LIST;
-
   const diseases = Array.isArray(diseasesResponse) ? diseasesResponse : EMPTY_LIST;
 
   const regions = Array.isArray(regionsResponse) ? regionsResponse : EMPTY_LIST;
 
   const districts = Array.isArray(districtsResponse) ? districtsResponse : EMPTY_LIST;
+
+  const allDistricts = Array.isArray(allDistrictsResponse) ? allDistrictsResponse : EMPTY_LIST;
 
   const subcounties = Array.isArray(subcountiesResponse) ? subcountiesResponse : EMPTY_LIST;
 
@@ -252,14 +254,17 @@ function SurveillanceDashboardContent() {
     }
   }, [weeks, selectedWeekId]);
 
-  useEffect(() => {
+  // A narrower selection is cleared together with the wider one it belongs to.
+  const handleRegionChange = useCallback((regionId: string) => {
+    setSelectedRegionId(regionId);
     setSelectedDistrictId("");
     setSelectedSubCountyId("");
-  }, [selectedRegionId]);
+  }, []);
 
-  useEffect(() => {
+  const handleDistrictChange = useCallback((districtId: string) => {
+    setSelectedDistrictId(districtId);
     setSelectedSubCountyId("");
-  }, [selectedDistrictId]);
+  }, []);
 
   const loading =
     weeksLoading ||
@@ -339,17 +344,23 @@ function SurveillanceDashboardContent() {
     [subcounties],
   );
 
+  // The tiles show the statuses of the selected area itself. The statuses of the
+  // areas inside it (a district's sub-counties, say) colour the map instead.
   const filteredWeeklyStatuses = useMemo(() => {
     return weeklyStatuses.filter((item) => {
-      const matchesWeek = !selectedWeekId || item.epi_week_id === selectedWeekId;
-
-      const matchesRegion = !selectedRegionId || item.region_id === selectedRegionId;
-
-      const matchesDistrict = !selectedDistrictId || item.district_id === selectedDistrictId;
-
-      const matchesSubCounty = !selectedSubCountyId || item.sub_county_id === selectedSubCountyId;
-
-      return matchesWeek && matchesRegion && matchesDistrict && matchesSubCounty;
+      if (selectedWeekId && item.epi_week_id !== selectedWeekId) {
+        return false;
+      }
+      if (selectedSubCountyId) {
+        return item.sub_county_id === selectedSubCountyId;
+      }
+      if (selectedDistrictId) {
+        return item.district_id === selectedDistrictId && !item.sub_county_id;
+      }
+      if (selectedRegionId) {
+        return item.region_id === selectedRegionId && !item.district_id;
+      }
+      return !item.region_id;
     });
   }, [weeklyStatuses, selectedWeekId, selectedRegionId, selectedDistrictId, selectedSubCountyId]);
 
@@ -485,7 +496,10 @@ function SurveillanceDashboardContent() {
   const activeMap = useMemo(() => {
     if (selectedDistrictId) {
       const districtName = districtKey(
-        districts.find((item) => item.id === selectedDistrictId)?.name,
+        (
+          districts.find((item) => item.id === selectedDistrictId) ??
+          allDistricts.find((item) => item.id === selectedDistrictId)
+        )?.name,
       );
       const subcountyBoundaries = filterFeatureCollection(
         subcountyGeoJson,
@@ -525,6 +539,7 @@ function SurveillanceDashboardContent() {
     selectedDistrictId,
     selectedRegionId,
     districts,
+    allDistricts,
     districtGeoJson,
     subcountyGeoJson,
     districtSubcountyNames,
@@ -541,15 +556,25 @@ function SurveillanceDashboardContent() {
     return waterGeoJson;
   }, [activeMapLevel, waterGeoJson]);
 
+  // Clicking a district opens it, from the national map too: its region is
+  // selected with it, and the map switches to the district's sub-counties.
   const handleMapDistrictSelect = useCallback(
     (districtName: string) => {
-      const match = districts.find((item) => districtKey(item.name) === districtKey(districtName));
+      const key = districtKey(districtName);
+      const match =
+        districts.find((item) => districtKey(item.name) === key) ??
+        allDistricts.find((item) => districtKey(item.name) === key);
 
-      if (match) {
-        setSelectedDistrictId(match.id);
+      if (!match) {
+        return;
       }
+      if (match.region_id && match.region_id !== selectedRegionId) {
+        setSelectedRegionId(match.region_id);
+      }
+      setSelectedDistrictId(match.id);
+      setSelectedSubCountyId("");
     },
-    [districts],
+    [districts, allDistricts, selectedRegionId],
   );
 
   const handleMapSubcountySelect = useCallback(
@@ -564,9 +589,10 @@ function SurveillanceDashboardContent() {
   );
 
   const unavailable = useSurveillanceRecovery([
-    weeksQuery,
+    ...weekQueries,
     diseasesQuery,
     regionsQuery,
+    allDistrictsQuery,
     districtsQuery,
     subcountiesQuery,
     statusesQuery,
@@ -605,8 +631,8 @@ function SurveillanceDashboardContent() {
             districtOptions={districtOptions}
             subCountyOptions={subCountyOptions}
             onEpiWeekChange={setSelectedWeekId}
-            onRegionChange={setSelectedRegionId}
-            onDistrictChange={setSelectedDistrictId}
+            onRegionChange={handleRegionChange}
+            onDistrictChange={handleDistrictChange}
             onSubCountyChange={setSelectedSubCountyId}
           />
         </section>

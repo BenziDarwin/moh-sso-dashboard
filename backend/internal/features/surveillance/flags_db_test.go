@@ -9,15 +9,15 @@ import (
 	"testing"
 )
 
-// snapshotStatuses lists every computed national, region and district status.
+// snapshotStatuses lists every computed status: national, region, district and sub-county.
 func snapshotStatuses(t *testing.T, conn *sql.DB) []string {
 	t.Helper()
 	rows, err := conn.Query(`SELECT concat_ws('|', w.epi_year, w.epi_week, coalesce(r.name,'-'), coalesce(dist.name,'-'),
- coalesce(d.name, i.name), s.status, s.source_name)
+ coalesce(sc.name,'-'), coalesce(d.name, i.name), s.status, s.source_name)
 FROM weekly_status s JOIN epi_weeks w ON w.id = s.epi_week_id
 LEFT JOIN regions r ON r.id = s.region_id LEFT JOIN districts dist ON dist.id = s.district_id
-LEFT JOIN diseases d ON d.id = s.disease_id LEFT JOIN indicators i ON i.id = s.indicator_id
-WHERE s.sub_county_id IS NULL`)
+LEFT JOIN sub_counties sc ON sc.id = s.sub_county_id
+LEFT JOIN diseases d ON d.id = s.disease_id LEFT JOIN indicators i ON i.id = s.indicator_id`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,9 +42,13 @@ func TestFlagImplementationsAgree(t *testing.T) {
 	mustExec(t, conn, `INSERT INTO regions(name) VALUES('Region B');
 INSERT INTO districts(name,region_id) SELECT 'District B',id FROM regions WHERE name='Region A';
 INSERT INTO districts(name,region_id) SELECT 'District C',id FROM regions WHERE name='Region B';
-INSERT INTO facilities(name,district_id,region_id) SELECT f,d.id,d.region_id FROM districts d,
- (VALUES ('Facility B','District A'),('Facility C','District B'),('Facility D','District B'),('Facility E','District C'),('Facility F','District C')) v(f,dn)
- WHERE d.name=v.dn;`)
+INSERT INTO sub_counties(name,district_id) SELECT s,d.id FROM districts d,
+ (VALUES ('Area B','District A'),('Area C','District B'),('Area D','District C')) v(s,dn) WHERE d.name=v.dn;
+-- Facilities with and without a sub-county, two sharing one.
+INSERT INTO facilities(name,district_id,sub_county_id,region_id) SELECT f,d.id,sc.id,d.region_id FROM districts d
+ JOIN (VALUES ('Facility B','District A','Area B'),('Facility C','District B','Area C'),('Facility D','District B','Area C'),
+  ('Facility E','District C',NULL),('Facility F','District C','Area D')) v(f,dn,sn) ON d.name=v.dn
+ LEFT JOIN sub_counties sc ON sc.district_id=d.id AND sc.name=v.sn;`)
 	facilities := [][3]string{
 		{"Facility A", "District A", "Region A"}, {"Facility B", "District A", "Region A"},
 		{"Facility C", "District B", "Region A"}, {"Facility D", "District B", "Region A"},

@@ -2,7 +2,8 @@
 -- (surveillance/facilities.py and get_flags*.py), run inside one transaction.
 --
 -- The caller supplies target_weeks(id uuid) and the setting surveillance.rules_version.
--- Every national, region and district status of those weeks is replaced.
+-- Every status of those weeks is replaced: national, region, district and sub-county.
+-- A facility's facts count towards its sub-county when it has one in its own district.
 -- Plain SQL only (no psql meta-commands): the backend embeds and executes this file.
 --
 -- Deliberate differences from the scripts:
@@ -17,12 +18,13 @@
 -- Source labels map to facts as process.sql does: '<X> Cases' becomes disease X;
 -- exact indicator names stay indicators.
 CREATE TEMP TABLE status_facts ON COMMIT DROP AS
-SELECT m.epi_week_id, m.facility_id, dist.id AS district_id, dist.region_id,
+SELECT m.epi_week_id, m.facility_id, sc.id AS sub_county_id, dist.id AS district_id, dist.region_id,
        d.name AS disease, i.name AS indicator, m.metric_value AS v
 FROM facility_weekly_metrics m
 JOIN target_weeks t ON t.id = m.epi_week_id
 JOIN facilities f ON f.id = m.facility_id
 JOIN districts dist ON dist.id = f.district_id
+LEFT JOIN sub_counties sc ON sc.id = f.sub_county_id AND sc.district_id = dist.id
 LEFT JOIN diseases d ON d.id = m.disease_id
 LEFT JOIN indicators i ON i.id = m.indicator_id;
 ANALYZE status_facts;
@@ -30,15 +32,15 @@ ANALYZE status_facts;
 -- Per facility-week malaria test positivity. Like the scripts' inner merge, a rate
 -- exists only when both tests and positives are reported.
 CREATE TEMP TABLE status_positivity ON COMMIT DROP AS
-SELECT epi_week_id, facility_id, district_id, region_id,
+SELECT epi_week_id, facility_id, sub_county_id, district_id, region_id,
        round(100 * positives / tested, 1) AS rate
 FROM (
-  SELECT epi_week_id, facility_id, district_id, region_id,
+  SELECT epi_week_id, facility_id, sub_county_id, district_id, region_id,
          sum(v) FILTER (WHERE indicator IN ('Cases Tested with RDT', 'Cases Tested with Microscopy')) AS tested,
          sum(v) FILTER (WHERE indicator IN ('RDT Positive Cases', 'Microscopy Positive Cases')) AS positives
   FROM status_facts
   WHERE indicator IN ('Cases Tested with RDT', 'Cases Tested with Microscopy', 'RDT Positive Cases', 'Microscopy Positive Cases')
-  GROUP BY epi_week_id, facility_id, district_id, region_id
+  GROUP BY epi_week_id, facility_id, sub_county_id, district_id, region_id
 ) totals
 WHERE tested > 0 AND positives IS NOT NULL;
 
@@ -46,8 +48,8 @@ WHERE tested > 0 AND positives IS NOT NULL;
 -- Maroon, Red, Yellow, Green. Thresholds are the scripts', condition for condition,
 -- including their order where ranges overlap.
 CREATE TEMP TABLE status_flags ON COMMIT DROP AS
-SELECT epi_week_id, district_id, region_id, subject, severity FROM (
-  SELECT epi_week_id, district_id, region_id,
+SELECT epi_week_id, sub_county_id, district_id, region_id, subject, severity FROM (
+  SELECT epi_week_id, sub_county_id, district_id, region_id,
     CASE
       WHEN disease IN ('Plague', 'Chikungunya', 'Acute Flaccid Paralysis', 'Yellow Fever', 'Anthrax') THEN disease
       WHEN disease IN ('Dengue Fever', 'Guinea Worm', 'Leprosy', 'Lymphatic Filariasis', 'Onchocerciasis',
@@ -73,7 +75,7 @@ SELECT epi_week_id, district_id, region_id, subject, severity FROM (
     END AS severity
   FROM status_facts
   UNION ALL
-  SELECT epi_week_id, district_id, region_id, 'Malaria',
+  SELECT epi_week_id, sub_county_id, district_id, region_id, 'Malaria',
          CASE WHEN rate > 50 THEN 3 WHEN rate > 30 THEN 2 END
   FROM status_positivity
 ) raised
@@ -87,24 +89,28 @@ WHERE NOT EXISTS (SELECT 1 FROM indicators i WHERE i.name = r.subject)
 ON CONFLICT (name) DO NOTHING;
 
 -- Replace the weeks' statuses, whatever produced them (including CSV imports).
--- Sub-county statuses are not part of these rules and are left alone.
 DELETE FROM weekly_status s USING target_weeks t
-WHERE s.epi_week_id = t.id AND s.sub_county_id IS NULL;
+WHERE s.epi_week_id = t.id;
 
 -- Each subject takes its most severe flag at each level.
-INSERT INTO weekly_status(region_id, district_id, disease_id, indicator_id, epi_week_id, status, source_name)
-SELECT lvl.region_id, lvl.district_id, d.id, i.id, lvl.epi_week_id,
+INSERT INTO weekly_status(region_id, district_id, sub_county_id, disease_id, indicator_id, epi_week_id, status, source_name)
+SELECT lvl.region_id, lvl.district_id, lvl.sub_county_id, d.id, i.id, lvl.epi_week_id,
        (ARRAY['GREEN', 'YELLOW', 'RED', 'MAROON'])[lvl.severity]::risk_level,
        'computed:flags:v' || current_setting('surveillance.rules_version')
 FROM (
-  SELECT epi_week_id, NULL::uuid AS region_id, NULL::uuid AS district_id, subject, max(severity) AS severity
+  SELECT epi_week_id, NULL::uuid AS region_id, NULL::uuid AS district_id, NULL::uuid AS sub_county_id,
+         subject, max(severity) AS severity
   FROM status_flags GROUP BY epi_week_id, subject
   UNION ALL
-  SELECT epi_week_id, region_id, NULL::uuid, subject, max(severity)
+  SELECT epi_week_id, region_id, NULL::uuid, NULL::uuid, subject, max(severity)
   FROM status_flags GROUP BY epi_week_id, region_id, subject
   UNION ALL
-  SELECT epi_week_id, region_id, district_id, subject, max(severity)
+  SELECT epi_week_id, region_id, district_id, NULL::uuid, subject, max(severity)
   FROM status_flags GROUP BY epi_week_id, region_id, district_id, subject
+  UNION ALL
+  SELECT epi_week_id, region_id, district_id, sub_county_id, subject, max(severity)
+  FROM status_flags WHERE sub_county_id IS NOT NULL
+  GROUP BY epi_week_id, region_id, district_id, sub_county_id, subject
 ) lvl
 LEFT JOIN indicators i ON i.name = lvl.subject
 LEFT JOIN diseases d ON i.id IS NULL AND d.name = lvl.subject;

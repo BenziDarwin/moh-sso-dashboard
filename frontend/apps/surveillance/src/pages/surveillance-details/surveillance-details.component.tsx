@@ -14,7 +14,6 @@ import {
   useListAlertsQuery,
   useListDiseasesQuery,
   useListDiseaseWeeklyTrendAggregatedQuery,
-  useListEpiWeeksQuery,
   useListFacilityDiseaseMetricsByWeekAndDiseaseQuery,
   useListFacilityDiseaseMetricsTrendQuery,
   useListFacilityIndicatorMetricsTrendQuery,
@@ -24,6 +23,7 @@ import {
 import { useListDocumentsQuery } from "@moh-sso/documents/api";
 import type { DocumentResponse } from "@moh-sso/documents/types";
 import WeeklyCasesChart from "./surveillance-weekly-cases.component";
+import { useCompletedEpiWeeks } from "../surveillance-weeks";
 import "./surveillance-details.scss";
 
 function formatDiseaseName(value?: string) {
@@ -102,15 +102,13 @@ function DiseaseDetailsContent() {
   const title = formatDiseaseName(diseaseName);
   const currentYear = new Date().getFullYear();
 
-  const weeksQuery = useListEpiWeeksQuery(currentYear);
-  const { data: weeksResponse, isLoading: weeksLoading } = weeksQuery;
+  const { weeks, isLoading: weeksLoading, queries: weekQueries } = useCompletedEpiWeeks();
   const diseasesQuery = useListDiseasesQuery();
   const { data: diseasesResponse, isLoading: diseasesLoading } = diseasesQuery;
   const regionsQuery = useListRegionsQuery();
   const { data: regionsResponse, isLoading: regionsLoading } = regionsQuery;
   const { data: documentsResponse, isLoading: documentsLoading } = useListDocumentsQuery();
 
-  const weeks = Array.isArray(weeksResponse) ? weeksResponse : EMPTY_LIST;
   const diseases = Array.isArray(diseasesResponse) ? diseasesResponse : EMPTY_LIST;
   const regions = Array.isArray(regionsResponse) ? regionsResponse : EMPTY_LIST;
   const uploadedDocuments = Array.isArray(documentsResponse) ? documentsResponse : EMPTY_LIST;
@@ -488,7 +486,7 @@ function DiseaseDetailsContent() {
   };
 
   const unavailable = useSurveillanceRecovery([
-    weeksQuery,
+    ...weekQueries,
     diseasesQuery,
     regionsQuery,
     alertsQuery,
