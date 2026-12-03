@@ -671,6 +671,38 @@ signed-in page once extension slots are on.
 
 `tests/browser/users-extension-actions.spec.mjs` covers it.
 
+### Surveillance: disease panels
+
+**`surveillance.disease.panels`** adds panels about a disease to its details page
+(`/apps/dwh/surveillance/:disease`), such as Issue Tracker's open issues for the selected
+district, or Documents' case definitions.
+
+- **Where.** In the page's aside, after Disease alerts and Relevant documents, as tiles
+  in the aside's own grid (one column on wide screens, two on medium, one on narrow).
+  Up to 4.
+- **`slotState`** follows the page's selection, and instances get `update` in place
+  when it changes:
+
+  ```json
+  {
+    "disease": { "id": "measles", "name": "Measles", "slug": "measles" },
+    "epiWeek": { "id": "…", "year": 2026, "week": 2 },
+    "location": { "regionId": "…", "districtId": "…", "subCountyId": null }
+  }
+  ```
+
+  `epiWeek` is null until a reporting week is known; unset location levels are null.
+  Implement `update` (React parcels do) so a week change does not remount the panel.
+- **Route policy.** That of the page: `surveillance:read`. Each extension adds its own
+  requirements.
+- **States.** Nothing until the disease is known. Each panel shows a loading line,
+  then its content; a failure shows its title, "This panel could not be shown." and
+  **Try again**, and its siblings keep working.
+- **Writing a panel.** Render an `h2` heading and the content; the host gives each
+  panel the page's tile (`disease-details-page__tile`).
+
+`tests/browser/surveillance-disease-panels.spec.mjs` covers it.
+
 ## Trust
 
 Extensions are code from the portal's own reviewed and published `@moh-sso` modules,

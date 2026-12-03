@@ -44,6 +44,15 @@
   min-width: 0;
 }
 
+// Panels from other modules: tiles in the aside's own grid, after the page's own.
+.disease-details-page__extensions {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: inherit;
+  gap: inherit;
+  min-width: 0;
+}
+
 .disease-details-page__tile {
   min-width: 0;
   padding: 1rem;
