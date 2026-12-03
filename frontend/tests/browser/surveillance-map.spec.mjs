@@ -67,14 +67,23 @@ const citySubcounties = JSON.parse(
   ),
 ).features.filter((feature) => feature.properties.District === "HOIMA CITY");
 const collection = (features) => ({ type: "FeatureCollection", features });
+const emptySummary = { districts: [], sub_counties: [], top_facilities: [] };
+// The dashboard offers only weeks that have ended, so fixture weeks end in the past.
+const endedWeek = (id, epi_week, epi_year = 2026) => ({
+  id,
+  epi_year,
+  epi_week,
+  week_start_date: "2026-01-01",
+  week_end_date: "2026-01-07",
+});
 
 async function mapFixture(
   page,
   noBoundaries = false,
   includeCity = false,
   statuses = ["MAROON", "RED"],
-  metrics = [],
-  weeks = [{ id: weekId, epi_year: 2026, epi_week: 39 }],
+  metrics = emptySummary,
+  weeks = [endedWeek(weekId, 39)],
 ) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -87,7 +96,9 @@ async function mapFixture(
     else if (path.includes("/facility-weekly-metrics/week/")) {
       if (metrics === "unavailable")
         return route.fulfill({ status: 503, json: { success: false } });
-      data = typeof metrics === "function" ? await metrics(path.split("/").pop()) : metrics;
+      // The dashboard reads the week's summary; disease pages read the facility rows.
+      if (!path.endsWith("/summary")) data = [];
+      else data = typeof metrics === "function" ? await metrics(path.split("/").at(-2)) : metrics;
     } else if (path.endsWith("/surveillance/diseases")) data = diseases;
     else if (path.endsWith("/surveillance/regions")) data = [{ id: "bunyoro", name: "Bunyoro" }];
     else if (path.endsWith("/regions/bunyoro/districts"))
@@ -178,33 +189,32 @@ for (const width of [390, 1440]) {
   });
 }
 
-test("map totals use one week, count facilities once and keep same-named sub-counties separate", () => {
-  const metric = {
-    id: "one",
-    facility_id: "facility",
-    disease_id: "measles",
-    epi_week_id: weekId,
-    district_name: "Alpha",
-    sub_county_name: "Twin",
-    metric_value: "7",
-  };
-  const totals = buildMapMetrics(
-    [
-      metric,
-      { ...metric, id: "two", disease_id: "malaria", metric_value: "18" },
-      { ...metric, id: "zero", facility_id: "zero-facility", metric_value: 0 },
-      { ...metric, id: "other-area", district_name: "Other district", metric_value: 400 },
-      { ...metric, id: "indicator", disease_id: null, indicator_id: "tests", metric_value: 900 },
-      { ...metric, id: "old-week", epi_week_id: "old", metric_value: 500 },
-      { ...metric, id: "invalid", metric_value: "invalid" },
-      { ...metric, id: "missing", metric_value: "" },
+test("map totals keep the backend's figures and same-named sub-counties separate", () => {
+  const area = (district_name, sub_county_name, cases, facilities) => ({
+    district_id: district_name,
+    district_name,
+    sub_county_id: sub_county_name,
+    sub_county_name,
+    cases,
+    facilities,
+  });
+  const totals = buildMapMetrics({
+    districts: [{ district_id: "alpha", district_name: "Alpha", cases: 25, facilities: 2 }],
+    sub_counties: [
+      area("Alpha", "Twin", 25, 2),
+      area("Other district", "Twin", 400, 1),
+      area("Alpha", " ", 9, 1),
     ],
-    weekId,
-  );
-  expect(totals.districts.get("alpha").cases).toBe(25);
-  expect(totals.districts.get("alpha").facilities.size).toBe(2);
-  expect(totals.subcounties.get(subcountyMetricKey("Alpha", "Twin")).cases).toBe(25);
+    top_facilities: [],
+  });
+  expect(totals.districts.get("alpha")).toEqual({ cases: 25, facilities: 2 });
+  expect(totals.subcounties.get(subcountyMetricKey("Alpha", "Twin"))).toEqual({
+    cases: 25,
+    facilities: 2,
+  });
   expect(totals.subcounties.get(subcountyMetricKey("Other district", "Twin")).cases).toBe(400);
+  expect(totals.subcounties.size).toBe(2);
+  expect(buildMapMetrics(undefined).districts.size).toBe(0);
 });
 
 for (const width of [390, 1440]) {
@@ -213,16 +223,11 @@ for (const width of [390, 1440]) {
   }) => {
     await page.setViewportSize({ width, height: 1000 });
     const nextWeek = "00000000-0000-0000-0000-000000000054";
-    const metric = {
-      id: "one",
-      facility_id: "facility",
-      disease_id: "measles",
-      epi_week_id: weekId,
-      region_id: "bunyoro",
-      district_id: "city",
-      district_name: "Hoima City",
-      metric_value: "7",
-    };
+    const city = (cases, facilities) => ({
+      districts: [{ district_id: "city", district_name: "Hoima City", cases, facilities }],
+      sub_counties: [],
+      top_facilities: [],
+    });
     let release;
     const nextMetrics = new Promise((resolve) => {
       release = resolve;
@@ -232,18 +237,9 @@ for (const width of [390, 1440]) {
       false,
       false,
       ["MAROON", "RED"],
-      async (week) =>
-        week === nextWeek
-          ? nextMetrics
-          : [
-              metric,
-              { ...metric, id: "two", disease_id: "malaria", metric_value: "18" },
-              { ...metric, id: "zero", facility_id: "zero-facility", metric_value: 0 },
-            ],
-      [
-        { id: weekId, epi_year: 2026, epi_week: 39 },
-        { id: nextWeek, epi_year: 2026, epi_week: 40 },
-      ],
+      async (week) => (week === nextWeek ? nextMetrics : city(25, 2)),
+      // Newest first: week 39 opens, and week 38 is picked next.
+      [endedWeek(weekId, 39), endedWeek(nextWeek, 38)],
     );
     await page.goto(base);
     await page.getByLabel("Region", { exact: true }).selectOption("bunyoro");
@@ -256,8 +252,8 @@ for (const width of [390, 1440]) {
     await area.hover();
     await expect(page.locator(".leaflet-tooltip")).toHaveCount(1);
     await expect(page.locator(".leaflet-tooltip")).toContainText("Reported cases: Loading…");
-    release([{ ...metric, epi_week_id: nextWeek, metric_value: 0 }]);
-    await expect(page.getByText("Week 40 2026", { exact: true })).toBeVisible();
+    release(city(0, 1));
+    await expect(page.getByText("Week 38 2026", { exact: true })).toBeVisible();
     await area.hover();
     await expect(page.locator(".leaflet-tooltip")).toHaveCount(1);
     await expect(page.locator(".leaflet-tooltip")).toContainText("Reported cases: 0");
