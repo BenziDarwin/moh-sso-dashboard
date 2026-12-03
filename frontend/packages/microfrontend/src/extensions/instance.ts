@@ -118,7 +118,7 @@ export function mountExtensionInstance(
   const { host, extensionId, load, mountParcel, onError, onStateChange } = options;
   const instanceId = options.props.instanceId;
   const domElement = host.ownerDocument.createElement("div");
-  domElement.setAttribute("data-extension-instance", instanceId);
+  domElement.setAttribute("data-extension-parcel", instanceId);
   host.appendChild(domElement);
 
   let state: ExtensionInstanceState = "loading";

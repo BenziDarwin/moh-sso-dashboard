@@ -22,12 +22,12 @@ The registry and resolver (EXT-02) are in `@moh-sso/microfrontend`
 | EXT-01 | Contracts and pilot host | This document |
 | EXT-02 | Shared registry and configuration resolver | Done |
 | EXT-03 | Parcel lifecycle and runtime services | Done |
-| EXT-04 | `ExtensionSlot` renderer | Not started |
+| EXT-04 | `ExtensionSlot` renderer | Done |
 | EXT-05 | First dashboard extension | Not started |
 | EXT-06 | Production packaging and browser checks | Not started |
 | EXT-07 | Authoring guide and pilot flag | Not started |
 
-Nothing renders extensions yet: no screen has a slot until EXT-04 and EXT-05.
+No screen has a slot yet; the pilot slot on Admin Overview arrives with EXT-05.
 
 ## Example
 
@@ -194,8 +194,8 @@ header-panel providers render their own containers, so they are off unless asked
 ### Mounting instances
 
 `mountExtensionInstance({ host, extensionId, load, props, mountParcel?, onError?, onStateChange? })`
-loads one instance and owns it until `handle.unmount()`. The `ExtensionSlot` renderer
-(EXT-04) uses it; it is exported for hosts with special needs.
+loads one instance and owns it until `handle.unmount()`. `ExtensionSlot` uses it;
+it is exported for hosts with special needs.
 
 - **Its own element.** The instance mounts into a new child element of `host` and
   removes it on unmount. Two instances, or a remount racing an earlier unmount, never
@@ -227,9 +227,66 @@ parcels and unmounts them with their application as well.
 ### Failures
 
 `ExtensionFailure` is `{ stage, extensionId, instanceId?, error }`, where `stage` is
-`load`, `bootstrap`, `mount`, `update`, `unmount` or `render`. From EXT-04, a slot
-shows a failure on the failing instance only, with a retry, and its siblings keep
-working.
+`load`, `bootstrap`, `mount`, `update`, `unmount` or `render`. `ExtensionSlot` shows a
+failure on the failing instance only, with a retry, and its siblings keep working.
+
+## Rendering a slot
+
+```tsx
+import { createExtensionAccessContext, ExtensionSlot } from "@moh-sso/microfrontend";
+
+const access = useMemo(() => createExtensionAccessContext(user, isFeatureEnabled), [user, flags]);
+const services = useMemo(() => ({ auth, apiBaseUrl, eventBus, healthContext, navigate }), [/* … */]);
+
+<ExtensionSlot
+  name="admin.home.widgets"
+  label="Widgets"
+  access={access}
+  configuration={configurationLayers}
+  services={services}
+  fallback={null}
+/>;
+```
+
+| Prop | |
+| --- | --- |
+| `name`, `label` | The registered slot, and the accessible name of its region. |
+| `access` | Who is looking. Keep its identity stable and change it when the user, permissions or flags change: the slot re-resolves. |
+| `configuration` | Configuration layers, lowest precedence first. |
+| `services` | Runtime services for every instance (auth, API, event bus, health context, navigation). |
+| `slotState` | JSON data shared with every instance. |
+| `fallback` | Rendered instead of the slot when no instance is visible. Nothing by default, so an empty slot leaves the page as it was. |
+| `renderLoading`, `renderError` | Replace the default per-instance loading text and error with retry, e.g. with Carbon components. |
+| `onDiagnostics`, `debug` | Receive resolution problems; `debug` also logs them and every instance failure. |
+| `className`, `itemClassName`, `unstyled` | Styling. By default the slot is a responsive grid. |
+| `registry`, `mountParcel` | Default to the page's registry and the enclosing app's `mountParcel`. |
+
+How it behaves:
+
+- **Each instance on its own.** Every instance is a `<section>` named by the
+  extension's title. It shows its own loading state (`aria-busy`), mounts, or shows
+  its own error with **Try again**, which loads it again. A render error inside a
+  React extension stays in that instance. One broken extension never affects its
+  siblings.
+- **Re-resolving.** The slot resolves again when `access`, `configuration` or the
+  registry changes. Instances that stay are kept, and get `update` only when their
+  settings, services or slot state actually change (settings are compared by
+  content). Instances that leave are unmounted. Extensions become loaded only when
+  they become visible.
+- **Order and identity.** Instances are keyed by instance id, so reordering moves
+  them without remounting; their state survives.
+- **Cleanup.** Removing the slot, navigating away or signing out unmounts every
+  instance, including one whose code is still loading.
+- **Focus.** If the instance holding focus is removed, focus moves to the slot's
+  region instead of being lost to the page.
+- **Layout belongs to the host.** The default grid has columns at least
+  `--moh-extension-slot-min-width` wide (20rem) with `--moh-extension-slot-gap` (1rem)
+  between them, collapsing to one column on narrow screens. Extensions fill the cell
+  they are given. Use `className` with `unstyled` for a different layout.
+- **Diagnostics.** Each instance element carries `data-extension-slot`,
+  `data-extension-id`, `data-extension-instance` and `data-extension-state`
+  (`loading`, `mounted` or `failed`) for inspection. These hold ids only, never
+  settings, tokens or user data.
 
 ## Access
 
