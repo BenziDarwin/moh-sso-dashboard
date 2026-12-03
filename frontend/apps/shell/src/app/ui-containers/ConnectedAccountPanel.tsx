@@ -6,6 +6,8 @@ import { useHeaderPanel } from "@moh-sso/ui";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
+import { AccountLinkExtensions } from "@/app/extensions/AccountLinkExtensions";
+
 import "./shell-account.scss";
 
 export function ConnectedAccountPanel() {
@@ -54,6 +56,7 @@ export function ConnectedAccountPanel() {
             Administration
           </Button>
         )}
+        <AccountLinkExtensions onNavigate={closePanel} />
       </div>
       <Button
         kind="danger--ghost"

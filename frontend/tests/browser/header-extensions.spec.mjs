@@ -3,106 +3,35 @@
 // failures with retry, configuration, the instance cap and the narrow layout.
 // Extensions are registered in the page's registry from the test, the way a
 // module's `extensions` entry registers them.
-/* global window, document */
+/* global document */
 import { test, expect } from "@playwright/test";
-import { URL } from "node:url";
+
+import {
+  buttonNames,
+  contribute as register,
+  enabled,
+  fixture,
+  slotLoads,
+} from "./shell-extension-fixture.mjs";
 
 const SLOT = "shell.header.actions";
-const REGISTRY_KEY = "@moh-sso/microfrontend/extension-registry";
 
-const admin = {
-  id: "00000000-0000-0000-0000-000000000001",
-  username: "header-admin",
-  firstName: "Header",
-  lastName: "Reviewer",
-  email: "header@example.invalid",
-  isAdmin: true,
-  isUser: true,
-  enabled: true,
-  realmRoles: ["admin"],
-  clientRoles: {},
-  permissions: ["portal:access", "systems:launch"],
-  systems: [],
-  accessibleSystems: [],
-};
-
-/** Serves the portal API, and config.js with `config` applied. */
-async function fixture(page, { user = admin, config } = {}) {
-  const errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.route("**/ssobackend/**", async (route) => {
-    const url = new URL(route.request().url());
-    const data = url.pathname.endsWith("/auth/me") ? { user } : [];
-    await route.fulfill({ json: { success: true, data } });
-  });
-  if (config) {
-    await page.route("**/config.js", async (route) => {
-      const response = await route.fetch();
-      const body = await response.text();
-      await route.fulfill({
-        response,
-        body: `${body}\nObject.assign(window.__APP_CONFIG__, ${JSON.stringify(config)});`,
-      });
-    });
-  }
-  return { errors };
-}
-
-/**
- * Registers header actions once the shell has registered its slot. Each action is
- * a plain DOM parcel: a button named by its title that navigates to `to`.
- * `failures` makes the first loads fail.
- */
-async function contribute(page, actions) {
-  await page.waitForFunction(
-    ([key, slot]) => globalThis[Symbol.for(key)]?.getSlot(slot),
-    [REGISTRY_KEY, SLOT],
+/** Header actions: icon-sized buttons styled like the bar's own. */
+const contribute = (page, actions) =>
+  register(
+    page,
+    SLOT,
+    actions.map((action) => ({
+      className: "cds--header__action",
+      text: action.title.slice(0, 1),
+      ...action,
+    })),
   );
-  await page.evaluate(
-    ([key, slot, list]) => {
-      const registry = globalThis[Symbol.for(key)];
-      window.headerLoads ??= {};
-      for (const { id, title, order, to = "/apps/news", failures = 0, requirements } of list) {
-        registry.registerExtension({
-          id,
-          module: "@moh-sso/header-test",
-          // EXTENSION_API_VERSION
-          apiVersion: 1,
-          title,
-          requirements,
-          defaultSlots: [{ slot, order }],
-          load: async () => {
-            const attempt = (window.headerLoads[id] ?? 0) + 1;
-            window.headerLoads[id] = attempt;
-            if (attempt <= failures) throw new Error("offline");
-            return {
-              mount: async ({ domElement, navigate }) => {
-                const button = document.createElement("button");
-                button.type = "button";
-                button.className = "cds--header__action";
-                button.setAttribute("aria-label", title);
-                button.textContent = title.slice(0, 1);
-                button.addEventListener("click", () => navigate?.(to));
-                domElement.append(button);
-              },
-              unmount: async ({ domElement }) => domElement.replaceChildren(),
-            };
-          },
-        });
-      }
-    },
-    [REGISTRY_KEY, SLOT, actions],
-  );
-}
 
-const enabled = { dashboardExtensions: true };
 const banner = (page) => page.getByRole("banner");
 const slot = (page) => banner(page).getByRole("region", { name: "Module actions" });
-const headerLoads = (page) => page.evaluate(() => window.headerLoads ?? {});
-const actionNames = (page) =>
-  slot(page)
-    .getByRole("button")
-    .evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")));
+const headerLoads = slotLoads;
+const actionNames = (page) => buttonNames(slot(page));
 
 test("the header slot is off unless the deployment turns extension slots on", async ({ page }) => {
   const { errors } = await fixture(page);

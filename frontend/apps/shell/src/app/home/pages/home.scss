@@ -81,6 +81,18 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   gap: 0.75rem;
 }
+// Contributed quick actions: a second row of the same grid, after the portal's own.
+.home-actions + .home-actions--extensions {
+  margin-top: 0.75rem;
+}
+.home-actions__extension {
+  display: flex;
+  min-width: 0;
+}
+.home-actions__extension > * {
+  flex: 1;
+  min-width: 0;
+}
 .home-notifications.cds--tile {
   min-width: 0;
   min-height: 0;

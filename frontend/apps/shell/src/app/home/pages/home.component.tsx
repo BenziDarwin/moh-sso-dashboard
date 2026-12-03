@@ -29,6 +29,9 @@ import { PERMISSIONS, selectUser, useAuthorization } from "@moh-sso/auth";
 import { setActiveClient } from "@moh-sso/state";
 import { buildAccessibleLauncherEntries } from "@/app/access/accessClients";
 import { AdminHomeWidgets } from "@/app/extensions/AdminHomeWidgets";
+import { AdminQuickActionExtensions } from "@/app/extensions/AdminQuickActionExtensions";
+import { ADMIN_HOME_QUICK_ACTIONS } from "@/app/extensions/extension-host";
+import { useShellExtensionSlot, useSlotHasInstances } from "@/app/extensions/useShellExtensionSlot";
 
 const ClientFormPanel = lazy(() =>
   import("@moh-sso/clients").then((module) => ({ default: module.ClientFormPanel })),
@@ -91,6 +94,9 @@ export default function HomePage() {
   const canReadClients = can(PERMISSIONS.clientsRead);
   const canReadAudit = can(PERMISSIONS.auditRead);
   const canReadNotifications = can(PERMISSIONS.notificationsRead);
+
+  const extensionSlot = useShellExtensionSlot();
+  const hasContributedActions = useSlotHasInstances(extensionSlot, ADMIN_HOME_QUICK_ACTIONS);
 
   // Ordered by priority; only the first MAX_QUICK_ACTIONS the user may perform are shown.
   const actions = [
@@ -371,7 +377,7 @@ export default function HomePage() {
           </section>
         )}
 
-        {actions.length > 0 && (
+        {(actions.length > 0 || hasContributedActions) && (
           <section aria-labelledby="home-actions-title">
             <header className="home-section-heading">
               <div>
@@ -390,6 +396,7 @@ export default function HomePage() {
                 />
               ))}
             </div>
+            <AdminQuickActionExtensions slot={extensionSlot} />
           </section>
         )}
 

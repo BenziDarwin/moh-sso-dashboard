@@ -32,9 +32,11 @@ The registry and resolver (EXT-02) are in `@moh-sso/microfrontend`
 | EXT-07 | Authoring guide and pilot flag | Done: [authoring guide](portal-extension-authoring.md), [operator runbook](operations/portal-extensions-runbook.md) |
 
 Admin Overview has the pilot slot, `admin.home.widgets`, with Report Scheduler's
-scheduled-reports summary as its first extension. The primary navigation bar has a
-second slot, `shell.header.actions` (see [Navigation bar actions](#navigation-bar-actions)).
-Both are off unless the deployment sets `dashboardExtensions` (see [Pilot host](#pilot-host)).
+scheduled-reports summary as its first extension. The shell has three more slots:
+`shell.header.actions` on the navigation bar (see [Navigation bar actions](#navigation-bar-actions)),
+and `admin.home.quick-actions` and `shell.account.links` (see
+[Quick actions and account links](#quick-actions-and-account-links)). All are off unless
+the deployment sets `dashboardExtensions` (see [Pilot host](#pilot-host)).
 
 ## Example
 
@@ -554,11 +556,51 @@ registry.registerExtension({
 });
 ```
 
-The shell's slot plumbing is shared by both slots: `SHELL_SLOTS` in `extension-host.ts`
+The shell's slot plumbing is shared by all its slots: `SHELL_SLOTS` in `extension-host.ts`
 registers them, and `useShellExtensionSlot` supplies the host, access, services and
-configuration to `AdminHomeWidgets` and `HeaderExtensionActions`.
+configuration to each host component.
 `tests/browser/header-extensions.spec.mjs` covers placement in both layouts, access,
 failures, configuration, the instance cap and the layout at 390px and 1440px.
+
+## Quick actions and account links
+
+Two slots for shortcuts that belong to a module but sit on a shell screen.
+
+| | `admin.home.quick-actions` | `shell.account.links` |
+| --- | --- | --- |
+| Where | Admin Overview (`/admin/home`), in Quick actions, as a row after the portal's own cards | The "Your account" panel, opened from the header on every signed-in page, after the portal's own links and before **Sign out** |
+| Route policy | That of Admin Overview (`portal:access`) | That of the page: a signed-in user |
+| `maxInstances` | 6 | 6 |
+| Empty state | Nothing is rendered. The section, with its heading, appears when the user has a built-in action or a contribution applies (`useSlotHasInstances`). | Nothing is rendered; the panel is as it was. |
+| Loading | Nothing, so the grid does not jump | Nothing |
+| Error | A warning card in the Quick actions style, "*Title* could not be shown", that retries | A tertiary button, "*Title* could not be shown. Try again" |
+| Host component | `AdminQuickActionExtensions` | `AccountLinkExtensions` |
+
+**Writing a quick action.** Render one card that fills its grid cell, with the shell's
+Quick actions classes, which the shell's stylesheet provides:
+
+```html
+<button type="button" class="quick-action">
+  <span class="quick-action__icon" aria-hidden="true"><!-- 20px icon --></span>
+  <span class="quick-action__content">
+    <span class="quick-action__label">Upload weekly data</span>
+    <span class="quick-action__description">Send this week's surveillance CSV.</span>
+  </span>
+</button>
+```
+
+Use `navigate` to go to the task's page. A task that needs a form opens the module's own
+page, or a panel the extension renders itself: an extension renders outside the shell's
+React tree, so it cannot open the shell's side panels.
+
+**Writing an account link.** Render one full-width Carbon tertiary button
+(`<Button kind="tertiary" renderIcon={…}>`, or `button.cds--btn.cds--btn--tertiary`),
+named for where it goes, such as "My scheduled reports". The slot's `navigate` closes the
+panel before navigating, as the portal's own links do.
+
+`tests/browser/quick-actions-account-extensions.spec.mjs` covers both slots: off by
+default, placement, access, failures, the cap, navigation (the panel closes) and the
+layout at 390px.
 
 ## Trust
 

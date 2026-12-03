@@ -160,7 +160,8 @@ test("loading, empty and error states, with retry", async ({ page }) => {
   });
   await page.goto("/admin/home");
   const card = widget(page);
-  await expect(card.getByText("Loading scheduled reports…")).toBeVisible();
+  // Exact: the slot's own "Loading Scheduled reports…" can still be showing while the widget mounts.
+  await expect(card.getByText("Loading scheduled reports…", { exact: true })).toBeVisible();
   await expect.poll(() => typeof release).toBe("function");
   release();
   await expect(card).toContainText("No active scheduled reports.");
