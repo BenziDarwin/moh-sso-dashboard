@@ -58,3 +58,5 @@ export type {
   ExtensionSlotServices,
 } from "./extensions/ExtensionSlot";
 export { ExtensionSlot } from "./extensions/ExtensionSlot";
+export type { AppExtensionSlot, AppExtensionSlotOptions } from "./extensions/app-slot";
+export { navigateToPortalUrl, useAppExtensionSlot, useResolvedSlot } from "./extensions/app-slot";
