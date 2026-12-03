@@ -1,5 +1,30 @@
 # @moh-sso/report-scheduler
 
+## 0.16.0
+
+### Minor Changes
+
+- Automatic minor release of all frontend apps and shared packages.
+- 26412b1: Add a read-only scheduled-reports summary extension for dashboard slots, published as the `./extensions` entry (`dist/extensions.js`): it holds the extension's metadata, and loads the widget and its styles only when a slot shows it. The widget needs `report_scheduler:read` and the `data-statistics` system, and lists the next runs with a link to the Report Scheduler.
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies [71670c6]
+- Updated dependencies [ca309f0]
+- Updated dependencies [4ecba6e]
+  - @moh-sso/api@1.16.0
+  - @moh-sso/auth@1.16.0
+  - @moh-sso/microfrontend@1.16.0
+  - @moh-sso/ui@1.16.0
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.14.0`.
+
+- Add the scheduled-reports widget to the Admin Overview extension slot (`26412b14`)
+
 ## 0.15.0
 
 ### Minor Changes
@@ -15,6 +40,7 @@
   - @moh-sso/ui@1.15.0
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.13.0`.
