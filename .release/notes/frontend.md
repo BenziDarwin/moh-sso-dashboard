@@ -1,6 +1,6 @@
-# Frontend 1.15.0
+# Frontend 1.16.0
 
-## @moh-sso/announcements 1.15.0
+## @moh-sso/announcements 1.16.0
 
 ### Minor Changes
 
@@ -9,26 +9,23 @@
 ### Patch Changes
 
 - Updated dependencies
-- Updated dependencies [71670c6]
-- Updated dependencies [ca309f0]
-- Updated dependencies [4ecba6e]
-  - @moh-sso/rbac@1.15.0
-  - @moh-sso/users@1.15.0
-  - @moh-sso/api@1.16.0
-  - @moh-sso/auth@1.16.0
-  - @moh-sso/config@1.16.0
-  - @moh-sso/microfrontend@1.16.0
-  - @moh-sso/ui@1.16.0
-  - @moh-sso/utils@1.16.0
+  - @moh-sso/rbac@1.16.0
+  - @moh-sso/users@1.16.0
+  - @moh-sso/api@1.17.0
+  - @moh-sso/auth@1.17.0
+  - @moh-sso/config@1.17.0
+  - @moh-sso/microfrontend@1.17.0
+  - @moh-sso/ui@1.17.0
+  - @moh-sso/utils@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/audit 1.15.0
+## @moh-sso/audit 1.16.0
 
 ### Minor Changes
 
@@ -37,22 +34,19 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-- Updated dependencies [71670c6]
-- Updated dependencies [ca309f0]
-- Updated dependencies [4ecba6e]
-  - @moh-sso/api@1.16.0
-  - @moh-sso/config@1.16.0
-  - @moh-sso/microfrontend@1.16.0
-  - @moh-sso/ui@1.16.0
+  - @moh-sso/api@1.17.0
+  - @moh-sso/config@1.17.0
+  - @moh-sso/microfrontend@1.17.0
+  - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/clients 1.15.0
+## @moh-sso/clients 1.16.0
 
 ### Minor Changes
 
@@ -61,25 +55,22 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-- Updated dependencies [71670c6]
-- Updated dependencies [ca309f0]
-- Updated dependencies [4ecba6e]
-  - @moh-sso/rbac@1.15.0
-  - @moh-sso/api@1.16.0
-  - @moh-sso/auth@1.16.0
-  - @moh-sso/config@1.16.0
-  - @moh-sso/microfrontend@1.16.0
-  - @moh-sso/types@1.16.0
-  - @moh-sso/ui@1.16.0
+  - @moh-sso/rbac@1.16.0
+  - @moh-sso/api@1.17.0
+  - @moh-sso/auth@1.17.0
+  - @moh-sso/config@1.17.0
+  - @moh-sso/microfrontend@1.17.0
+  - @moh-sso/types@1.17.0
+  - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/data-validation 1.15.0
+## @moh-sso/data-validation 1.16.0
 
 ### Minor Changes
 
@@ -88,22 +79,19 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-- Updated dependencies [71670c6]
-- Updated dependencies [ca309f0]
-- Updated dependencies [4ecba6e]
-  - @moh-sso/api@1.16.0
-  - @moh-sso/config@1.16.0
-  - @moh-sso/microfrontend@1.16.0
-  - @moh-sso/ui@1.16.0
+  - @moh-sso/api@1.17.0
+  - @moh-sso/config@1.17.0
+  - @moh-sso/microfrontend@1.17.0
+  - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/data-visualizer 1.15.0
+## @moh-sso/data-visualizer 1.16.0
 
 ### Minor Changes
 
@@ -112,22 +100,19 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-- Updated dependencies [71670c6]
-- Updated dependencies [ca309f0]
-- Updated dependencies [4ecba6e]
-  - @moh-sso/api@1.16.0
-  - @moh-sso/config@1.16.0
-  - @moh-sso/microfrontend@1.16.0
-  - @moh-sso/ui@1.16.0
+  - @moh-sso/api@1.17.0
+  - @moh-sso/config@1.17.0
+  - @moh-sso/microfrontend@1.17.0
+  - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/documents 1.15.0
+## @moh-sso/documents 1.16.0
 
 ### Minor Changes
 
@@ -136,24 +121,21 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-- Updated dependencies [71670c6]
-- Updated dependencies [ca309f0]
-- Updated dependencies [4ecba6e]
-  - @moh-sso/users@1.15.0
-  - @moh-sso/api@1.16.0
-  - @moh-sso/auth@1.16.0
-  - @moh-sso/microfrontend@1.16.0
-  - @moh-sso/ui@1.16.0
-  - @moh-sso/utils@1.16.0
+  - @moh-sso/users@1.16.0
+  - @moh-sso/api@1.17.0
+  - @moh-sso/auth@1.17.0
+  - @moh-sso/microfrontend@1.17.0
+  - @moh-sso/ui@1.17.0
+  - @moh-sso/utils@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/e-services 1.15.0
+## @moh-sso/e-services 1.16.0
 
 ### Minor Changes
 
@@ -162,20 +144,17 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-- Updated dependencies [71670c6]
-- Updated dependencies [ca309f0]
-- Updated dependencies [4ecba6e]
-  - @moh-sso/microfrontend@1.16.0
-  - @moh-sso/ui@1.16.0
+  - @moh-sso/microfrontend@1.17.0
+  - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/email 1.15.0
+## @moh-sso/email 1.16.0
 
 ### Minor Changes
 
@@ -184,23 +163,20 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-- Updated dependencies [71670c6]
-- Updated dependencies [ca309f0]
-- Updated dependencies [4ecba6e]
-  - @moh-sso/rbac@1.15.0
-  - @moh-sso/api@1.16.0
-  - @moh-sso/auth@1.16.0
-  - @moh-sso/microfrontend@1.16.0
-  - @moh-sso/ui@1.16.0
+  - @moh-sso/rbac@1.16.0
+  - @moh-sso/api@1.17.0
+  - @moh-sso/auth@1.17.0
+  - @moh-sso/microfrontend@1.17.0
+  - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/issue-tracker 1.15.0
+## @moh-sso/issue-tracker 1.16.0
 
 ### Minor Changes
 
@@ -209,24 +185,21 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-- Updated dependencies [71670c6]
-- Updated dependencies [ca309f0]
-- Updated dependencies [4ecba6e]
-  - @moh-sso/data-visualizer@1.15.0
-  - @moh-sso/api@1.16.0
-  - @moh-sso/auth@1.16.0
-  - @moh-sso/config@1.16.0
-  - @moh-sso/microfrontend@1.16.0
-  - @moh-sso/ui@1.16.0
+  - @moh-sso/data-visualizer@1.16.0
+  - @moh-sso/api@1.17.0
+  - @moh-sso/auth@1.17.0
+  - @moh-sso/config@1.17.0
+  - @moh-sso/microfrontend@1.17.0
+  - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/rbac 1.15.0
+## @moh-sso/rbac 1.16.0
 
 ### Minor Changes
 
@@ -235,24 +208,21 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-- Updated dependencies [71670c6]
-- Updated dependencies [ca309f0]
-- Updated dependencies [4ecba6e]
-  - @moh-sso/users@1.15.0
-  - @moh-sso/api@1.16.0
-  - @moh-sso/auth@1.16.0
-  - @moh-sso/microfrontend@1.16.0
-  - @moh-sso/types@1.16.0
-  - @moh-sso/ui@1.16.0
+  - @moh-sso/users@1.16.0
+  - @moh-sso/api@1.17.0
+  - @moh-sso/auth@1.17.0
+  - @moh-sso/microfrontend@1.17.0
+  - @moh-sso/types@1.17.0
+  - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/report-browser 1.15.0
+## @moh-sso/report-browser 1.16.0
 
 ### Minor Changes
 
@@ -261,45 +231,17 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-- Updated dependencies [71670c6]
-- Updated dependencies [ca309f0]
-- Updated dependencies [4ecba6e]
-  - @moh-sso/microfrontend@1.16.0
-  - @moh-sso/ui@1.16.0
+  - @moh-sso/microfrontend@1.17.0
+  - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/report-scheduler 0.16.0
-
-### Minor Changes
-
-- Automatic minor release of all frontend apps and shared packages.
-- 26412b1: Add a read-only scheduled-reports summary extension for dashboard slots, published as the `./extensions` entry (`dist/extensions.js`): it holds the extension's metadata, and loads the widget and its styles only when a slot shows it. The widget needs `report_scheduler:read` and the `data-statistics` system, and lists the next runs with a link to the Report Scheduler.
-
-### Patch Changes
-
-- Updated dependencies
-- Updated dependencies [71670c6]
-- Updated dependencies [ca309f0]
-- Updated dependencies [4ecba6e]
-  - @moh-sso/api@1.16.0
-  - @moh-sso/auth@1.16.0
-  - @moh-sso/microfrontend@1.16.0
-  - @moh-sso/ui@1.16.0
-
-<!-- scoped-source-changes -->
-### Source changes
-
-Changes since `frontend/v1.14.0`.
-
-- Add the scheduled-reports widget to the Admin Overview extension slot (`26412b14`)
-
-## @moh-sso/shell 1.15.0
+## @moh-sso/report-scheduler 0.17.0
 
 ### Minor Changes
 
@@ -308,66 +250,19 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-- Updated dependencies [71670c6]
-- Updated dependencies [ca309f0]
-- Updated dependencies [26412b1]
-- Updated dependencies [4ecba6e]
-  - @moh-sso/announcements@1.15.0
-  - @moh-sso/audit@1.15.0
-  - @moh-sso/clients@1.15.0
-  - @moh-sso/data-validation@1.15.0
-  - @moh-sso/data-visualizer@1.15.0
-  - @moh-sso/documents@1.15.0
-  - @moh-sso/e-services@1.15.0
-  - @moh-sso/email@1.15.0
-  - @moh-sso/issue-tracker@1.15.0
-  - @moh-sso/rbac@1.15.0
-  - @moh-sso/report-browser@1.15.0
-  - @moh-sso/report-scheduler@0.16.0
-  - @moh-sso/surveillance@1.15.0
-  - @moh-sso/users@1.15.0
-  - @moh-sso/utilities@1.15.0
-  - @moh-sso/api@1.16.0
-  - @moh-sso/auth@1.16.0
-  - @moh-sso/config@1.16.0
-  - @moh-sso/microfrontend@1.16.0
-  - @moh-sso/state@1.16.0
-  - @moh-sso/types@1.16.0
-  - @moh-sso/ui@1.16.0
+  - @moh-sso/api@1.17.0
+  - @moh-sso/auth@1.17.0
+  - @moh-sso/microfrontend@1.17.0
+  - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
-
-- Add the scheduled-reports widget to the Admin Overview extension slot (`26412b14`)
-
-## @moh-sso/surveillance 1.15.0
-
-### Minor Changes
-
-- Automatic minor release of all frontend apps and shared packages.
-
-### Patch Changes
-
-- Updated dependencies
-- Updated dependencies [71670c6]
-- Updated dependencies [ca309f0]
-- Updated dependencies [4ecba6e]
-  - @moh-sso/documents@1.15.0
-  - @moh-sso/api@1.16.0
-  - @moh-sso/auth@1.16.0
-  - @moh-sso/microfrontend@1.16.0
-  - @moh-sso/ui@1.16.0
-
-<!-- scoped-source-changes -->
-### Source changes
-
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/users 1.15.0
+## @moh-sso/shell 1.16.0
 
 ### Minor Changes
 
@@ -376,25 +271,67 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-- Updated dependencies [71670c6]
-- Updated dependencies [ca309f0]
-- Updated dependencies [4ecba6e]
-  - @moh-sso/clients@1.15.0
-  - @moh-sso/rbac@1.15.0
-  - @moh-sso/api@1.16.0
-  - @moh-sso/auth@1.16.0
-  - @moh-sso/config@1.16.0
-  - @moh-sso/microfrontend@1.16.0
-  - @moh-sso/ui@1.16.0
+- Updated dependencies [cb61596]
+- Updated dependencies [3742b69]
+- Updated dependencies [35bc116]
+  - @moh-sso/announcements@1.16.0
+  - @moh-sso/audit@1.16.0
+  - @moh-sso/clients@1.16.0
+  - @moh-sso/data-validation@1.16.0
+  - @moh-sso/data-visualizer@1.16.0
+  - @moh-sso/documents@1.16.0
+  - @moh-sso/e-services@1.16.0
+  - @moh-sso/email@1.16.0
+  - @moh-sso/issue-tracker@1.16.0
+  - @moh-sso/rbac@1.16.0
+  - @moh-sso/report-browser@1.16.0
+  - @moh-sso/report-scheduler@0.17.0
+  - @moh-sso/surveillance@1.16.0
+  - @moh-sso/users@1.16.0
+  - @moh-sso/utilities@1.16.0
+  - @moh-sso/api@1.17.0
+  - @moh-sso/auth@1.17.0
+  - @moh-sso/config@1.17.0
+  - @moh-sso/microfrontend@1.17.0
+  - @moh-sso/state@1.17.0
+  - @moh-sso/types@1.17.0
+  - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/utilities 1.15.0
+## @moh-sso/surveillance 1.16.0
+
+### Minor Changes
+
+- Automatic minor release of all frontend apps and shared packages.
+
+### Patch Changes
+
+- cb61596: The dashboard loads faster: the 8 MB sub-county boundary file is downloaded only when a district is opened, alerts are requested for the selected week only, and each side panel waits for its own data rather than for every request. The map says it is loading its boundaries instead of reporting that none are available.
+- 3742b69: The dashboard map's tooltips and the "Facilities Reporting" panel use the new facility weekly metrics summary endpoint, which returns per-district and per-sub-county totals and the top reporting facilities for the selected area, instead of downloading every facility row of the week.
+- 35bc116: The epi week filters offer only weeks that have ended (last year's weeks in early January, before the new year's first week ends). The map fills more of its panel. Clicking a district on the national or a region map opens that district and shows its sub-counties, coloured by their own status, and the severity tiles show the statuses of the selected area only.
+- Updated dependencies
+  - @moh-sso/documents@1.16.0
+  - @moh-sso/api@1.17.0
+  - @moh-sso/auth@1.17.0
+  - @moh-sso/microfrontend@1.17.0
+  - @moh-sso/ui@1.17.0
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.15.0`.
+
+- Summarize a week's facility metrics in the backend for the dashboard (`3742b695`)
+- Load the surveillance dashboard faster (`cb615969`)
+- Address the surveillance team's dashboard review (`35bc1162`)
+
+## @moh-sso/users 1.16.0
 
 ### Minor Changes
 
@@ -403,20 +340,22 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-- Updated dependencies [71670c6]
-- Updated dependencies [ca309f0]
-- Updated dependencies [4ecba6e]
-  - @moh-sso/microfrontend@1.16.0
-  - @moh-sso/ui@1.16.0
+  - @moh-sso/clients@1.16.0
+  - @moh-sso/rbac@1.16.0
+  - @moh-sso/api@1.17.0
+  - @moh-sso/auth@1.17.0
+  - @moh-sso/config@1.17.0
+  - @moh-sso/microfrontend@1.17.0
+  - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/api 1.16.0
+## @moh-sso/utilities 1.16.0
 
 ### Minor Changes
 
@@ -425,17 +364,17 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-  - @moh-sso/auth@1.16.0
-  - @moh-sso/config@1.16.0
+  - @moh-sso/microfrontend@1.17.0
+  - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/auth 1.16.0
+## @moh-sso/api 1.17.0
 
 ### Minor Changes
 
@@ -444,18 +383,17 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-  - @moh-sso/api@1.16.0
-  - @moh-sso/config@1.16.0
-  - @moh-sso/state@1.16.0
+  - @moh-sso/auth@1.17.0
+  - @moh-sso/config@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/config 1.16.0
+## @moh-sso/auth 1.17.0
 
 ### Minor Changes
 
@@ -464,41 +402,18 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-  - @moh-sso/types@1.16.0
+  - @moh-sso/api@1.17.0
+  - @moh-sso/config@1.17.0
+  - @moh-sso/state@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/microfrontend 1.16.0
-
-### Minor Changes
-
-- Automatic minor release of all frontend apps and shared packages.
-- 71670c6: Add extension parcels and instance mounting: `createReactExtensionParcel` gives each extension instance its own React root and providers, `mountExtensionInstance` loads, mounts, updates and unmounts one instance safely against load/mount/unmount races (through single-spa's `mountParcel` in orchestrated mode), and `useMountParcel` exposes the enclosing application's `mountParcel`, which `createReactMicrofrontendLifecycle` now provides.
-- ca309f0: Add the extension system's contracts and shared registry: slots, extension definitions, data-only slot configuration with layered overrides, access filtering with the route-guard semantics, cached extension loading, and one registry per page shared by every module bundle (`getExtensionRegistry`).
-- 4ecba6e: Add `ExtensionSlot`, which renders a slot's extension instances in order: each instance has its own loading state, error and retry, and render failures stay in their instance; instances keep their state across reordering, update in place when their settings change, and are unmounted when they leave the slot. Focus stays in the slot when the focused instance is removed, and the default layout is a responsive grid the host can tune or replace. The mounting adapter's element is now marked `data-extension-parcel`.
-
-### Patch Changes
-
-- Updated dependencies
-  - @moh-sso/auth@1.16.0
-  - @moh-sso/state@1.16.0
-  - @moh-sso/ui@1.16.0
-
-<!-- scoped-source-changes -->
-### Source changes
-
-Changes since `frontend/v1.14.0`.
-
-- Render extension slots with per-instance loading, errors and retry (`4ecba6ee`)
-- Mount extension instances as parcels with runtime services (`71670c68`)
-- Add the extension system's contracts and shared registry (`ca309f04`)
-
-## @moh-sso/state 1.16.0
+## @moh-sso/config 1.17.0
 
 ### Minor Changes
 
@@ -507,18 +422,16 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-  - @moh-sso/api@1.16.0
-  - @moh-sso/auth@1.16.0
-  - @moh-sso/types@1.16.0
+  - @moh-sso/types@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/types 1.16.0
+## @moh-sso/microfrontend 1.17.0
 
 ### Minor Changes
 
@@ -527,16 +440,18 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-  - @moh-sso/ui@1.16.0
+  - @moh-sso/auth@1.17.0
+  - @moh-sso/state@1.17.0
+  - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/ui 1.16.0
+## @moh-sso/state 1.17.0
 
 ### Minor Changes
 
@@ -545,16 +460,18 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-  - @moh-sso/types@1.16.0
+  - @moh-sso/api@1.17.0
+  - @moh-sso/auth@1.17.0
+  - @moh-sso/types@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/utils 1.16.0
+## @moh-sso/types 1.17.0
 
 ### Minor Changes
 
@@ -563,11 +480,47 @@ Changes since `frontend/v1.14.0`.
 ### Patch Changes
 
 - Updated dependencies
-  - @moh-sso/types@1.16.0
+  - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.14.0`.
+Changes since `frontend/v1.15.0`.
+
+- No direct source changes; this release updates version or dependency metadata.
+
+## @moh-sso/ui 1.17.0
+
+### Minor Changes
+
+- Automatic minor release of all frontend apps and shared packages.
+
+### Patch Changes
+
+- Updated dependencies
+  - @moh-sso/types@1.17.0
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.15.0`.
+
+- No direct source changes; this release updates version or dependency metadata.
+
+## @moh-sso/utils 1.17.0
+
+### Minor Changes
+
+- Automatic minor release of all frontend apps and shared packages.
+
+### Patch Changes
+
+- Updated dependencies
+  - @moh-sso/types@1.17.0
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.15.0`.
 
 - No direct source changes; this release updates version or dependency metadata.
