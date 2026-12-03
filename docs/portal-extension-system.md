@@ -24,7 +24,7 @@ The registry and resolver (EXT-02) are in `@moh-sso/microfrontend`
 | EXT-03 | Parcel lifecycle and runtime services | Done |
 | EXT-04 | `ExtensionSlot` renderer | Done |
 | EXT-05 | First dashboard extension | Done (behind `dashboardExtensions`) |
-| EXT-06 | Production packaging and browser checks | Not started |
+| EXT-06 | Production packaging and browser checks | Done |
 | EXT-07 | Authoring guide and pilot flag | Not started |
 
 Admin Overview has the pilot slot, `admin.home.widgets`, with Report Scheduler's
@@ -386,6 +386,30 @@ rather than starting a second registry, so that module's extensions are missing
 (and the error says why) instead of silently invisible to every slot.
 
 `createExtensionRegistry()` makes a separate registry, for tests.
+
+## Production checks
+
+These run in CI on every frontend change:
+
+| Check | What it verifies |
+| --- | --- |
+| `audit:publishability` | Every package export resolves to a built file. An app with `src/extensions.ts` exports `./extensions` from `dist`, and only such an app does. |
+| `audit:packed` | A consumer of the packed tarballs typechecks every subpath export. Each `./extensions` entry is assignable to `ExtensionDefinition[]`, and the packed `@moh-sso/microfrontend` exports the extension API. |
+| `generate:import-map` | Names `@moh-sso/<app>/extensions` only when the module being staged exports it. An npm pin that predates an app's extensions gets no entry. |
+| `runtime:verify` | Each extension entry in the staged import map is a staged file that loads no styles. Each staged entry is in the import map. The staged `@moh-sso/microfrontend` exports the API those entries import. |
+| `tests/browser/extension-runtime.spec.mjs` | Covers the staged portal; see below. |
+
+In the staged portal, `tests/browser/extension-runtime.spec.mjs` checks that:
+
+- **Every published extension entry meets the contract.** Each definition registers without diagnostics, matches `EXTENSION_API_VERSION`, and loads a parcel with `mount` and `unmount`.
+- **There is one runtime.** The shell's bundled copy and the import-mapped `@moh-sso/microfrontend` share the registry. One React DOM renderer is on the page. The widget's queries and the signed-in user are in the same `@moh-sso/state` store.
+- **Leaving the route cleans up.** The widget's parcel unmounts and the route-based app mounts. Coming back mounts exactly one instance.
+- **Failed loads stay contained.** A widget chunk that fails shows its own error and recovers on retry. A contributor whose `extensions` entry fails leaves the page as it was, with a warning.
+- **The layout holds** at 390px and 1440px.
+- **The local hybrid runtime** renders the widget and mounts route-based apps, as the production remote runtime does.
+
+Multiple instances, access changes and configuration changes are covered by
+`extension-slot.spec.mjs` (in isolation) and `admin-widgets.spec.mjs` (in the portal).
 
 ## Runtime modes (v1)
 

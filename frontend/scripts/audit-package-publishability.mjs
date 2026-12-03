@@ -47,7 +47,21 @@ function auditPackageJson(kind, name) {
   assert(existsSync(join(baseDir, "dist", "index.js")), relativePath, "dist/index.js is missing; run build first");
   assert(existsSync(join(baseDir, "dist", "index.d.ts")), relativePath, "dist/index.d.ts is missing; run build first");
 
+  for (const [subpath, entry] of Object.entries(pkg.exports ?? {})) {
+    for (const target of typeof entry === "string" ? [entry] : Object.values(entry)) {
+      assert(existsSync(join(baseDir, target)), relativePath, `exports["${subpath}"] target ${target} is missing`);
+    }
+  }
+
   if (kind === "app") {
+    const hasExtensions = existsSync(join(baseDir, "src", "extensions.ts"));
+    assert(
+      hasExtensions ? hasDistExport(pkg, "./extensions", "extensions") : !pkg.exports?.["./extensions"],
+      relativePath,
+      hasExtensions
+        ? "apps with src/extensions.ts must export ./extensions from dist"
+        : "exports[\"./extensions\"] needs src/extensions.ts",
+    );
     assert(hasDistExport(pkg, "./single-spa", "single-spa"), relativePath, "apps must export ./single-spa from dist");
     assert(hasDistExport(pkg, "./routes", "routes"), relativePath, "apps must export ./routes from dist");
     assert(existsSync(join(baseDir, "dist", "single-spa.js")), relativePath, "dist/single-spa.js is missing");
