@@ -2,8 +2,8 @@ export interface EpiWeek {
   id: string;
   epi_year: number;
   epi_week: number;
-  start_date?: string;
-  end_date?: string;
+  week_start_date?: string;
+  week_end_date?: string;
 }
 
 export interface Disease {

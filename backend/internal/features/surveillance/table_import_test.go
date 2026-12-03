@@ -263,14 +263,16 @@ func status(t *testing.T, conn *sql.DB, level, subject string, year, week int) s
 		where = `s.region_id IS NULL AND s.district_id IS NULL`
 	case "Region A", "Region B":
 		where = `s.district_id IS NULL AND s.region_id = (SELECT id FROM regions WHERE name = '` + level + `')`
+	case "Area A":
+		where = `s.sub_county_id = (SELECT id FROM sub_counties WHERE name = '` + level + `')`
 	default:
-		where = `s.district_id = (SELECT id FROM districts WHERE name = '` + level + `')`
+		where = `s.sub_county_id IS NULL AND s.district_id = (SELECT id FROM districts WHERE name = '` + level + `')`
 	}
 	var got string
 	err := conn.QueryRow(`SELECT s.status::text FROM weekly_status s
  JOIN epi_weeks w ON w.id = s.epi_week_id
  LEFT JOIN diseases d ON d.id = s.disease_id LEFT JOIN indicators i ON i.id = s.indicator_id
- WHERE w.epi_year = $1 AND w.epi_week = $2 AND coalesce(d.name, i.name) = $3 AND s.sub_county_id IS NULL AND `+where,
+ WHERE w.epi_year = $1 AND w.epi_week = $2 AND coalesce(d.name, i.name) = $3 AND `+where,
 		year, week, subject).Scan(&got)
 	if err == sql.ErrNoRows {
 		return ""
@@ -313,7 +315,10 @@ INSERT INTO facilities(name,district_id,region_id) SELECT 'Facility C',id,region
 INSERT INTO diseases(name) VALUES('Ebola') ON CONFLICT DO NOTHING;
 INSERT INTO epi_weeks(epi_year,epi_week,week_start_date,week_end_date) VALUES (2026,1,'2025-12-29','2026-01-04'),(2026,30,'2026-07-20','2026-07-26') ON CONFLICT DO NOTHING;
 INSERT INTO weekly_status(disease_id,epi_week_id,status,source_name)
- SELECT d.id,w.id,'MAROON','folder:flags.csv' FROM diseases d, epi_weeks w WHERE d.name='Ebola' AND w.epi_year=2026 AND w.epi_week IN (1,30);`)
+ SELECT d.id,w.id,'MAROON','folder:flags.csv' FROM diseases d, epi_weeks w WHERE d.name='Ebola' AND w.epi_year=2026 AND w.epi_week IN (1,30);
+INSERT INTO weekly_status(region_id,district_id,sub_county_id,disease_id,epi_week_id,status,source_name)
+ SELECT dist.region_id,dist.id,sc.id,d.id,w.id,'MAROON','folder:flags.csv' FROM sub_counties sc JOIN districts dist ON dist.id=sc.district_id,
+ diseases d, epi_weeks w WHERE sc.name='Area A' AND d.name='Ebola' AND w.epi_year=2026 AND w.epi_week=1;`)
 	row := func(facility, region, district, subject string, value float64, year, week int) string {
 		return fmt.Sprintf("(%d,'%s','%s','%s',NULL,'%s',%g,%d,%d)", rand.Int31(), facility, region, district, subject, value, year, week)
 	}
@@ -370,6 +375,11 @@ INSERT INTO weekly_status(disease_id,epi_week_id,status,source_name)
 		// Computed weeks replace CSV statuses; weeks without facts keep theirs.
 		{"national", "Ebola", 2026, 1, ""},
 		{"national", "Ebola", 2026, 30, "MAROON"},
+		{"Area A", "Ebola", 2026, 1, ""},
+		// Sub-counties get the most severe flag of their facilities (Facility A is in Area A).
+		{"Area A", "Measles", 2026, 1, "MAROON"},
+		{"Area A", "Maternal Deaths", 2026, 1, "MAROON"},
+		{"Area A", "Leprosy", 2026, 1, ""},
 	} {
 		if got := status(t, conn, c.level, c.subject, c.year, c.week); got != c.want {
 			t.Errorf("%s %s %d-W%d = %q, want %q", c.level, c.subject, c.year, c.week, got, c.want)

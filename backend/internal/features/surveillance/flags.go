@@ -156,15 +156,15 @@ func isPositivityIndicator(indicator string) (tests, positives bool) {
 }
 
 type statusKey struct {
-	week, region, district, subject string // region and district empty above their level
+	week, region, district, subCounty, subject string // location parts empty above their level
 }
 
 type facilityWeek struct{ week, facility string }
 
 type positivityTotals struct {
-	region, district        string
-	tested, positives       cents
-	hasTested, hasPositives bool
+	region, district, subCounty string
+	tested, positives           cents
+	hasTested, hasPositives     bool
 }
 
 // statusAggregator folds facts into the most severe flag per subject at each level.
@@ -177,27 +177,31 @@ func newStatusAggregator() *statusAggregator {
 	return &statusAggregator{worst: map[statusKey]int{}, positivity: map[facilityWeek]*positivityTotals{}}
 }
 
-func (a *statusAggregator) raise(week, region, district, subject string, severity int) {
-	for _, k := range []statusKey{
+func (a *statusAggregator) raise(week, region, district, subCounty, subject string, severity int) {
+	keys := []statusKey{
 		{week: week, subject: subject},
 		{week: week, region: region, subject: subject},
 		{week: week, region: region, district: district, subject: subject},
-	} {
+	}
+	if subCounty != "" {
+		keys = append(keys, statusKey{week: week, region: region, district: district, subCounty: subCounty, subject: subject})
+	}
+	for _, k := range keys {
 		if severity > a.worst[k] {
 			a.worst[k] = severity
 		}
 	}
 }
 
-func (a *statusAggregator) add(week, facility, district, region, disease, indicator string, v cents) {
+func (a *statusAggregator) add(week, facility, subCounty, district, region, disease, indicator string, v cents) {
 	if subject, severity, ok := factFlag(disease, indicator, v); ok {
-		a.raise(week, region, district, subject, severity)
+		a.raise(week, region, district, subCounty, subject, severity)
 	}
 	if tests, positives := isPositivityIndicator(indicator); tests || positives {
 		k := facilityWeek{week, facility}
 		p := a.positivity[k]
 		if p == nil {
-			p = &positivityTotals{region: region, district: district}
+			p = &positivityTotals{region: region, district: district, subCounty: subCounty}
 			a.positivity[k] = p
 		}
 		if tests {
@@ -217,7 +221,7 @@ func (a *statusAggregator) finish() map[statusKey]int {
 			continue
 		}
 		if s := positivitySeverity(p.tested, p.positives); s > 0 {
-			a.raise(k.week, p.region, p.district, "Malaria", s)
+			a.raise(k.week, p.region, p.district, p.subCounty, "Malaria", s)
 		}
 	}
 	return a.worst
@@ -225,12 +229,13 @@ func (a *statusAggregator) finish() map[statusKey]int {
 
 // computeStatusesGo does what flags.sql does for the weeks in target_weeks.
 func computeStatusesGo(ctx context.Context, tx *sql.Tx) error {
-	rows, err := tx.QueryContext(ctx, `SELECT m.epi_week_id::text, m.facility_id::text, dist.id::text, dist.region_id::text,
-       coalesce(d.name, ''), coalesce(i.name, ''), m.metric_value::text
+	rows, err := tx.QueryContext(ctx, `SELECT m.epi_week_id::text, m.facility_id::text, coalesce(sc.id::text, ''),
+       dist.id::text, dist.region_id::text, coalesce(d.name, ''), coalesce(i.name, ''), m.metric_value::text
 FROM facility_weekly_metrics m
 JOIN target_weeks t ON t.id = m.epi_week_id
 JOIN facilities f ON f.id = m.facility_id
 JOIN districts dist ON dist.id = f.district_id
+LEFT JOIN sub_counties sc ON sc.id = f.sub_county_id AND sc.district_id = dist.id
 LEFT JOIN diseases d ON d.id = m.disease_id
 LEFT JOIN indicators i ON i.id = m.indicator_id`)
 	if err != nil {
@@ -238,8 +243,8 @@ LEFT JOIN indicators i ON i.id = m.indicator_id`)
 	}
 	agg := newStatusAggregator()
 	for rows.Next() {
-		var week, facility, district, region, disease, indicator, value string
-		if err := rows.Scan(&week, &facility, &district, &region, &disease, &indicator, &value); err != nil {
+		var week, facility, subCounty, district, region, disease, indicator, value string
+		if err := rows.Scan(&week, &facility, &subCounty, &district, &region, &disease, &indicator, &value); err != nil {
 			rows.Close()
 			return err
 		}
@@ -248,7 +253,7 @@ LEFT JOIN indicators i ON i.id = m.indicator_id`)
 			rows.Close()
 			return err
 		}
-		agg.add(week, facility, district, region, disease, indicator, v)
+		agg.add(week, facility, subCounty, district, region, disease, indicator, v)
 	}
 	if err := rows.Err(); err != nil {
 		return err
@@ -257,12 +262,13 @@ LEFT JOIN indicators i ON i.id = m.indicator_id`)
 	worst := agg.finish()
 
 	n := len(worst)
-	weeks, regions, districts, subjects, statuses := make([]string, 0, n), make([]sql.NullString, 0, n),
-		make([]sql.NullString, 0, n), make([]string, 0, n), make([]string, 0, n)
+	weeks, subjects, statuses := make([]string, 0, n), make([]string, 0, n), make([]string, 0, n)
+	regions, districts, subCounties := make([]sql.NullString, 0, n), make([]sql.NullString, 0, n), make([]sql.NullString, 0, n)
 	for k, s := range worst {
 		weeks = append(weeks, k.week)
 		regions = append(regions, sql.NullString{String: k.region, Valid: k.region != ""})
 		districts = append(districts, sql.NullString{String: k.district, Valid: k.district != ""})
+		subCounties = append(subCounties, sql.NullString{String: k.subCounty, Valid: k.subCounty != ""})
 		subjects = append(subjects, k.subject)
 		statuses = append(statuses, severityStatus[s])
 	}
@@ -274,15 +280,15 @@ ON CONFLICT (name) DO NOTHING`, pq.Array(subjects)); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM weekly_status s USING target_weeks t
-WHERE s.epi_week_id = t.id AND s.sub_county_id IS NULL`); err != nil {
+WHERE s.epi_week_id = t.id`); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO weekly_status(region_id, district_id, disease_id, indicator_id, epi_week_id, status, source_name)
-SELECT r.region::uuid, r.district::uuid, d.id, i.id, r.week::uuid, r.status::risk_level, $6
-FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[]) AS r(week, region, district, subject, status)
+	if _, err := tx.ExecContext(ctx, `INSERT INTO weekly_status(region_id, district_id, sub_county_id, disease_id, indicator_id, epi_week_id, status, source_name)
+SELECT r.region::uuid, r.district::uuid, r.sub_county::uuid, d.id, i.id, r.week::uuid, r.status::risk_level, $7
+FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[]) AS r(week, region, district, sub_county, subject, status)
 LEFT JOIN indicators i ON i.name = r.subject
 LEFT JOIN diseases d ON i.id IS NULL AND d.name = r.subject`,
-		pq.Array(weeks), pq.Array(regions), pq.Array(districts), pq.Array(subjects), pq.Array(statuses),
+		pq.Array(weeks), pq.Array(regions), pq.Array(districts), pq.Array(subCounties), pq.Array(subjects), pq.Array(statuses),
 		"computed:flags:v"+strconv.Itoa(FlagRulesVersion)); err != nil {
 		return err
 	}
