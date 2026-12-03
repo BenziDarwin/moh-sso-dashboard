@@ -3,12 +3,7 @@ import React from "react";
 import ReactDOMClient, { type Root } from "react-dom/client";
 import { Provider } from "react-redux";
 
-import {
-  authLoaded,
-  HealthContextProvider,
-  loginSuccess,
-  type AuthUser,
-} from "@moh-sso/auth";
+import { authLoaded, HealthContextProvider, loginSuccess, type AuthUser } from "@moh-sso/auth";
 import { store } from "@moh-sso/state";
 import {
   HeaderPanelProvider,
@@ -18,10 +13,11 @@ import {
   ToastProvider,
 } from "@moh-sso/ui";
 
+import { ExtensionHostContext } from "./extensions/context";
 import type { MicrofrontendLifecycle } from "./lifecycle";
 import type { MicrofrontendMountProps, MicrofrontendRuntimeProps } from "./props";
 
-type ReactLifecycleOptions = {
+export type ReactLifecycleOptions = {
   withRedux?: boolean;
   withModal?: boolean;
   withToast?: boolean;
@@ -51,7 +47,7 @@ function getAppName(RootComponent: ComponentType<MicrofrontendRuntimeProps>) {
   return RootComponent.displayName || RootComponent.name || "microfrontend";
 }
 
-function withProviders(children: ReactNode, options: Required<ReactLifecycleOptions>) {
+export function withProviders(children: ReactNode, options: Required<ReactLifecycleOptions>) {
   let tree = children;
 
   // Panel content is rendered alongside the application children by the
@@ -85,9 +81,13 @@ function renderRoot(
   options: Required<ReactLifecycleOptions>,
 ) {
   const { domElement: _domElement, ...runtimeProps } = props;
+  // Extension slots inside the app mount through single-spa's mountParcel when
+  // it is orchestrated (single-spa passes it in the app's props).
   return withProviders(
     <MicrofrontendErrorBoundary appName={getAppName(RootComponent)}>
-      <RootComponent {...runtimeProps} />
+      <ExtensionHostContext.Provider value={{ mountParcel: runtimeProps.mountParcel }}>
+        <RootComponent {...runtimeProps} />
+      </ExtensionHostContext.Provider>
     </MicrofrontendErrorBoundary>,
     options,
   );
