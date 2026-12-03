@@ -52,3 +52,9 @@ export type { ReactExtensionOptions } from "./extensions/react-parcel";
 export { createReactExtensionParcel } from "./extensions/react-parcel";
 export type { ExtensionHostContextValue } from "./extensions/context";
 export { ExtensionHostContext, useMountParcel } from "./extensions/context";
+export type {
+  ExtensionSlotErrorProps,
+  ExtensionSlotProps,
+  ExtensionSlotServices,
+} from "./extensions/ExtensionSlot";
+export { ExtensionSlot } from "./extensions/ExtensionSlot";

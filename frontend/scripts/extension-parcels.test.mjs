@@ -117,7 +117,7 @@ test("two instances of one parcel mount separately and unmount independently", a
   assert.equal(host.children.length, 2, "each instance has its own element");
   assert.notEqual(host.children[0], host.children[1]);
   assert.deepEqual([...live.values()], [{ limit: 5 }, { status: "failed" }]);
-  assert.equal(host.children[1].attributes["data-extension-instance"], "reports:failed");
+  assert.equal(host.children[1].attributes["data-extension-parcel"], "reports:failed");
   assert.deepEqual(a.states, ["mounting", "mounted"]);
 
   await a.handle.unmount();
