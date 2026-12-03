@@ -1,0 +1,302 @@
+# Portal extension system
+
+Modules contribute independently loaded UI features (**extensions**) to named places
+in a host screen (**slots**). Configuration, which is data only, decides which
+instances a slot shows, in what order and with what settings. Extensions mount as
+single-spa parcels. The design follows the OpenMRS extension/slot pattern, but the
+portal owns its contracts and permissions; it uses no OpenMRS packages.
+
+Route-based applications keep owning their screens, and shared React controls are
+still plain imports. Extensions are for features that one module places inside
+another module's screen.
+
+The plan and task list are in [PR #268](https://github.com/mohuganda/moh-sso-dashboard/pull/268)
+(`docs/portal-extension-system-plan.md`). This document is the contract (EXT-01).
+The registry and resolver (EXT-02) are in `@moh-sso/microfrontend`
+(`frontend/packages/microfrontend/src/extensions`).
+
+## Status
+
+| Task | | State |
+| --- | --- | --- |
+| EXT-01 | Contracts and pilot host | This document |
+| EXT-02 | Shared registry and configuration resolver | Done |
+| EXT-03 | Parcel lifecycle and runtime services | Not started |
+| EXT-04 | `ExtensionSlot` renderer | Not started |
+| EXT-05 | First dashboard extension | Not started |
+| EXT-06 | Production packaging and browser checks | Not started |
+| EXT-07 | Authoring guide and pilot flag | Not started |
+
+Nothing renders extensions yet: no screen has a slot until EXT-04 and EXT-05.
+
+## Example
+
+```ts
+import {
+  EXTENSION_API_VERSION,
+  createExtensionAccessContext,
+  getExtensionRegistry,
+} from "@moh-sso/microfrontend";
+
+const registry = getExtensionRegistry();
+
+// The host screen's module declares its slot.
+registry.registerSlot({
+  name: "admin.home.widgets",
+  owner: "@moh-sso/shell",
+  description: "Widgets on Admin Overview",
+});
+
+// A feature module registers an extension. Registration is metadata only:
+// `load` is not called until a slot shows the extension to someone allowed to see it.
+registry.registerExtension({
+  id: "report-scheduler.scheduled-reports-summary",
+  module: "@moh-sso/report-scheduler",
+  apiVersion: EXTENSION_API_VERSION,
+  title: "Scheduled reports",
+  requirements: {
+    requiredPermissions: ["report_scheduler:read"],
+    requiredSystems: ["data-statistics"],
+  },
+  defaultSettings: { limit: 5 },
+  validateSettings: (s) =>
+    typeof s.limit === "number" && s.limit > 0 ? [] : ["limit must be a positive number"],
+  defaultSlots: [{ slot: "admin.home.widgets", order: 10 }],
+  load: () => import("./scheduled-reports-summary.parcel").then((m) => m.parcel),
+});
+
+// The host resolves what to render for this user and configuration.
+const { instances, diagnostics } = registry.resolveSlot(
+  "admin.home.widgets",
+  createExtensionAccessContext(user, isFeatureEnabled),
+  [
+    {
+      source: "deployment",
+      slots: {
+        "admin.home.widgets": {
+          add: [
+            {
+              extension: "report-scheduler.scheduled-reports-summary",
+              key: "failed",
+              order: 20,
+              settings: { status: "failed", limit: 3 },
+            },
+          ],
+          order: { "report-scheduler.scheduled-reports-summary": 5 },
+        },
+      },
+    },
+  ],
+);
+// instances: the default instance (order 5), then "…summary:failed" (order 20),
+// each with its own settings; empty if the user lacks report_scheduler:read.
+```
+
+`frontend/scripts/extension-registry.test.mjs` exercises all of this
+(`npm run test:extensions`).
+
+## Contracts
+
+All types are exported from `@moh-sso/microfrontend`.
+
+### Slots
+
+`SlotDefinition` is `{ name, owner, description?, maxInstances? }`.
+
+- `name` is dotted lowercase (`admin.home.widgets`): screen, then place.
+- `owner` is the package whose screen renders the slot. Only one owner may register a
+  name; the same definition registered again (a module evaluated twice) is accepted.
+- `maxInstances` caps what is shown after access filtering and ordering; the rest
+  are reported as `slot-full`.
+
+### Extensions
+
+`ExtensionDefinition` is
+`{ id, module, apiVersion, title, requirements?, defaultSettings?, validateSettings?, defaultSlots?, load }`.
+
+- `id` is dotted lowercase and starts with the module's short name
+  (`report-scheduler.scheduled-reports-summary`). It is stable: configuration refers
+  to it.
+- Another module registering the same `id` is rejected (`duplicate-extension`). The
+  same module registering again replaces its definition and drops its cached load,
+  which keeps hot reload and module re-evaluation working.
+- `load` returns the parcel. The registry calls it at most once at a time per
+  extension, caches the result, and forgets a failed load so a retry loads again.
+- `defaultSlots` are the extension's own contributions: where it appears when
+  configuration says nothing.
+
+### Instances
+
+One extension can appear several times in a slot. Each appearance is an **instance**
+with a stable id: the extension id, plus `:key` for extra instances
+(`report-scheduler.scheduled-reports-summary:failed`). Each instance has its own
+order and settings, and (from EXT-03) its own mounted parcel and React root.
+
+### Parcels and lifecycle
+
+`load` resolves to an `ExtensionParcel`:
+
+| Lifecycle | Required | Behaviour |
+| --- | --- | --- |
+| `mount(props)` | yes | Render into `props.domElement`. |
+| `unmount(props)` | yes | Remove everything `mount` created: roots, subscriptions, listeners. |
+| `bootstrap(props)` | no | One-time setup before the first mount. |
+| `update(props)` | no | Apply new settings in place. Without it, the slot unmounts and remounts the instance when its settings change. |
+
+Props (`ExtensionInstanceProps`) are `{ extensionId, instanceId, slotName, settings }`.
+EXT-03 adds the runtime services (auth, API, event bus, navigation) and documents
+them; extensions must take everything from props and keep no module-level state that
+is shared between instances.
+
+A parcel that resolves without `mount` and `unmount` functions fails to load.
+
+### Failures
+
+`ExtensionFailure` is `{ stage, extensionId, instanceId?, error }`, where `stage` is
+`load`, `bootstrap`, `mount`, `update`, `unmount` or `render`. From EXT-04, a slot
+shows a failure on the failing instance only, with a retry, and its siblings keep
+working.
+
+## Access
+
+`ExtensionRequirements` uses the same fields and meaning as `MicrofrontendRoute` and
+the shell's `PermissionRoute`. Every listed condition must hold:
+
+| Field | Meaning |
+| --- | --- |
+| `requiredPermissions` | all of these permissions |
+| `requiredAnyPermissions` | at least one of these permissions |
+| `requiredSystems` | access to every one of these systems |
+| `requiredSystemRoles` | every one of these system roles |
+| `featureFlags` | every one of these flags is enabled |
+
+Permission names are the existing ones in `@moh-sso/auth` (`report_scheduler:read`);
+there is no separate extension vocabulary. `createExtensionAccessContext(user,
+isFeatureEnabled)` builds the check from the signed-in user with the same `@moh-sso/auth`
+functions the route guards use. Without a flag checker, every flag counts as off.
+
+`resolveSlot` filters by access **before** anything is loaded, so code for an
+extension the user may not see is never fetched. Resolving is pure: hosts resolve
+again when the user, permissions, flags or configuration change, and on registry
+changes (`subscribe`). Access in the browser is for display only; the APIs an
+extension calls still enforce their own authorization.
+
+## Configuration
+
+Configuration is JSON data; it never contains or evaluates code.
+
+An `ExtensionConfigurationLayer` is `{ source, slots: { [slotName]: SlotConfiguration } }`,
+and a `SlotConfiguration` has four optional operations:
+
+| Operation | Shape | Effect |
+| --- | --- | --- |
+| `remove` | `[instanceId]` | Takes instances out of the slot. |
+| `add` | `[{ extension, key?, order?, settings? }]` | Adds an instance. |
+| `configure` | `{ instanceId: settings }` | Merges settings onto the instance's current settings, key by key. |
+| `order` | `{ instanceId: number }` | Sets an instance's order. |
+
+### Precedence
+
+1. The extensions' own `defaultSlots`, in extension-id order.
+2. Each layer, in the order passed to `resolveSlot`: later layers override earlier ones.
+   In v1 the only layer is the deployment's runtime configuration (EXT-07);
+   organization or administrator layers can be appended later without changing the
+   resolver.
+3. Within a layer: `remove`, then `add`, then `configure`, then `order`. A layer can
+   therefore replace an instance (remove and add it) or restore one an earlier layer
+   removed.
+
+An instance's final settings are its extension's `defaultSettings`, overlaid by its
+contribution or `add` settings and every `configure` in order.
+
+### Ordering
+
+Ascending `order`; instances without an order come last; ties break by instance id,
+compared by code unit, so the result is the same in every browser and locale and
+does not depend on which module registered first.
+
+### Invalid configuration
+
+Problems never break the slot or the page. They are returned as `diagnostics` with a
+`code`, the `slot`, the offending id and the layer's `source`, and the bad part is
+skipped:
+
+| Code | Cause | Result |
+| --- | --- | --- |
+| `unknown-slot` | The slot is not registered. | Nothing is rendered. |
+| `unknown-extension` | `add` names an unregistered extension. | That add is skipped. |
+| `duplicate-instance` | `add` repeats an instance already in the slot. | Skipped; use `configure`. |
+| `unknown-instance` | `remove`, `configure` or `order` names an instance not in the slot. | Skipped. |
+| `invalid-settings` | `validateSettings` reports problems with the final settings. | The instance is hidden, not shown with bad settings. |
+| `slot-full` | More instances than `maxInstances`. | The extra instances are not shown. |
+
+Registration problems (`incompatible-api-version`, `duplicate-extension`,
+`duplicate-slot`, `invalid-definition`) reject that registration and are listed by
+`getDiagnostics()`. Diagnostics hold ids and messages only, never user data or
+tokens, so they can be logged.
+
+## Versioning
+
+`EXTENSION_API_VERSION` (now `1`) is the contract version. An extension declares the
+version it was built for in `apiVersion`, and the registry accepts only its own
+version (`incompatible-api-version` otherwise). A breaking change to these contracts
+raises the version; additions that existing extensions can ignore do not.
+
+## One registry per page
+
+`getExtensionRegistry()` returns the page's single registry, kept on `globalThis`
+under `Symbol.for("@moh-sso/microfrontend/extension-registry")`. This matters
+because `@moh-sso/microfrontend` is bundled into the shell, while modules loaded from
+the import map can carry their own copy: every copy finds the same registry. If a
+module built for a different API version asks for it, `getExtensionRegistry` throws
+rather than starting a second registry, so that module's extensions are missing
+(and the error says why) instead of silently invisible to every slot.
+
+`createExtensionRegistry()` makes a separate registry, for tests.
+
+## Runtime modes (v1)
+
+The shell mounts microfrontends in one of two ways (`orchestrator.ts`):
+
+- **Hybrid** (the default, `microfrontendMountMode: "hybrid"`): the shell's React
+  routes mount each app itself (`SingleSpaApp`), from local code
+  (`microfrontendMode: "local"`) or remote modules (`"remote"`).
+- **Orchestrated**: single-spa owns activation (`singleSpaOrchestration` on, mode
+  `remote`, mount mode `orchestrated`), loading apps through the import map.
+
+| | Hybrid | Orchestrated |
+| --- | --- | --- |
+| Registry | One page registry; the shell's bundled copy usually creates it. | The same registry, found through `globalThis` by every bundle. |
+| Registration | A module registers when its small registration entry is imported. It holds metadata only, not the extension's UI. | Same. |
+| Loading | `load` resolves a dynamic import: local code or a remote module. | `load` resolves through the import map. |
+| Mounting | A shell-owned slot mounts root parcels and must unmount them with its host (EXT-03). | A slot inside an orchestrated app uses that app's `mountParcel` (EXT-03). |
+
+Resolution and access filtering are identical in both; only how `load` finds the
+code and who owns the mounted parcel differ.
+
+## Pilot host
+
+The pilot slot is **`admin.home.widgets`** on **Admin Overview** (`/admin/home`,
+`frontend/apps/shell/src/app/home/pages/home.component.tsx`).
+
+- **Why this screen.** It is authenticated and already a dashboard of independent
+  sections (at-a-glance tiles, quick actions, notifications, applications). The public
+  news feed (`/apps/news`, and `/` for signed-out visitors) is deliberately not used:
+  it serves anonymous visitors, and its layout and anonymous access stay as they are.
+- **Route policy.** Unchanged: `ProtectedRoute` and `AdminRoute` (signed in), then
+  `PermissionRoute` with `portal:access`. Each extension adds its own requirements on
+  top; the pilot's scheduled-reports summary needs `report_scheduler:read` and the
+  `data-statistics` system, the same as the Report Scheduler screen.
+- **Placement.** One section after Quick actions and before Notifications, with the
+  slot's own grid; widgets fill the cell they are given.
+- **Empty state.** When the slot resolves to no instances, because of access, the
+  pilot flag being off, or configuration, the section is not rendered at all and the
+  page is exactly as it is today.
+- **Flag.** The pilot is behind a disabled-by-default feature flag (EXT-07); turning
+  it off restores the current page without a release.
+
+## Trust
+
+Extensions are code from the portal's own reviewed and published `@moh-sso` modules,
+loaded through the deployment's import map. Configuration can only choose among
+registered extensions and pass them JSON settings; it cannot load arbitrary code.
