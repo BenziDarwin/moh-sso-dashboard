@@ -109,7 +109,10 @@ The keys that decide how microfrontends load:
 | Local remote (`config.local-remote.js`) | `"remote"` | `false` | `"hybrid"` | Workspace shell loading separately served module bundles without single-spa orchestration. |
 | Remote / orchestrated (`config.production.js`) | `"remote"` | `true` | `"orchestrated"` | Production-style single-spa orchestration with import maps and separately staged bundles. |
 
-`API_BASE_URL` in the same object sets where the shell sends API requests. A blank page
+`API_BASE_URL` in the same object sets where the shell sends API requests.
+`dashboardExtensions` (default `false`) shows the Admin Overview's extension widgets, and
+`extensionSlots` configures them; see the
+[portal extensions runbook](operations/portal-extensions-runbook.md). A blank page
 at `/` usually means the wrong config is active; see
 [frontend troubleshooting](../frontend/docs/troubleshooting.md) and
 [import maps](../frontend/docs/import-maps.md).
