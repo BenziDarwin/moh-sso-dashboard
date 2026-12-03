@@ -7,7 +7,7 @@ import L from "leaflet";
 import { districtKey } from "./surveillance-geography";
 import { buildMapMetrics, subcountyMetricKey } from "./surveillance-map-metrics";
 
-import type { FacilityWeeklyMetric, WeeklyStatus, WeeklyStatusDetailed } from "../types";
+import type { FacilityWeeklyMetricsSummary, WeeklyStatus, WeeklyStatusDetailed } from "../types";
 
 type StatusKey = "maroon" | "red" | "yellow" | "green" | "default";
 
@@ -36,7 +36,8 @@ interface SurveillanceUgandaMapProps {
   geoJson: GeoJSONType;
   waterGeoJson?: GeoJSONType;
   weeklyStatuses?: WeeklyStatusDetailed[];
-  facilityMetrics?: FacilityWeeklyMetric[];
+  /** The week's reported cases per area, for the tooltips. */
+  metricsSummary?: FacilityWeeklyMetricsSummary;
   metricsLoading?: boolean;
   metricsError?: boolean;
   selectedWeek?: {
@@ -199,7 +200,7 @@ export default function SurveillanceUgandaMap({
   geoJson,
   waterGeoJson,
   weeklyStatuses = [],
-  facilityMetrics = [],
+  metricsSummary,
   metricsLoading = false,
   metricsError = false,
   selectedWeek,
@@ -212,10 +213,7 @@ export default function SurveillanceUgandaMap({
 }: SurveillanceUgandaMapProps) {
   const mapRef = useRef<L.Map | null>(null);
   const geoJsonRef = useRef<L.GeoJSON | null>(null);
-  const areaMetrics = useMemo(
-    () => buildMapMetrics(facilityMetrics, selectedWeek?.id),
-    [facilityMetrics, selectedWeek?.id],
-  );
+  const areaMetrics = useMemo(() => buildMapMetrics(metricsSummary), [metricsSummary]);
 
   const summary = useMemo(() => {
     return weeklyStatuses.reduce(
@@ -454,7 +452,7 @@ export default function SurveillanceUgandaMap({
     for (const text of [
       `Status: ${status === "default" ? "No data" : status.toUpperCase()}`,
       `Reported cases: ${!metricsLoading && !metricsError && metrics ? metrics.cases.toLocaleString() : unavailable}`,
-      `Reporting facilities: ${!metricsLoading && !metricsError && metrics ? metrics.facilities.size.toLocaleString() : unavailable}`,
+      `Reporting facilities: ${!metricsLoading && !metricsError && metrics ? metrics.facilities.toLocaleString() : unavailable}`,
     ]) {
       const line = document.createElement("div");
       line.textContent = text;
@@ -495,7 +493,7 @@ export default function SurveillanceUgandaMap({
         metricsLoading,
         metricsError,
         ...[areaMetrics.districts, areaMetrics.subcounties].map((areas) =>
-          Array.from(areas, ([name, summary]) => [name, summary.cases, summary.facilities.size]),
+          Array.from(areas, ([name, summary]) => [name, summary.cases, summary.facilities]),
         ),
       ]),
     [mapLevel, geoJson, weeklyStatuses, selectedWeek, metricsLoading, metricsError, areaMetrics],

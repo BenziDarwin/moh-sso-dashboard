@@ -388,3 +388,54 @@ ORDER BY r.name ASC NULLS LAST,
          sc.name ASC NULLS LAST,
          f.name ASC,
          d.name ASC;
+
+-- name: SummarizeFacilityWeeklyDiseaseMetricsByArea :many
+-- Reported cases and reporting facilities per district and per sub-county for
+-- one week: the dashboard map's tooltips, without sending every facility row.
+-- Counts disease facts with a non-negative value, as the map always has.
+-- The area filters are optional; when scoped, only the health context's facilities count.
+WITH facts AS (
+  SELECT m.facility_id, m.metric_value, r.id AS region_id, dct.id AS district_id, dct.name AS district_name,
+         sc.id AS sub_county_id, sc.name AS sub_county_name
+  FROM facility_weekly_metrics m
+  JOIN facilities f ON f.id = m.facility_id
+  LEFT JOIN sub_counties sc ON sc.id = f.sub_county_id
+  JOIN districts dct ON dct.id = COALESCE(sc.district_id, f.district_id)
+  LEFT JOIN regions r ON r.id = COALESCE(dct.region_id, f.region_id)
+  WHERE m.epi_week_id = sqlc.arg('epi_week_id')
+    AND m.disease_id IS NOT NULL AND m.indicator_id IS NULL AND m.metric_value >= 0
+    AND (sqlc.narg('region_id')::uuid IS NULL OR r.id = sqlc.narg('region_id')::uuid)
+    AND (sqlc.narg('district_id')::uuid IS NULL OR dct.id = sqlc.narg('district_id')::uuid)
+    AND (sqlc.narg('sub_county_id')::uuid IS NULL OR sc.id = sqlc.narg('sub_county_id')::uuid)
+    AND (NOT sqlc.arg('scoped')::boolean OR f.id = ANY(sqlc.arg('allowed_facility_ids')::uuid[]))
+)
+SELECT FALSE AS is_sub_county, district_id, district_name,
+       NULL::uuid AS sub_county_id, NULL::text AS sub_county_name,
+       sum(metric_value)::text AS cases, count(DISTINCT facility_id) AS facilities
+FROM facts GROUP BY district_id, district_name
+UNION ALL
+SELECT TRUE, district_id, district_name, sub_county_id, sub_county_name,
+       sum(metric_value)::text, count(DISTINCT facility_id)
+FROM facts WHERE sub_county_id IS NOT NULL
+GROUP BY district_id, district_name, sub_county_id, sub_county_name
+ORDER BY 1, 3, 5;
+
+-- name: ListTopReportingFacilitiesByWeek :many
+-- The facilities reporting the most disease cases in one week, within the
+-- optional area filters and, when scoped, the health context.
+SELECT f.id AS facility_id, f.name AS facility_name, dct.name AS district_name,
+       sum(m.metric_value)::text AS cases
+FROM facility_weekly_metrics m
+JOIN facilities f ON f.id = m.facility_id
+LEFT JOIN sub_counties sc ON sc.id = f.sub_county_id
+LEFT JOIN districts dct ON dct.id = COALESCE(sc.district_id, f.district_id)
+LEFT JOIN regions r ON r.id = COALESCE(dct.region_id, f.region_id)
+WHERE m.epi_week_id = sqlc.arg('epi_week_id')
+  AND m.disease_id IS NOT NULL
+  AND (sqlc.narg('region_id')::uuid IS NULL OR r.id = sqlc.narg('region_id')::uuid)
+  AND (sqlc.narg('district_id')::uuid IS NULL OR dct.id = sqlc.narg('district_id')::uuid)
+  AND (sqlc.narg('sub_county_id')::uuid IS NULL OR sc.id = sqlc.narg('sub_county_id')::uuid)
+  AND (NOT sqlc.arg('scoped')::boolean OR f.id = ANY(sqlc.arg('allowed_facility_ids')::uuid[]))
+GROUP BY f.id, f.name, dct.name
+ORDER BY sum(m.metric_value) DESC, f.name
+LIMIT sqlc.arg('max_facilities');

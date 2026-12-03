@@ -33,6 +33,7 @@ func RegisterProtectedRoutes(protected *gin.RouterGroup, handler *Handler, limit
 		surveillance.DELETE("/subcounties/:id", manageLocations, manageLimit, handler.DeleteSubcounty)
 
 		surveillance.GET("/facility-weekly-metrics/week/:epiWeekID", read, handler.ListFacilityWeeklyMetricsByWeek)
+		surveillance.GET("/facility-weekly-metrics/week/:epiWeekID/summary", read, handler.SummarizeFacilityWeeklyMetricsByWeek)
 		surveillance.GET("/facility-weekly-metrics/facility/:facilityID", read, handler.ListFacilityWeeklyMetricsByFacility)
 		surveillance.GET("/facility-weekly-metrics/facility/:facilityID/disease/:diseaseID/trend", read, handler.ListFacilityDiseaseMetricsTrend)
 		surveillance.GET("/facility-weekly-metrics/facility/:facilityID/indicator/:indicatorID/trend", read, handler.ListFacilityIndicatorMetricsTrend)

@@ -3,6 +3,8 @@ import type {
   Disease,
   Subcounty,
   FacilityWeeklyMetric,
+  FacilityWeeklyMetricsSummary,
+  FacilityWeeklyMetricsSummaryParams,
   District,
   Region,
   CreateImportBatchPayload,
@@ -189,6 +191,23 @@ export const surveillanceApi = baseApi.injectEndpoints({
                 id: `SURVEILLANCE_FACILITY_METRICS_WEEK_${epiWeekID}`,
               },
             ],
+    }),
+
+    getFacilityWeeklyMetricsSummary: builder.query<
+      FacilityWeeklyMetricsSummary,
+      FacilityWeeklyMetricsSummaryParams
+    >({
+      query: ({ epiWeekID, regionID, districtID, subCountyID }) => ({
+        url: `/surveillance/facility-weekly-metrics/week/${epiWeekID}/summary`,
+        params: { regionID, districtID, subCountyID },
+      }),
+      transformResponse: (res: ApiEnvelope<FacilityWeeklyMetricsSummary>) => res.data,
+      providesTags: (_result, _error, { epiWeekID }) => [
+        {
+          type: "Surveillance" as const,
+          id: `SURVEILLANCE_FACILITY_METRICS_WEEK_${epiWeekID}`,
+        },
+      ],
     }),
 
     listFacilityWeeklyMetricsByFacility: builder.query<FacilityWeeklyMetric[], string>({
@@ -584,6 +603,7 @@ export const {
   useListSubcountiesByDistrictQuery,
   useGetSubcountyByIdQuery,
   useListFacilityWeeklyMetricsByWeekQuery,
+  useGetFacilityWeeklyMetricsSummaryQuery,
   useListFacilityWeeklyMetricsByFacilityQuery,
   useListFacilityDiseaseMetricsTrendQuery,
   useListFacilityIndicatorMetricsTrendQuery,

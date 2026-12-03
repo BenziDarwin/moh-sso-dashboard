@@ -6492,6 +6492,27 @@ components:
           format: date-time
           type: string
       type: object
+    surveillance.AreaMetricsSummaryResponse:
+      properties:
+        cases:
+          format: double
+          type: number
+        district_id:
+          format: uuid
+          type: string
+        district_name:
+          type: string
+        facilities:
+          format: int64
+          type: integer
+        sub_county_id:
+          format: uuid
+          nullable: true
+          type: string
+        sub_county_name:
+          nullable: true
+          type: string
+      type: object
     surveillance.CreateImportBatchRequest:
       properties:
         dataset_type:
@@ -6672,6 +6693,21 @@ components:
         sub_county_name:
           type: string
       type: object
+    surveillance.FacilityWeeklyMetricsSummaryResponse:
+      properties:
+        districts:
+          items:
+            $ref: '#/components/schemas/surveillance.AreaMetricsSummaryResponse'
+          type: array
+        sub_counties:
+          items:
+            $ref: '#/components/schemas/surveillance.AreaMetricsSummaryResponse'
+          type: array
+        top_facilities:
+          items:
+            $ref: '#/components/schemas/surveillance.TopReportingFacilityResponse'
+          type: array
+      type: object
     surveillance.ImportBatchResponse:
       properties:
         completed_at:
@@ -6769,6 +6805,20 @@ components:
           type: string
         updated_at:
           format: date-time
+          type: string
+      type: object
+    surveillance.TopReportingFacilityResponse:
+      properties:
+        cases:
+          format: double
+          type: number
+        district_name:
+          nullable: true
+          type: string
+        facility_id:
+          format: uuid
+          type: string
+        facility_name:
           type: string
       type: object
     surveillance.UpdateImportBatchStatusRequest:
@@ -38613,6 +38663,80 @@ paths:
       tags:
         - surveillance
       x-go-handler: github.com/moh-sso-dashboard/internal/features/surveillance.(*Handler).ListFacilityDiseaseMetricsByWeekAndDisease
+      x-route-permissions:
+        - surveillance:read
+  /api/v1/surveillance/facility-weekly-metrics/week/{epiWeekID}/summary:
+    get:
+      description: 'Explicit route permission: surveillance:read. Additional group/system access checks may apply.'
+      operationId: get_api_v1_surveillance_facility-weekly-metrics_week_epiWeekID_summary
+      parameters:
+        - in: path
+          name: epiWeekID
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/surveillance.FacilityWeeklyMetricsSummaryResponse'
+                  meta:
+                    properties:
+                      requestId:
+                        type: string
+                    type: object
+                  success:
+                    enum:
+                      - true
+                    type: boolean
+                required:
+                  - success
+                  - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: Summarize Facility Weekly Metrics By Week
+      tags:
+        - surveillance
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/surveillance.(*Handler).SummarizeFacilityWeeklyMetricsByWeek
       x-route-permissions:
         - surveillance:read
   /api/v1/surveillance/imports:

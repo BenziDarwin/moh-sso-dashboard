@@ -48,6 +48,37 @@ export interface FacilityWeeklyMetric {
   week?: number;
 }
 
+/** A district's or sub-county's reported cases and reporting facilities in one week. */
+export interface AreaMetricsSummary {
+  district_id: string;
+  district_name: string;
+  sub_county_id?: string;
+  sub_county_name?: string;
+  cases: number;
+  facilities: number;
+}
+
+export interface TopReportingFacility {
+  facility_id: string;
+  facility_name: string;
+  district_name?: string;
+  cases: number;
+}
+
+/** One week's disease facts totalled for the dashboard map and facility ranking. */
+export interface FacilityWeeklyMetricsSummary {
+  districts: AreaMetricsSummary[];
+  sub_counties: AreaMetricsSummary[];
+  top_facilities: TopReportingFacility[];
+}
+
+export type FacilityWeeklyMetricsSummaryParams = {
+  epiWeekID: string;
+  regionID?: string;
+  districtID?: string;
+  subCountyID?: string;
+};
+
 export type FacilityWeeklyMetricTrend = {
   id: string;
   facility_id: string;
