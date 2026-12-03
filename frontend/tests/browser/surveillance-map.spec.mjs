@@ -69,10 +69,11 @@ const citySubcounties = JSON.parse(
 const collection = (features) => ({ type: "FeatureCollection", features });
 const emptySummary = { districts: [], sub_counties: [], top_facilities: [] };
 // The dashboard offers only weeks that have ended, so fixture weeks end in the past.
-const endedWeek = (id, epi_week, epi_year = 2026) => ({
+const endedWeek = (id, epi_week, epi_year = 2026, has_reports = true) => ({
   id,
   epi_year,
   epi_week,
+  has_reports,
   week_start_date: "2026-01-01",
   week_end_date: "2026-01-07",
 });
@@ -84,6 +85,7 @@ async function mapFixture(
   statuses = ["MAROON", "RED"],
   metrics = emptySummary,
   weeks = [endedWeek(weekId, 39)],
+  cityReportingSubcounties = [{ id: "council", name: "Hoima City Council" }],
 ) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -106,8 +108,7 @@ async function mapFixture(
         { id: "city", name: "Hoima City" },
         { id: "alpha", name: "Alpha" },
       ];
-    else if (path.endsWith("/districts/city/subcounties"))
-      data = [{ id: "council", name: "Hoima City Council" }];
+    else if (path.endsWith("/districts/city/subcounties")) data = cityReportingSubcounties;
     else if (path.endsWith("/districts/alpha/subcounties")) data = [{ id: "twin", name: "Twin" }];
     else if (path.endsWith("/geo_districts"))
       data = collection(noBoundaries ? [] : [hoimaCityBoundary, polygon("Alpha", "", 32)]);
@@ -279,10 +280,35 @@ test("missing boundaries show an explanation instead of a blank map", async ({ p
   await expect(page.locator(".surveillance-map__canvas")).toBeHidden();
 });
 
+test("a district whose reporting sub-counties match no boundary shows its own status", async ({
+  page,
+}) => {
+  // Hoima City reports under "Hoima City Council", a local government, while its
+  // boundaries are the UBOS divisions: no division can be coloured.
+  const errors = await mapFixture(page, false, true);
+  await page.goto(base);
+  await page.getByLabel("Region", { exact: true }).selectOption("bunyoro");
+  await page.getByLabel("District", { exact: true }).selectOption("city");
+  await expect(
+    page.getByText("Sub-county flags are not available for this district yet", { exact: false }),
+  ).toBeVisible();
+  const paths = page.locator(".surveillance-map__leaflet path.leaflet-interactive");
+  await expect(paths).toHaveCount(1);
+  await expect(paths.first()).toHaveCSS("fill", "rgb(125, 23, 51)");
+  await paths.first().hover();
+  await expect(page.locator(".leaflet-tooltip")).toContainText("HOIMA CITY");
+  await expect(page.locator(".leaflet-tooltip")).toContainText("MAROON");
+  await page.screenshot({ path: "/tmp/moh-unmapped-district.png", fullPage: true });
+  expect(errors).toEqual([]);
+});
+
 test("UBOS city divisions render without assigning district flags to sub-counties", async ({
   page,
 }) => {
-  const errors = await mapFixture(page, false, true);
+  const errors = await mapFixture(page, false, true, ["MAROON", "RED"], emptySummary, undefined, [
+    { id: "council", name: "Hoima City Council" },
+    { id: "east", name: "Hoima East Division" },
+  ]);
   await page.goto(base);
   await page.getByLabel("Region", { exact: true }).selectOption("bunyoro");
   await expect(
@@ -304,6 +330,18 @@ test("UBOS city divisions render without assigning district flags to sub-countie
     "HOIMA WEST DIVISION",
   ]);
   expect(errors).toEqual([]);
+});
+
+test("the dashboard opens on the newest finished week that has reports", async ({ page }) => {
+  const reportedWeek = "00000000-0000-0000-0000-000000000052";
+  await mapFixture(page, false, false, ["MAROON"], emptySummary, [
+    endedWeek(weekId, 40, 2026, false),
+    endedWeek(reportedWeek, 39),
+  ]);
+  await page.goto(base);
+  await expect(page.getByLabel("EPI Week", { exact: true }).locator("option:checked")).toHaveText(
+    "2026 - Week 39",
+  );
 });
 
 for (const [status, tone, colour] of [

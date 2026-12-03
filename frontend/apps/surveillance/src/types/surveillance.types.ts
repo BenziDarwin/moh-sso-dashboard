@@ -4,6 +4,8 @@ export interface EpiWeek {
   epi_week: number;
   week_start_date?: string;
   week_end_date?: string;
+  /** The week has disease reports (set by the list-by-year endpoint). */
+  has_reports?: boolean;
 }
 
 export interface Disease {

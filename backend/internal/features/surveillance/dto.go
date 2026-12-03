@@ -133,6 +133,8 @@ type EpiWeekResponse struct {
 	WeekStartDate *time.Time `json:"week_start_date,omitempty"`
 	WeekEndDate   *time.Time `json:"week_end_date,omitempty"`
 	CreatedAt     time.Time  `json:"created_at"`
+	// HasReports is set by the list-by-year endpoint: the week has disease facts.
+	HasReports bool `json:"has_reports"`
 }
 
 type DiseaseResponse struct {

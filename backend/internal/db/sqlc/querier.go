@@ -247,6 +247,9 @@ type Querier interface {
 	ListRegionWeeklySubjectsByWeek(ctx context.Context, epiWeekID uuid.UUID) ([]ListRegionWeeklySubjectsByWeekRow, error)
 	ListRegions(ctx context.Context) ([]Region, error)
 	ListRegionsInHealthContext(ctx context.Context, allowedRegionIds []uuid.UUID) ([]Region, error)
+	// Weeks of the year with at least one disease fact; the dashboard opens on the
+	// newest of them rather than on a finished week whose reports have not arrived.
+	ListReportedEpiWeekIDsByYear(ctx context.Context, epiYear int32) ([]uuid.UUID, error)
 	ListRequiredDocumentTemplateColumns(ctx context.Context, sheetID uuid.UUID) ([]DocumentTemplateColumn, error)
 	ListRequiredDocumentTemplateSheets(ctx context.Context, templateID uuid.UUID) ([]DocumentTemplateSheet, error)
 	ListSubCountiesByDistrict(ctx context.Context, districtID uuid.UUID) ([]SubCounty, error)

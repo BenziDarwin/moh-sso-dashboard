@@ -26,8 +26,17 @@ export function completedWeeks(weeks: readonly EpiWeek[], now = new Date()): Epi
 }
 
 /**
- * The completed epi weeks of the current year. In the first days of January no
- * week of the new year has ended yet, so last year's weeks are offered instead.
+ * The week a page opens on: the newest completed week that has reports, so the
+ * dashboard does not open on a finished week whose data has not arrived yet.
+ * Without any reported week it is the newest completed week.
+ */
+export function defaultWeek(weeks: readonly EpiWeek[]): EpiWeek | undefined {
+  return weeks.find((week) => week.has_reports) ?? weeks[0];
+}
+
+/**
+ * The completed epi weeks of the current year. Early in January no week of the
+ * new year has ended, or none has reports yet, so last year's weeks are offered.
  */
 export function useCompletedEpiWeeks() {
   const year = new Date().getFullYear();
@@ -36,15 +45,22 @@ export function useCompletedEpiWeeks() {
     () => completedWeeks(Array.isArray(currentQuery.data) ? currentQuery.data : EMPTY_WEEKS),
     [currentQuery.data],
   );
-  const usePrevious = currentQuery.isSuccess && currentWeeks.length === 0;
+  const usePrevious = currentQuery.isSuccess && !currentWeeks.some((week) => week.has_reports);
   const previousQuery = useListEpiWeeksQuery(year - 1, { skip: !usePrevious });
   const previousWeeks = useMemo(
     () => completedWeeks(Array.isArray(previousQuery.data) ? previousQuery.data : EMPTY_WEEKS),
     [previousQuery.data],
   );
 
+  // Last year's weeks are used only if it has reports or this year has no completed week.
+  const weeks =
+    usePrevious && (previousWeeks.some((week) => week.has_reports) || !currentWeeks.length)
+      ? previousWeeks
+      : currentWeeks;
+
   return {
-    weeks: usePrevious ? previousWeeks : currentWeeks,
+    weeks,
+    defaultWeek: defaultWeek(weeks),
     isLoading: currentQuery.isLoading || (usePrevious && previousQuery.isLoading),
     queries: [currentQuery, previousQuery],
   };

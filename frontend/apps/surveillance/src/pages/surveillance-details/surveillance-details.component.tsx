@@ -102,7 +102,12 @@ function DiseaseDetailsContent() {
   const title = formatDiseaseName(diseaseName);
   const currentYear = new Date().getFullYear();
 
-  const { weeks, isLoading: weeksLoading, queries: weekQueries } = useCompletedEpiWeeks();
+  const {
+    weeks,
+    defaultWeek,
+    isLoading: weeksLoading,
+    queries: weekQueries,
+  } = useCompletedEpiWeeks();
   const diseasesQuery = useListDiseasesQuery();
   const { data: diseasesResponse, isLoading: diseasesLoading } = diseasesQuery;
   const regionsQuery = useListRegionsQuery();
@@ -123,12 +128,8 @@ function DiseaseDetailsContent() {
       }
     }
 
-    return [...weeks].sort((a, b) => {
-      const yearDiff = Number(b.epi_year ?? 0) - Number(a.epi_year ?? 0);
-      if (yearDiff !== 0) return yearDiff;
-      return Number(b.epi_week ?? 0) - Number(a.epi_week ?? 0);
-    })[0];
-  }, [weeks, requestedWeekId]);
+    return defaultWeek;
+  }, [weeks, defaultWeek, requestedWeekId]);
 
   const matchedDisease = useMemo(() => {
     return diseases.find((item) => normalize(item.name) === normalizedDiseaseSlug);

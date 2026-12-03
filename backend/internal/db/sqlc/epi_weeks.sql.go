@@ -138,6 +138,41 @@ func (q *Queries) ListEpiWeeksByYear(ctx context.Context, epiYear int32) ([]EpiW
 	return items, nil
 }
 
+const listReportedEpiWeekIDsByYear = `-- name: ListReportedEpiWeekIDsByYear :many
+SELECT w.id
+FROM epi_weeks w
+WHERE w.epi_year = $1
+  AND EXISTS (
+    SELECT 1 FROM facility_weekly_metrics m
+    WHERE m.epi_week_id = w.id AND m.disease_id IS NOT NULL
+  )
+`
+
+// Weeks of the year with at least one disease fact; the dashboard opens on the
+// newest of them rather than on a finished week whose reports have not arrived.
+func (q *Queries) ListReportedEpiWeekIDsByYear(ctx context.Context, epiYear int32) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, listReportedEpiWeekIDsByYear, epiYear)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertEpiWeek = `-- name: UpsertEpiWeek :one
 INSERT INTO epi_weeks (
   epi_year,

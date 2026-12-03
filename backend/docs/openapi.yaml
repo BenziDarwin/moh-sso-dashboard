@@ -6618,6 +6618,8 @@ components:
         epi_year:
           format: int64
           type: integer
+        has_reports:
+          type: boolean
         id:
           format: uuid
           type: string

@@ -31,6 +31,17 @@ FROM epi_weeks
 WHERE epi_year = $1
 ORDER BY epi_week DESC;
 
+-- name: ListReportedEpiWeekIDsByYear :many
+-- Weeks of the year with at least one disease fact; the dashboard opens on the
+-- newest of them rather than on a finished week whose reports have not arrived.
+SELECT w.id
+FROM epi_weeks w
+WHERE w.epi_year = $1
+  AND EXISTS (
+    SELECT 1 FROM facility_weekly_metrics m
+    WHERE m.epi_week_id = w.id AND m.disease_id IS NOT NULL
+  );
+
 -- name: UpsertEpiWeek :one
 INSERT INTO epi_weeks (
   epi_year,
