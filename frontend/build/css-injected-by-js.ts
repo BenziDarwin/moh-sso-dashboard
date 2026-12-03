@@ -1,5 +1,7 @@
 import type { Plugin } from "vite";
 
+const EXTENSIONS_ENTRY = "extensions";
+
 type CssInJsOptions = {
   topExecutionPriority?: boolean;
 };
@@ -50,8 +52,21 @@ export default function cssInjectedByJsPlugin(options: CssInJsOptions = {}): Plu
           return;
         }
 
-        for (const entry of Object.values(bundle)) {
-          if (entry.type !== "chunk" || !entry.isEntry) {
+        // The extensions entry is metadata the portal loads to register an app's
+        // extensions; it must not pull in the app's styles. The widgets it loads
+        // lazily inject them instead, when a slot actually shows one.
+        const chunks = Object.values(bundle).filter((entry) => entry.type === "chunk");
+        const extensionWidgets = new Set(
+          chunks
+            .filter((chunk) => chunk.isEntry && chunk.name === EXTENSIONS_ENTRY)
+            .flatMap((chunk) => chunk.dynamicImports),
+        );
+
+        for (const entry of chunks) {
+          const injects =
+            (entry.isEntry && entry.name !== EXTENSIONS_ENTRY) ||
+            extensionWidgets.has(entry.fileName);
+          if (!injects) {
             continue;
           }
 

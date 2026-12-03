@@ -43,6 +43,12 @@ export function defineMicrofrontendConfig({
     appEntries.types = pathFromApp("./src/types/index.ts");
   }
 
+  // Extension definitions: metadata plus lazy loaders, so the portal can register
+  // an app's extensions without loading the app (see docs/portal-extension-system.md).
+  if (existsSync(pathFromApp("./src/extensions.ts"))) {
+    appEntries.extensions = pathFromApp("./src/extensions.ts");
+  }
+
   return defineConfig(({ mode }) => {
     const isProduction = mode === "production";
     const analyzeBundle = process.env.ANALYZE_BUNDLE === "true";

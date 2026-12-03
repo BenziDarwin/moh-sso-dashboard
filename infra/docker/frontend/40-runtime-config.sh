@@ -1,13 +1,18 @@
 #!/bin/sh
 set -eu
 # Only these public settings reach the browser. jq escapes all values as JSON.
+# FRONTEND_EXTENSION_SLOTS is a JSON object; an invalid one stops the container.
+extension_slots="${FRONTEND_EXTENSION_SLOTS:-}"
+[ -n "$extension_slots" ] || extension_slots='{}'
 config="$(jq -cn \
   --arg api "${API_BASE_URL:-/api}" \
   --arg mode "${FRONTEND_MICROFRONTEND_MODE:-remote}" \
   --arg orchestration "${FRONTEND_SINGLE_SPA_ORCHESTRATION:-true}" \
   --arg mount "${FRONTEND_MICROFRONTEND_MOUNT_MODE:-orchestrated}" \
   --arg docking "${FRONTEND_SIDE_PANEL_DOCKING:-true}" \
-  '{API_BASE_URL:$api,microfrontendMode:$mode,singleSpaOrchestration:($orchestration == "true"),microfrontendMountMode:$mount,sidePanelDocking:($docking != "false")}')"
+  --arg extensions "${FRONTEND_DASHBOARD_EXTENSIONS:-false}" \
+  --argjson slots "$extension_slots" \
+  '{API_BASE_URL:$api,microfrontendMode:$mode,singleSpaOrchestration:($orchestration == "true"),microfrontendMountMode:$mount,sidePanelDocking:($docking != "false"),dashboardExtensions:($extensions == "true"),extensionSlots:$slots}')"
 write_config() {
   # Helm supplies an existing config.js through a read-only ConfigMap mount.
   if [ -f "$1" ] && [ ! -w "$1" ]; then

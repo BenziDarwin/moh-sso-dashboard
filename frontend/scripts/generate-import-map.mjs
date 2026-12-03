@@ -1,5 +1,5 @@
 /* global process */
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -38,16 +38,16 @@ function readVersion(group, name) {
   return selection.versions[packageJson.name] || packageJson.version;
 }
 
-function appUrl(app) {
+function appUrl(app, file = "single-spa.js") {
   if (!assetBaseUrl) {
-    return `/mf/${app}/single-spa.js`;
+    return `/mf/${app}/${file}`;
   }
 
   if (!versionedImports) {
-    return `${assetBaseUrl}/mf/${app}/single-spa.js`;
+    return `${assetBaseUrl}/mf/${app}/${file}`;
   }
 
-  return `${assetBaseUrl}/mf/${app}/${readVersion("apps", app)}/single-spa.js`;
+  return `${assetBaseUrl}/mf/${app}/${readVersion("apps", app)}/${file}`;
 }
 
 function packageUrl(pkg) {
@@ -89,6 +89,10 @@ const imports = {
 
 for (const app of apps) {
   imports[`@moh-sso/${app}`] = appUrl(app);
+  // Apps that contribute extensions publish their definitions as a small entry.
+  if (existsSync(join(root, "apps", app, "src", "extensions.ts"))) {
+    imports[`@moh-sso/${app}/extensions`] = appUrl(app, "extensions.js");
+  }
 }
 
 for (const pkg of packages) {

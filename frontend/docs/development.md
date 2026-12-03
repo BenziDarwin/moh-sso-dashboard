@@ -105,6 +105,14 @@ If the frontend behaves like production locally, reset it:
 npm run config:dev
 ```
 
+## Dashboard extensions
+
+The Admin Overview's extension widgets are off by default. To see them locally, add
+`dashboardExtensions: true` to `public/config.js` (and optionally `extensionSlots`); see
+[docs/portal-extension-system.md](../../docs/portal-extension-system.md#pilot-host).
+Deployments use `FRONTEND_DASHBOARD_EXTENSIONS` in Docker Compose or
+`frontend.dashboardExtensions` in Helm.
+
 ## Desktop side panels
 
 Side panels dock alongside the page at desktop widths by default. To use overlays for every panel, set
