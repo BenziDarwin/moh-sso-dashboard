@@ -102,7 +102,14 @@ function sameJson(a: unknown, b: unknown) {
 /** Changes whenever the registry does, so the slot re-resolves. */
 function useRegistryRevision(registry: ExtensionRegistry) {
   const [revision, setRevision] = useState(0);
-  useEffect(() => registry.subscribe(() => setRevision((current) => current + 1)), [registry]);
+  useEffect(() => {
+    const bump = () => setRevision((current) => current + 1);
+    const unsubscribe = registry.subscribe(bump);
+    // A registration between the first render and this subscription sent no
+    // notification to this slot: resolve once more to pick it up.
+    bump();
+    return unsubscribe;
+  }, [registry]);
   return revision;
 }
 

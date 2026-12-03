@@ -5,6 +5,8 @@ import { selectUser } from "@moh-sso/auth";
 import { API } from "@moh-sso/config";
 import { UserHeader, useHeaderPanel } from "@moh-sso/ui";
 
+import { HeaderExtensionActions } from "@/app/extensions/HeaderExtensionActions";
+
 import { ConnectedAccountPanel } from "./ConnectedAccountPanel";
 import { ConnectedAppMenu } from "./ConnectedAppMenu";
 import { ConnectedNotificationsAction } from "./ConnectedNotificationsAction";
@@ -33,9 +35,11 @@ export function ConnectedUserHeader({
     <UserHeader
       username={user?.username}
       // Production builds the shell against the published @moh-sso/ui, so the
-      // bell rides in the existing contextSelector slot rather than a new prop.
+      // module actions and the bell ride in the existing contextSelector slot
+      // rather than new props.
       contextSelector={
         <>
+          <HeaderExtensionActions />
           <HealthContextSelector />
           <ConnectedNotificationsAction />
         </>

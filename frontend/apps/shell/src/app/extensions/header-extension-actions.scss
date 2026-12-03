@@ -1,0 +1,12 @@
+// The primary navigation bar's extension slot: a row of 48px actions that sits
+// before the portal's own actions. Each extension fills the item it is given.
+.moh-header-extensions,
+.moh-header-extensions__item {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.moh-header-extensions:focus {
+  outline: none;
+}
