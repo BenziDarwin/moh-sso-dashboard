@@ -2,7 +2,8 @@ import {
   useSurveillanceRecovery,
   SurveillanceUnavailableNotice,
 } from "../surveillance-availability";
-import { Content, Tile, Link, InlineLoading, Select, SelectItem } from "@carbon/react";
+import { Content, Tile, Link, InlineLoading } from "@carbon/react";
+import { SearchDropdown } from "../surveillance-search-dropdown";
 import { PERMISSIONS, PermissionGuard } from "@moh-sso/auth";
 import { useMemo, useState } from "react";
 import { useParams, useSearchParams, useHref } from "react-router-dom";
@@ -22,6 +23,7 @@ import {
 } from "../../api";
 import { useListDocumentsQuery } from "@moh-sso/documents/api";
 import type { DocumentResponse } from "@moh-sso/documents/types";
+import type { EpiWeek } from "../../types";
 import WeeklyCasesChart from "./surveillance-weekly-cases.component";
 import { useCompletedEpiWeeks } from "../surveillance-weeks";
 import "./surveillance-details.scss";
@@ -515,29 +517,22 @@ function DiseaseDetailsContent() {
           <h1>{title}</h1>
           <p>Monitor weekly reports, review alerts, and follow up with reporting facilities.</p>
         </div>
-        <Select
+        <SearchDropdown<EpiWeek>
           id="disease-reporting-week"
-          labelText="Reporting week"
+          label="Reporting week"
+          placeholder={weeks.length ? "Search weeks" : "No reporting weeks"}
           size="sm"
-          value={selectedWeekId}
+          items={weeks}
+          selectedItem={selectedWeek}
+          itemToString={(week) => (week ? `Week ${week.epi_week}, ${week.epi_year}` : "")}
           disabled={weeksLoading || !weeks.length}
-          onChange={(event) => {
+          onChange={(week) => {
+            if (!week) return;
             const next = new URLSearchParams(searchParams);
-            next.set("weekId", event.target.value);
+            next.set("weekId", week.id);
             setSearchParams(next);
           }}
-        >
-          {!weeks.length ? <SelectItem value="" text="No reporting weeks" /> : null}
-          {[...weeks]
-            .sort((a, b) => Number(b.epi_week) - Number(a.epi_week))
-            .map((week) => (
-              <SelectItem
-                key={week.id}
-                value={week.id}
-                text={`Week ${week.epi_week}, ${week.epi_year}`}
-              />
-            ))}
-        </Select>
+        />
       </header>
       {loading ? <InlineLoading description="Loading disease details..." /> : null}
 

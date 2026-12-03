@@ -1,4 +1,4 @@
-import { Select, SelectItem } from "@carbon/react";
+import { SearchDropdown } from "./surveillance-search-dropdown";
 import "./surveillance.scss";
 
 type FilterOption = {
@@ -21,17 +21,46 @@ interface SurveillanceFiltersProps {
   onSubCountyChange?: (value: string) => void;
 }
 
-const defaultOptions: FilterOption[] = [{ value: "", label: "Select..." }];
+interface FilterDropdownProps {
+  id: string;
+  label: string;
+  placeholder: string;
+  value: string;
+  options: FilterOption[];
+  onChange?: (value: string) => void;
+}
+
+/**
+ * A searchable dropdown over value/label options; the page controls the value.
+ * Clearing it chooses the blank ("All …") option, if the list has one.
+ */
+function FilterDropdown({ id, label, placeholder, value, options, onChange }: FilterDropdownProps) {
+  return (
+    <SearchDropdown<FilterOption>
+      id={id}
+      label={label}
+      placeholder={placeholder}
+      items={options}
+      selectedItem={options.find((option) => option.value === value)}
+      itemToString={(option) => option?.label ?? ""}
+      disabled={!options.length}
+      onChange={(option) => {
+        if (option) onChange?.(option.value);
+        else if (options.some((item) => item.value === "")) onChange?.("");
+      }}
+    />
+  );
+}
 
 export default function SurveillanceFilters({
   epiWeek = "",
   region = "",
   district = "",
   subCounty = "",
-  epiWeekOptions = defaultOptions,
-  regionOptions = defaultOptions,
-  districtOptions = defaultOptions,
-  subCountyOptions = defaultOptions,
+  epiWeekOptions = [],
+  regionOptions = [],
+  districtOptions = [],
+  subCountyOptions = [],
   onEpiWeekChange,
   onRegionChange,
   onDistrictChange,
@@ -41,71 +70,44 @@ export default function SurveillanceFilters({
     <div className="surveillance-filters">
       <div className="surveillance-filters__grid">
         <div className="surveillance-filters__item">
-          <Select
+          <FilterDropdown
             id="epi-week"
-            labelText="EPI Week"
+            label="EPI Week"
+            placeholder="Select a week"
             value={epiWeek}
-            onChange={(event) => onEpiWeekChange?.(event.target.value)}
-          >
-            {epiWeekOptions.map((option) => (
-              <SelectItem
-                key={option.value || "epi-week-placeholder"}
-                value={option.value}
-                text={option.label}
-              />
-            ))}
-          </Select>
+            options={epiWeekOptions}
+            onChange={onEpiWeekChange}
+          />
         </div>
-
         <div className="surveillance-filters__item">
-          <Select
+          <FilterDropdown
             id="region"
-            labelText="Region"
+            label="Region"
+            placeholder="All regions"
             value={region}
-            onChange={(event) => onRegionChange?.(event.target.value)}
-          >
-            {regionOptions.map((option) => (
-              <SelectItem
-                key={option.value || "region-placeholder"}
-                value={option.value}
-                text={option.label}
-              />
-            ))}
-          </Select>
+            options={regionOptions}
+            onChange={onRegionChange}
+          />
         </div>
-
         <div className="surveillance-filters__item">
-          <Select
+          <FilterDropdown
             id="district"
-            labelText="District"
+            label="District"
+            placeholder="All districts"
             value={district}
-            onChange={(event) => onDistrictChange?.(event.target.value)}
-          >
-            {districtOptions.map((option) => (
-              <SelectItem
-                key={option.value || "district-placeholder"}
-                value={option.value}
-                text={option.label}
-              />
-            ))}
-          </Select>
+            options={districtOptions}
+            onChange={onDistrictChange}
+          />
         </div>
-
         <div className="surveillance-filters__item">
-          <Select
+          <FilterDropdown
             id="sub-county"
-            labelText="Sub County"
+            label="Sub County"
+            placeholder="All sub-counties"
             value={subCounty}
-            onChange={(event) => onSubCountyChange?.(event.target.value)}
-          >
-            {subCountyOptions.map((option) => (
-              <SelectItem
-                key={option.value || "sub-county-placeholder"}
-                value={option.value}
-                text={option.label}
-              />
-            ))}
-          </Select>
+            options={subCountyOptions}
+            onChange={onSubCountyChange}
+          />
         </div>
       </div>
     </div>
