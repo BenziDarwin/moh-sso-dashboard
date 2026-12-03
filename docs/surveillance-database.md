@@ -98,6 +98,48 @@ and the `pgcrypto` extension stay in `public`. The script refuses to run if
 older backend builds also resolve the moved tables through `"$user"`, so a binary rollback
 keeps working after the move.
 
+### Tables created outside the migrations
+
+The migrations expect to create the Observatory tables themselves. Tables that already
+exist are tolerated: `000001` uses `IF NOT EXISTS` throughout and its seeds supply their
+own ids and skip existing rows. Tables copied in by a data tool usually keep only their
+column types and `NOT NULL`, though, and lack the primary keys, unique constraints,
+foreign keys, defaults and indexes the migrations define. A migration that references
+them then fails and leaves `schema_migrations` dirty, and every retry stops at
+`Dirty database version N`.
+
+When a migration fails, the backend logs the dirty version and the keys the existing
+tables lack, once per distinct finding:
+
+```
+Observatory migrations cannot proceed; see the recovery steps in docs/surveillance-database.md
+  migration_version=1 dirty=true missing_keys=["regions primary key (id)", ...]
+```
+
+It only reports: it never clears the dirty flag or alters a table. To recover:
+
+1. Back up the schema: `pg_dump -n surveillance -Fc -f observatory-before-repair.dump`.
+2. Check the data first, read-only: duplicate or null ids and unique columns, and rows
+   whose foreign keys point at missing rows. Adding a key fails on any of them.
+3. In one transaction, add what each table lacks to match `000001`: defaults
+   (`id ... DEFAULT gen_random_uuid()`, timestamps `DEFAULT now()`), the primary keys,
+   unique constraints and foreign keys from the log, the check constraints and indexes,
+   and any table that is missing entirely (often `alerts`). Use the constraint names
+   PostgreSQL would generate (`regions_pkey`, `regions_name_key`,
+   `districts_region_id_fkey`), and guard each step so the script can be re-run.
+4. Apply the objects of the dirty migration by hand. Its statements use `IF NOT EXISTS`,
+   so running the file is safe.
+5. Only then clear the flag: `UPDATE surveillance.schema_migrations SET dirty = false;`.
+   The backend retries every 15 seconds and runs the remaining migrations.
+
+**Clearing the flag at version N marks N as applied.** golang-migrate reads
+`version = N, dirty = false` as "N has run", so it continues with N+1 and never runs N
+again. Whatever N creates is then missing for good, which shows up later as
+`relation ... does not exist`. Either apply N's objects by hand first (step 4), or set
+the version to N-1 so the backend runs N itself:
+`UPDATE surveillance.schema_migrations SET version = N - 1, dirty = false;` (with the
+number filled in).
+
 ## Local container
 
 The `observatory-db` service lives in `infra/compose/docker-compose.dev.yml`, alongside

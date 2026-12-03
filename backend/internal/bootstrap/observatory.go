@@ -2,10 +2,14 @@ package bootstrap
 
 import (
 	"context"
+	"database/sql"
+	"fmt"
 	"sync/atomic"
 	"time"
 
 	"github.com/rs/zerolog/log"
+
+	migrate "github.com/moh-sso-dashboard/internal/migrate"
 )
 
 // The pool remains shared with repositories throughout outages. Readiness is
@@ -73,4 +77,30 @@ func startObservatoryMonitor(parent context.Context, interval time.Duration,
 		}
 	}()
 	return monitor
+}
+
+// observatoryDiagnoser explains a failed Observatory migration: which version is
+// left dirty and which keys the existing tables lack. The monitor retries every
+// interval, so a finding is logged once, and again only when it changes.
+type observatoryDiagnoser struct {
+	last string
+}
+
+func (d *observatoryDiagnoser) report(ctx context.Context, conn *sql.DB, schema string) {
+	// The migration may have failed on its deadline; inspect with a fresh one.
+	checkCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	found, err := migrate.DiagnoseObservatory(checkCtx, conn, schema)
+	if err != nil || !found.Problem() {
+		return // the monitor already logs the failed phase
+	}
+	key := fmt.Sprint(found)
+	if key == d.last {
+		return
+	}
+	d.last = key
+	// Only version numbers and table/key names: no connection metadata.
+	log.Error().Str("schema", schema).Int64("migration_version", found.Version).Bool("dirty", found.Dirty).
+		Strs("missing_keys", found.MissingKeys).
+		Msg("Observatory migrations cannot proceed; see the recovery steps in docs/surveillance-database.md")
 }

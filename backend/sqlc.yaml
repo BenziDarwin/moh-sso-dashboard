@@ -2,6 +2,7 @@ version: "2"
 sql:
   - schema:
       - "internal/db/migrations"
+      - "internal/db/sqlc_schema"
       - "internal/db/surveillance_migrations"
     queries: "internal/db/query"
     engine: "postgresql"
