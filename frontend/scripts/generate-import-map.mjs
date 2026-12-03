@@ -3,13 +3,17 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { moduleSelection } from "./module-source.mjs";
+import { installedModules, moduleSelection } from "./module-source.mjs";
 const selection = moduleSelection("production", {
   ...process.env,
   FRONTEND_MODULE_SOURCE: process.env.FRONTEND_MODULE_SOURCE || "workspace",
 });
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const installed =
+  selection.source === "npm"
+    ? new Map(installedModules(selection).map((module) => [module.pkg.name, module.path]))
+    : null;
 
 const apps = [
   "announcements",
@@ -36,6 +40,17 @@ const assetBaseUrl = (process.env.FRONTEND_ASSET_BASE_URL ?? "").replace(/\/$/, 
 function readVersion(group, name) {
   const packageJson = JSON.parse(readFileSync(join(root, group, name, "package.json"), "utf8"));
   return selection.versions[packageJson.name] || packageJson.version;
+}
+
+function publishesExtensions(app) {
+  const name = `@moh-sso/${app}`;
+  const directory = installed ? installed.get(name) : join(root, "apps", app);
+  const metadata = directory && join(directory, "package.json");
+  return Boolean(
+    metadata &&
+    existsSync(metadata) &&
+    JSON.parse(readFileSync(metadata, "utf8")).exports?.["./extensions"],
+  );
 }
 
 function appUrl(app, file = "single-spa.js") {
@@ -90,7 +105,8 @@ const imports = {
 for (const app of apps) {
   imports[`@moh-sso/${app}`] = appUrl(app);
   // Apps that contribute extensions publish their definitions as a small entry.
-  if (existsSync(join(root, "apps", app, "src", "extensions.ts"))) {
+  // Follow the module that is staged: an npm pin may predate the app's extensions.
+  if (publishesExtensions(app)) {
     imports[`@moh-sso/${app}/extensions`] = appUrl(app, "extensions.js");
   }
 }

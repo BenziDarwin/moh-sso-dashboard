@@ -88,6 +88,55 @@ if (existsSync(importMapPath)) {
   }
 }
 
+// Extension entries: each one the import map names is staged, holds no styles,
+// and comes with a staged @moh-sso/microfrontend that has the extension API.
+if (existsSync(importMapPath)) {
+  const imports = readJson(importMapPath).imports ?? {};
+  const extensionEntries = Object.entries(imports).filter(([name]) =>
+    /^@moh-sso\/[^/]+\/extensions$/.test(name),
+  );
+  for (const [name, url] of extensionEntries) {
+    const app = name.split("/")[1];
+    const file = join(root, "dist", "mf", app, "extensions.js");
+    check(
+      url === `/mf/${app}/extensions.js`,
+      `import map should point ${name} at /mf/${app}/extensions.js`,
+      failures,
+    );
+    check(existsSync(file), `staged /mf/${app}/extensions.js is missing`, failures);
+    if (existsSync(file)) {
+      check(
+        !readFileSync(file, "utf8").includes("__mohCssFiles"),
+        `/mf/${app}/extensions.js should not load styles`,
+        failures,
+      );
+    }
+  }
+  for (const app of requiredApps) {
+    check(
+      !existsSync(join(root, "dist", "mf", app, "extensions.js")) ||
+        Boolean(imports[`@moh-sso/${app}/extensions`]),
+      `import map should name the staged /mf/${app}/extensions.js`,
+      failures,
+    );
+  }
+  const microfrontendPath = join(root, "dist", "packages", "microfrontend", "index.js");
+  if (extensionEntries.length > 0 && existsSync(microfrontendPath)) {
+    const source = readFileSync(microfrontendPath, "utf8");
+    for (const name of [
+      "EXTENSION_API_VERSION",
+      "getExtensionRegistry",
+      "createReactExtensionParcel",
+    ]) {
+      check(
+        new RegExp(`\\b${name}\\b`).test(source),
+        `staged @moh-sso/microfrontend should export ${name} for the extension entries`,
+        failures,
+      );
+    }
+  }
+}
+
 check(
   existsSync(join(root, "dist", "version-manifest.json")),
   "dist/version-manifest.json is missing",

@@ -37,6 +37,7 @@ try {
     symlinkSync(join(root, "node_modules", name), join(installed, name));
   }
   const imports = [];
+  const extensionEntries = [];
   for (const { path, pkg } of modules) {
     const packed = JSON.parse(
       execFileSync(
@@ -72,15 +73,37 @@ try {
       }
       if (typeof entry === "string") continue; // CSS exports
       const specifier = pkg.name + (subpath === "." ? "" : subpath.slice(1));
+      if (subpath === "./extensions") extensionEntries.push(specifier);
       imports.push(
         `import * as module${imports.length} from ${JSON.stringify(specifier)};\nvoid module${imports.length};`,
       );
     }
   }
+  // Extension entries must satisfy the published contract, and the API they need
+  // must be exported by the packed @moh-sso/microfrontend.
+  const extensionChecks = extensionEntries.length
+    ? `
+import {
+  EXTENSION_API_VERSION,
+  ExtensionSlot,
+  createReactExtensionParcel,
+  getExtensionRegistry,
+  type ExtensionDefinition,
+} from "@moh-sso/microfrontend";
+void [EXTENSION_API_VERSION, ExtensionSlot, createReactExtensionParcel, getExtensionRegistry];
+${extensionEntries
+  .map(
+    (specifier, index) =>
+      `import { extensions as contributed${index} } from ${JSON.stringify(specifier)};\nconst contract${index}: readonly ExtensionDefinition[] = contributed${index};\nvoid contract${index};`,
+  )
+  .join("\n")}
+`
+    : "";
   const consumer = join(fixture, "consumer.ts");
   writeFileSync(
     consumer,
     imports.join("\n") +
+      extensionChecks +
       `
 import type { ClientRole } from "@moh-sso/types";
 const role: ClientRole = { id: "fixture", name: "Reader" };
