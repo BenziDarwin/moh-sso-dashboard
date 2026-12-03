@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import type { Alert, FacilityWeeklyMetric, WeeklyStatusDetailed } from "../types";
+import type { Alert, TopReportingFacility, WeeklyStatusDetailed } from "../types";
 
 type SurveillanceRankItem = {
   label: string;
@@ -17,7 +17,8 @@ interface SurveillancePanelsProps {
   districtId?: string;
   subCountyId?: string;
   weeklyStatusesDetailed?: WeeklyStatusDetailed[];
-  facilityMetrics?: FacilityWeeklyMetric[];
+  /** The week's top reporting facilities in the selected area, already ranked. */
+  topFacilities?: TopReportingFacility[];
   alerts?: Alert[];
   loading?: boolean;
   /** Each side panel waits only for its own data; both default to loading. */
@@ -156,7 +157,7 @@ export default function SurveillancePanels({
   districtId = "",
   subCountyId = "",
   weeklyStatusesDetailed = [],
-  facilityMetrics = [],
+  topFacilities = [],
   alerts = [],
   loading = false,
   facilitiesLoading = loading,
@@ -174,22 +175,6 @@ export default function SurveillancePanels({
     });
   }, [weeklyStatusesDetailed, selectedWeekId, regionId, districtId, subCountyId]);
 
-  const filteredFacilityMetrics = useMemo(() => {
-    return facilityMetrics.filter((item) => {
-      const matchesRegion =
-        !regionId || ("region_id" in item && String(item.region_id ?? "") === regionId);
-
-      const matchesDistrict =
-        !districtId || ("district_id" in item && String(item.district_id ?? "") === districtId);
-
-      const matchesSubCounty =
-        !subCountyId ||
-        ("sub_county_id" in item && String(item.sub_county_id ?? "") === subCountyId);
-
-      return matchesRegion && matchesDistrict && matchesSubCounty;
-    });
-  }, [facilityMetrics, regionId, districtId, subCountyId]);
-
   const filteredAlerts = useMemo(() => {
     return alerts.filter((item) => {
       const matchesWeek = !selectedWeekId || item.epi_week_id === selectedWeekId;
@@ -199,22 +184,17 @@ export default function SurveillancePanels({
     });
   }, [alerts, selectedWeekId, districtId]);
 
-  const facilitiesReporting = useMemo<SurveillanceRankItem[]>(() => {
-    const grouped = new Map<string, number>();
-
-    for (const item of filteredFacilityMetrics) {
-      const label =
-        normalizeLabel(item.facility_name) || normalizeLabel(item.district_name) || "Unknown";
-
-      const current = grouped.get(label) ?? 0;
-      grouped.set(label, current + Number(item.metric_value ?? 0));
-    }
-
-    return Array.from(grouped.entries())
-      .map(([label, value]) => ({ label, value }))
-      .sort((a, b) => Number(b.value) - Number(a.value))
-      .slice(0, 10);
-  }, [filteredFacilityMetrics]);
+  const facilitiesReporting = useMemo<SurveillanceRankItem[]>(
+    () =>
+      topFacilities.map((facility) => ({
+        label:
+          normalizeLabel(facility.facility_name) ||
+          normalizeLabel(facility.district_name) ||
+          "Unknown",
+        value: facility.cases,
+      })),
+    [topFacilities],
+  );
 
   const eidsrAlerts = useMemo<SurveillanceRankItem[]>(() => {
     const grouped = new Map<string, number>();

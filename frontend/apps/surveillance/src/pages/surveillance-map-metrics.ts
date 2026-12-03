@@ -1,42 +1,29 @@
-import type { FacilityWeeklyMetric } from "../types";
+import type { FacilityWeeklyMetricsSummary } from "../types";
 import { districtKey } from "./surveillance-geography";
 
-export type AreaMetrics = { cases: number; facilities: Set<string> };
+export type AreaMetrics = { cases: number; facilities: number };
 
 export const subcountyMetricKey = (district: string, subcounty: string) =>
   `${districtKey(district)}:${subcounty.trim().toLowerCase()}`;
 
-export function buildMapMetrics(metrics: FacilityWeeklyMetric[], weekId?: string) {
+/**
+ * The week's totals keyed as the map's boundaries are: districts by name, and
+ * sub-counties by district and sub-county name. The backend has already summed
+ * the facts (see the facility-weekly-metrics summary endpoint).
+ */
+export function buildMapMetrics(summary?: FacilityWeeklyMetricsSummary) {
   const districts = new Map<string, AreaMetrics>();
   const subcounties = new Map<string, AreaMetrics>();
-  const add = (
-    areas: Map<string, AreaMetrics>,
-    key: string,
-    metric: FacilityWeeklyMetric,
-    cases: number,
-  ) => {
-    const summary = areas.get(key) ?? { cases: 0, facilities: new Set<string>() };
-    summary.cases += cases;
-    summary.facilities.add(metric.facility_id);
-    areas.set(key, summary);
-  };
-  for (const metric of metrics) {
-    if (
-      !weekId ||
-      metric.epi_week_id !== weekId ||
-      !metric.disease_id ||
-      metric.indicator_id ||
-      !metric.facility_id
-    )
-      continue;
-    const rawValue = String(metric.metric_value ?? "").trim();
-    const cases = Number(rawValue);
-    if (!rawValue || !Number.isFinite(cases) || cases < 0) continue;
-    const district = districtKey(metric.district_name);
-    if (!district) continue;
-    add(districts, district, metric, cases);
-    const subcounty = metric.sub_county_name ?? metric.subcounty_name;
-    if (subcounty?.trim()) add(subcounties, subcountyMetricKey(district, subcounty), metric, cases);
+  for (const area of summary?.districts ?? []) {
+    const key = districtKey(area.district_name);
+    if (key) districts.set(key, { cases: area.cases, facilities: area.facilities });
+  }
+  for (const area of summary?.sub_counties ?? []) {
+    if (!area.sub_county_name?.trim()) continue;
+    subcounties.set(subcountyMetricKey(area.district_name, area.sub_county_name), {
+      cases: area.cases,
+      facilities: area.facilities,
+    });
   }
   return { districts, subcounties };
 }

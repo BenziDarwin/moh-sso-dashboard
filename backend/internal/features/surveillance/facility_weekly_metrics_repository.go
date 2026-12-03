@@ -41,6 +41,14 @@ type FacilityWeeklyMetricsRepository interface {
 		scope HealthContextScope,
 	) ([]db.ListDiseaseWeeklyTrendAggregatedRow, error)
 
+	// SummarizeDiseaseMetricsByWeek totals a week by district and sub-county and
+	// ranks its facilities; a nil scope is national.
+	SummarizeDiseaseMetricsByWeek(
+		ctx context.Context,
+		filter MetricsSummaryFilter,
+		scope *HealthContextScope,
+	) ([]db.SummarizeFacilityWeeklyDiseaseMetricsByAreaRow, []db.ListTopReportingFacilitiesByWeekRow, error)
+
 	DeleteByWeek(ctx context.Context, epiWeekID uuid.UUID) error
 	WithTx(ctx context.Context, fn func(q db.Querier) error) error
 }

@@ -24,7 +24,7 @@ import {
   useListDiseasesQuery,
   useListDistrictsByRegionQuery,
   useListDistrictsQuery,
-  useListFacilityWeeklyMetricsByWeekQuery,
+  useGetFacilityWeeklyMetricsSummaryQuery,
   useListRegionsQuery,
   useListSubcountiesByDistrictQuery,
   useListWeeklyStatusesDetailedQuery,
@@ -223,11 +223,26 @@ function SurveillanceDashboardContent() {
   const { data: weeklyStatusesDetailedResponse, isFetching: weeklyStatusesDetailedLoading } =
     detailedStatusesQuery;
 
-  const metricsQuery = useListFacilityWeeklyMetricsByWeekQuery(selectedWeekId, {
-    skip: !selectedWeekId,
-  });
+  // Per-area totals and the facility ranking for the selected area, summed by
+  // the backend rather than downloading every facility row of the week.
+  const metricsSummaryParams = useMemo(
+    () =>
+      selectedWeekId
+        ? {
+            epiWeekID: selectedWeekId,
+            regionID: selectedRegionId || undefined,
+            districtID: selectedDistrictId || undefined,
+            subCountyID: selectedSubCountyId || undefined,
+          }
+        : undefined,
+    [selectedWeekId, selectedRegionId, selectedDistrictId, selectedSubCountyId],
+  );
+  const metricsQuery = useGetFacilityWeeklyMetricsSummaryQuery(
+    metricsSummaryParams ?? { epiWeekID: "" },
+    { skip: !metricsSummaryParams },
+  );
   const {
-    currentData: facilityMetricsResponse,
+    currentData: metricsSummary,
     isFetching: facilitiesLoading,
     isError: facilitiesError,
   } = metricsQuery;
@@ -245,10 +260,6 @@ function SurveillanceDashboardContent() {
 
   const weeklyStatusesDetailed = Array.isArray(weeklyStatusesDetailedResponse)
     ? weeklyStatusesDetailedResponse
-    : EMPTY_LIST;
-
-  const facilityMetrics = Array.isArray(facilityMetricsResponse)
-    ? facilityMetricsResponse
     : EMPTY_LIST;
 
   const alerts = Array.isArray(alertsResponse) ? alertsResponse : EMPTY_LIST;
@@ -388,24 +399,6 @@ function SurveillanceDashboardContent() {
     selectedDistrictId,
     selectedSubCountyId,
   ]);
-
-  const filteredFacilityMetrics = useMemo(() => {
-    return facilityMetrics.filter((item) => {
-      const matchesRegion =
-        !selectedRegionId ||
-        ("region_id" in item && String(item.region_id ?? "") === selectedRegionId);
-
-      const matchesDistrict =
-        !selectedDistrictId ||
-        ("district_id" in item && String(item.district_id ?? "") === selectedDistrictId);
-
-      const matchesSubCounty =
-        !selectedSubCountyId ||
-        ("sub_county_id" in item && String(item.sub_county_id ?? "") === selectedSubCountyId);
-
-      return matchesRegion && matchesDistrict && matchesSubCounty;
-    });
-  }, [facilityMetrics, selectedRegionId, selectedDistrictId, selectedSubCountyId]);
 
   const filteredAlerts = useMemo(() => {
     const selectedDistrictName = districts.find(
@@ -673,7 +666,7 @@ function SurveillanceDashboardContent() {
             districtId={selectedDistrictId}
             subCountyId={selectedSubCountyId}
             weeklyStatusesDetailed={filteredWeeklyStatusesDetailed}
-            facilityMetrics={filteredFacilityMetrics}
+            topFacilities={metricsSummary?.top_facilities}
             alerts={filteredAlerts}
             loading={loading}
             facilitiesLoading={facilitiesLoading}
@@ -691,7 +684,7 @@ function SurveillanceDashboardContent() {
                 waterGeoJson={activeWaterGeoJson}
                 mapLevel={activeMapLevel}
                 weeklyStatuses={filteredWeeklyStatusesDetailed}
-                facilityMetrics={filteredFacilityMetrics}
+                metricsSummary={metricsSummary}
                 boundariesLoading={
                   districtsGeoJsonLoading ||
                   (Boolean(selectedDistrictId) && subcountiesGeoJsonLoading)

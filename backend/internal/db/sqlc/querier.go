@@ -252,6 +252,9 @@ type Querier interface {
 	ListSubCountiesByDistrict(ctx context.Context, districtID uuid.UUID) ([]SubCounty, error)
 	ListSubCountiesByDistrictInHealthContext(ctx context.Context, arg ListSubCountiesByDistrictInHealthContextParams) ([]SubCounty, error)
 	ListSubCountyWeeklyStatusesByWeek(ctx context.Context, epiWeekID uuid.UUID) ([]WeeklyStatus, error)
+	// The facilities reporting the most disease cases in one week, within the
+	// optional area filters and, when scoped, the health context.
+	ListTopReportingFacilitiesByWeek(ctx context.Context, arg ListTopReportingFacilitiesByWeekParams) ([]ListTopReportingFacilitiesByWeekRow, error)
 	ListUniqueDocumentTemplateColumns(ctx context.Context, sheetID uuid.UUID) ([]DocumentTemplateColumn, error)
 	ListUsers(ctx context.Context) ([]User, error)
 	ListUsersPaged(ctx context.Context, arg ListUsersPagedParams) ([]User, error)
@@ -307,6 +310,11 @@ type Querier interface {
 	SearchUsers(ctx context.Context, dollar_1 sql.NullString) ([]User, error)
 	SetDiseaseActiveState(ctx context.Context, arg SetDiseaseActiveStateParams) (Disease, error)
 	SetIndicatorActiveState(ctx context.Context, arg SetIndicatorActiveStateParams) (Indicator, error)
+	// Reported cases and reporting facilities per district and per sub-county for
+	// one week: the dashboard map's tooltips, without sending every facility row.
+	// Counts disease facts with a non-negative value, as the map always has.
+	// The area filters are optional; when scoped, only the health context's facilities count.
+	SummarizeFacilityWeeklyDiseaseMetricsByArea(ctx context.Context, arg SummarizeFacilityWeeklyDiseaseMetricsByAreaParams) ([]SummarizeFacilityWeeklyDiseaseMetricsByAreaRow, error)
 	TopTenantsByLogins(ctx context.Context, arg TopTenantsByLoginsParams) ([]TopTenantsByLoginsRow, error)
 	UpdateAlertStatus(ctx context.Context, arg UpdateAlertStatusParams) (Alert, error)
 	UpdateClient(ctx context.Context, arg UpdateClientParams) error

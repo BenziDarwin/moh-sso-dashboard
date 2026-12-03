@@ -1142,6 +1142,169 @@ func (q *Queries) ListFacilityWeeklyIndicatorMetricsByWeek(ctx context.Context, 
 	return items, nil
 }
 
+const listTopReportingFacilitiesByWeek = `-- name: ListTopReportingFacilitiesByWeek :many
+SELECT f.id AS facility_id, f.name AS facility_name, dct.name AS district_name,
+       sum(m.metric_value)::text AS cases
+FROM facility_weekly_metrics m
+JOIN facilities f ON f.id = m.facility_id
+LEFT JOIN sub_counties sc ON sc.id = f.sub_county_id
+LEFT JOIN districts dct ON dct.id = COALESCE(sc.district_id, f.district_id)
+LEFT JOIN regions r ON r.id = COALESCE(dct.region_id, f.region_id)
+WHERE m.epi_week_id = $1
+  AND m.disease_id IS NOT NULL
+  AND ($2::uuid IS NULL OR r.id = $2::uuid)
+  AND ($3::uuid IS NULL OR dct.id = $3::uuid)
+  AND ($4::uuid IS NULL OR sc.id = $4::uuid)
+  AND (NOT $5::boolean OR f.id = ANY($6::uuid[]))
+GROUP BY f.id, f.name, dct.name
+ORDER BY sum(m.metric_value) DESC, f.name
+LIMIT $7
+`
+
+type ListTopReportingFacilitiesByWeekParams struct {
+	EpiWeekID          uuid.UUID     `json:"epi_week_id"`
+	RegionID           uuid.NullUUID `json:"region_id"`
+	DistrictID         uuid.NullUUID `json:"district_id"`
+	SubCountyID        uuid.NullUUID `json:"sub_county_id"`
+	Scoped             bool          `json:"scoped"`
+	AllowedFacilityIds []uuid.UUID   `json:"allowed_facility_ids"`
+	MaxFacilities      int32         `json:"max_facilities"`
+}
+
+type ListTopReportingFacilitiesByWeekRow struct {
+	FacilityID   uuid.UUID      `json:"facility_id"`
+	FacilityName string         `json:"facility_name"`
+	DistrictName sql.NullString `json:"district_name"`
+	Cases        string         `json:"cases"`
+}
+
+// The facilities reporting the most disease cases in one week, within the
+// optional area filters and, when scoped, the health context.
+func (q *Queries) ListTopReportingFacilitiesByWeek(ctx context.Context, arg ListTopReportingFacilitiesByWeekParams) ([]ListTopReportingFacilitiesByWeekRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTopReportingFacilitiesByWeek,
+		arg.EpiWeekID,
+		arg.RegionID,
+		arg.DistrictID,
+		arg.SubCountyID,
+		arg.Scoped,
+		pq.Array(arg.AllowedFacilityIds),
+		arg.MaxFacilities,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTopReportingFacilitiesByWeekRow{}
+	for rows.Next() {
+		var i ListTopReportingFacilitiesByWeekRow
+		if err := rows.Scan(
+			&i.FacilityID,
+			&i.FacilityName,
+			&i.DistrictName,
+			&i.Cases,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const summarizeFacilityWeeklyDiseaseMetricsByArea = `-- name: SummarizeFacilityWeeklyDiseaseMetricsByArea :many
+WITH facts AS (
+  SELECT m.facility_id, m.metric_value, r.id AS region_id, dct.id AS district_id, dct.name AS district_name,
+         sc.id AS sub_county_id, sc.name AS sub_county_name
+  FROM facility_weekly_metrics m
+  JOIN facilities f ON f.id = m.facility_id
+  LEFT JOIN sub_counties sc ON sc.id = f.sub_county_id
+  JOIN districts dct ON dct.id = COALESCE(sc.district_id, f.district_id)
+  LEFT JOIN regions r ON r.id = COALESCE(dct.region_id, f.region_id)
+  WHERE m.epi_week_id = $1
+    AND m.disease_id IS NOT NULL AND m.indicator_id IS NULL AND m.metric_value >= 0
+    AND ($2::uuid IS NULL OR r.id = $2::uuid)
+    AND ($3::uuid IS NULL OR dct.id = $3::uuid)
+    AND ($4::uuid IS NULL OR sc.id = $4::uuid)
+    AND (NOT $5::boolean OR f.id = ANY($6::uuid[]))
+)
+SELECT FALSE AS is_sub_county, district_id, district_name,
+       NULL::uuid AS sub_county_id, NULL::text AS sub_county_name,
+       sum(metric_value)::text AS cases, count(DISTINCT facility_id) AS facilities
+FROM facts GROUP BY district_id, district_name
+UNION ALL
+SELECT TRUE, district_id, district_name, sub_county_id, sub_county_name,
+       sum(metric_value)::text, count(DISTINCT facility_id)
+FROM facts WHERE sub_county_id IS NOT NULL
+GROUP BY district_id, district_name, sub_county_id, sub_county_name
+ORDER BY 1, 3, 5
+`
+
+type SummarizeFacilityWeeklyDiseaseMetricsByAreaParams struct {
+	EpiWeekID          uuid.UUID     `json:"epi_week_id"`
+	RegionID           uuid.NullUUID `json:"region_id"`
+	DistrictID         uuid.NullUUID `json:"district_id"`
+	SubCountyID        uuid.NullUUID `json:"sub_county_id"`
+	Scoped             bool          `json:"scoped"`
+	AllowedFacilityIds []uuid.UUID   `json:"allowed_facility_ids"`
+}
+
+type SummarizeFacilityWeeklyDiseaseMetricsByAreaRow struct {
+	IsSubCounty   bool           `json:"is_sub_county"`
+	DistrictID    uuid.UUID      `json:"district_id"`
+	DistrictName  string         `json:"district_name"`
+	SubCountyID   uuid.NullUUID  `json:"sub_county_id"`
+	SubCountyName sql.NullString `json:"sub_county_name"`
+	Cases         string         `json:"cases"`
+	Facilities    int64          `json:"facilities"`
+}
+
+// Reported cases and reporting facilities per district and per sub-county for
+// one week: the dashboard map's tooltips, without sending every facility row.
+// Counts disease facts with a non-negative value, as the map always has.
+// The area filters are optional; when scoped, only the health context's facilities count.
+func (q *Queries) SummarizeFacilityWeeklyDiseaseMetricsByArea(ctx context.Context, arg SummarizeFacilityWeeklyDiseaseMetricsByAreaParams) ([]SummarizeFacilityWeeklyDiseaseMetricsByAreaRow, error) {
+	rows, err := q.db.QueryContext(ctx, summarizeFacilityWeeklyDiseaseMetricsByArea,
+		arg.EpiWeekID,
+		arg.RegionID,
+		arg.DistrictID,
+		arg.SubCountyID,
+		arg.Scoped,
+		pq.Array(arg.AllowedFacilityIds),
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SummarizeFacilityWeeklyDiseaseMetricsByAreaRow{}
+	for rows.Next() {
+		var i SummarizeFacilityWeeklyDiseaseMetricsByAreaRow
+		if err := rows.Scan(
+			&i.IsSubCounty,
+			&i.DistrictID,
+			&i.DistrictName,
+			&i.SubCountyID,
+			&i.SubCountyName,
+			&i.Cases,
+			&i.Facilities,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertFacilityWeeklyDiseaseMetric = `-- name: UpsertFacilityWeeklyDiseaseMetric :one
 INSERT INTO facility_weekly_metrics (
   source_record_id,
