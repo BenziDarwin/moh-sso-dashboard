@@ -49,7 +49,7 @@ async function fixture(page, hybrid = false) {
       : path.endsWith("/notifications/count/unread")
         ? { count: 0 }
         : path.endsWith("/surveillance/weeks")
-          ? [{ id: weekId, epi_year: new Date().getFullYear(), epi_week: 1 }]
+          ? [{ id: weekId, epi_year: 2026, epi_week: 1, week_end_date: "2026-01-04" }]
           : path.endsWith("/surveillance/diseases")
             ? diseases
             : path.includes("/weekly-statuses/")
@@ -177,8 +177,8 @@ for (const width of [390, 1440]) {
         json: {
           success: true,
           data: [
-            { id: weekId, epi_year: 2026, epi_week: 1 },
-            { id: otherWeek, epi_year: 2026, epi_week: 53 },
+            { id: weekId, epi_year: 2026, epi_week: 1, week_end_date: "2026-01-04" },
+            { id: otherWeek, epi_year: 2026, epi_week: 53, week_end_date: "2026-11-29" },
           ],
         },
       }),
