@@ -10,6 +10,10 @@ Route-based applications keep owning their screens, and shared React controls ar
 still plain imports. Extensions are for features that one module places inside
 another module's screen.
 
+To write an extension, start with the [authoring guide](portal-extension-authoring.md).
+To turn the pilot on or off in a deployment, see the
+[operator runbook](operations/portal-extensions-runbook.md).
+
 The plan and task list are in [PR #268](https://github.com/mohuganda/moh-sso-dashboard/pull/268)
 (`docs/portal-extension-system-plan.md`). This document is the contract (EXT-01).
 The registry and resolver (EXT-02) are in `@moh-sso/microfrontend`
@@ -25,7 +29,7 @@ The registry and resolver (EXT-02) are in `@moh-sso/microfrontend`
 | EXT-04 | `ExtensionSlot` renderer | Done |
 | EXT-05 | First dashboard extension | Done (behind `dashboardExtensions`) |
 | EXT-06 | Production packaging and browser checks | Done |
-| EXT-07 | Authoring guide and pilot flag | Not started |
+| EXT-07 | Authoring guide and pilot flag | Done: [authoring guide](portal-extension-authoring.md), [operator runbook](operations/portal-extensions-runbook.md) |
 
 Admin Overview has the pilot slot, `admin.home.widgets`, with Report Scheduler's
 scheduled-reports summary as its first extension. It is off unless the deployment
@@ -451,7 +455,8 @@ The pilot slot is **`admin.home.widgets`** on **Admin Overview** (`/admin/home`,
   page is exactly as it is today.
 - **Flag.** The pilot is behind a disabled-by-default flag, `dashboardExtensions`, in
   the served `config.js`; turning it off restores the current page without a release.
-  EXT-07 documents it for operators.
+  The [operator runbook](operations/portal-extensions-runbook.md) covers enabling,
+  verifying, configuring and disabling it.
 
 ### The first extension: scheduled reports
 
