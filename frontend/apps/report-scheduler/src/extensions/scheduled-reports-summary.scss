@@ -1,0 +1,56 @@
+.moh-scheduled-reports-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--cds-layer-01, #f4f4f4);
+  min-width: 0;
+
+  &__title {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.375;
+    margin: 0;
+  }
+
+  &__count,
+  &__empty {
+    margin: 0;
+    color: var(--cds-text-secondary, #525252);
+  }
+
+  &__count strong {
+    color: var(--cds-text-primary, #161616);
+    font-size: 1.25rem;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.25rem 1rem;
+      min-width: 0;
+    }
+  }
+
+  &__name {
+    overflow-wrap: anywhere;
+  }
+
+  &__when {
+    color: var(--cds-text-secondary, #525252);
+    white-space: nowrap;
+  }
+
+  .cds--btn {
+    align-self: flex-start;
+  }
+}

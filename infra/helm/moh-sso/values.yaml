@@ -131,6 +131,10 @@ backend:
 # --------------------------------------------------
 frontend:
   sidePanelDocking: true
+  # Extension widgets on the Admin Overview (docs/portal-extension-system.md). Off by default.
+  dashboardExtensions: false
+  # Per-slot configuration: remove, add, configure and order instances.
+  extensionSlots: {}
   enabled: true
 
   replicas: 1

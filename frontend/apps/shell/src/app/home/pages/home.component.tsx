@@ -28,6 +28,7 @@ import { NotificationsTable } from "@/app/notifications/components/Notifications
 import { PERMISSIONS, selectUser, useAuthorization } from "@moh-sso/auth";
 import { setActiveClient } from "@moh-sso/state";
 import { buildAccessibleLauncherEntries } from "@/app/access/accessClients";
+import { AdminHomeWidgets } from "@/app/extensions/AdminHomeWidgets";
 
 const ClientFormPanel = lazy(() =>
   import("@moh-sso/clients").then((module) => ({ default: module.ClientFormPanel })),
@@ -391,6 +392,8 @@ export default function HomePage() {
             </div>
           </section>
         )}
+
+        <AdminHomeWidgets />
 
         {canReadNotifications && (
           <Tile className="home-notifications">

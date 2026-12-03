@@ -23,11 +23,13 @@ The registry and resolver (EXT-02) are in `@moh-sso/microfrontend`
 | EXT-02 | Shared registry and configuration resolver | Done |
 | EXT-03 | Parcel lifecycle and runtime services | Done |
 | EXT-04 | `ExtensionSlot` renderer | Done |
-| EXT-05 | First dashboard extension | Not started |
+| EXT-05 | First dashboard extension | Done (behind `dashboardExtensions`) |
 | EXT-06 | Production packaging and browser checks | Not started |
 | EXT-07 | Authoring guide and pilot flag | Not started |
 
-No screen has a slot yet; the pilot slot on Admin Overview arrives with EXT-05.
+Admin Overview has the pilot slot, `admin.home.widgets`, with Report Scheduler's
+scheduled-reports summary as its first extension. It is off unless the deployment
+sets `dashboardExtensions` (see [Pilot host](#pilot-host)).
 
 ## Example
 
@@ -423,8 +425,64 @@ The pilot slot is **`admin.home.widgets`** on **Admin Overview** (`/admin/home`,
 - **Empty state.** When the slot resolves to no instances, because of access, the
   pilot flag being off, or configuration, the section is not rendered at all and the
   page is exactly as it is today.
-- **Flag.** The pilot is behind a disabled-by-default feature flag (EXT-07); turning
-  it off restores the current page without a release.
+- **Flag.** The pilot is behind a disabled-by-default flag, `dashboardExtensions`, in
+  the served `config.js`; turning it off restores the current page without a release.
+  EXT-07 documents it for operators.
+
+### The first extension: scheduled reports
+
+`report-scheduler.scheduled-reports-summary` is a read-only card: the number of the
+user's schedules and the next runs, with a link to the Report Scheduler. It reads the
+existing `GET /report-scheduler/schedules` (guarded by `report_scheduler:read`), not the
+overview endpoint, which needs `report_scheduler:history`.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `limit` | `5` | How many upcoming runs to list (1 to 20). |
+| `enabledOnly` | `true` | Count and list only enabled schedules. |
+
+Its states: a loading line while the request runs; "No active scheduled reports." when
+there are none; "Scheduled reports could not be loaded." with **Try again** on an error;
+and "You don't have access to scheduled reports." without a retry on a 403. A user
+without the permission or system never loads its code or calls the API.
+
+**How it is packaged.** An app that contributes extensions has `src/extensions.ts`,
+exporting `extensions: ExtensionDefinition[]`. The build publishes it as a small entry,
+`dist/extensions.js` (package export `./extensions`, import map
+`@moh-sso/<app>/extensions`), that holds metadata only and no styles. Each `load` is a
+dynamic import of the widget's own chunk, which brings the app's CSS when a slot first
+shows it. The widget uses neither the app's routes nor its layout.
+
+**How the shell loads it.** `frontend/apps/shell/src/app/extensions/extension-host.ts`
+registers the slot, then imports each contributor's `extensions` entry through the
+import map at run time. In the Vite dev server it uses `/@id/` instead. A contributor
+that fails to load is skipped with a console warning. The shell builds against the
+production-pinned `@moh-sso/microfrontend`, so it looks the extension API up instead of
+importing it by name. Until a release that includes the API is pinned, production
+renders no slot, even with the flag on.
+
+**Configuring it.** `extensionSlots` in `config.js` is the deployment layer, keyed by
+slot name. For example, to hide the widget:
+
+```js
+extensionSlots: { "admin.home.widgets": { remove: ["report-scheduler.scheduled-reports-summary"] } }
+```
+
+To list one run, and add a second instance that counts all schedules, placed first:
+
+```js
+extensionSlots: {
+  "admin.home.widgets": {
+    configure: { "report-scheduler.scheduled-reports-summary": { limit: 1 } },
+    add: [{ extension: "report-scheduler.scheduled-reports-summary", key: "all", order: 0,
+            settings: { enabledOnly: false } }],
+  },
+}
+```
+
+Docker Compose takes `FRONTEND_DASHBOARD_EXTENSIONS=true` and `FRONTEND_EXTENSION_SLOTS`
+(a JSON object; an invalid one stops the container). Helm takes
+`frontend.dashboardExtensions` and `frontend.extensionSlots`.
 
 ## Trust
 
