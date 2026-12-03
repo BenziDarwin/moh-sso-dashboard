@@ -13,7 +13,7 @@ first widget is Report Scheduler's scheduled-reports summary. Each widget appear
 users who meet its requirements; for the summary, that is `report_scheduler:read` and the
 `data-statistics` system.
 
-Three more slots have no contributing module yet, so turning the setting on changes
+More slots have no contributing module yet, so turning the setting on changes
 nothing in them until one does:
 
 | Slot | Where | Shows at most |
@@ -21,6 +21,7 @@ nothing in them until one does:
 | `shell.header.actions` | The primary navigation bar of every signed-in page, before the portal's own actions | 4 |
 | `admin.home.quick-actions` | Admin Overview, in Quick actions, after the portal's own cards | 6 |
 | `shell.account.links` | The "Your account" panel, after the portal's own links | 6 |
+| `settings.home.sections` | The Settings overview, after the portal's own sections | 8 |
 
 Two runtime settings in the served `config.js` control it:
 

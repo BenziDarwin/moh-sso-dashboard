@@ -158,6 +158,21 @@
   gap: 1rem;
 }
 
+// Module settings cards: a second block of the same grid, after the portal's own.
+.settings-card-grid + .settings-card-grid--extensions {
+  margin-top: 1rem;
+}
+
+.settings-card-grid__extension {
+  display: flex;
+  min-width: 0;
+}
+
+.settings-card-grid__extension > * {
+  flex: 1;
+  min-width: 0;
+}
+
 .settings-toggle-list {
   display: grid;
   gap: 1rem;
