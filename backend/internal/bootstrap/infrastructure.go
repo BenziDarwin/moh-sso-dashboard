@@ -124,6 +124,7 @@ func initDatabases(ctx context.Context, cfg *config.Config) (databases, error) {
 	}
 	registry := geography.NewReplicator(dbs.Primary, dbs.Observatory)
 	dbs.registry = registry
+	diagnoser := &observatoryDiagnoser{}
 	dbs.observatory = startObservatoryMonitor(ctx, 15*time.Second, dbs.Observatory.PingContext,
 		func(ctx context.Context) error {
 			if err := db.PrepareObservatorySchema(ctx, dbs.Observatory, observatorySchema); err != nil {
@@ -134,8 +135,10 @@ func initDatabases(ctx context.Context, cfg *config.Config) (databases, error) {
 				return err
 			}
 			if err := db.MigrateDBContext(ctx, dbs.Observatory, "file://internal/db/surveillance_migrations"); err != nil {
+				diagnoser.report(ctx, dbs.Observatory, observatorySchema)
 				return err
 			}
+			diagnoser.last = "" // log the next failure even if it repeats an earlier one
 			return registry.Sync(ctx)
 		}, registry.Refresh)
 	return dbs, nil

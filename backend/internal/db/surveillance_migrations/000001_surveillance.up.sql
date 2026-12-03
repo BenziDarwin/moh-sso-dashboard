@@ -1,7 +1,15 @@
 -- Surveillance-owned schema. Document IDs are opaque references to the primary database.
+--
+-- Every statement tolerates objects that already exist, so an Observatory whose
+-- tables were created outside these migrations (for example copied in by a data
+-- tool) migrates instead of failing on "already exists" and leaving this version
+-- dirty. Existing tables are not altered to match: the backend logs the keys and
+-- constraints they lack (see docs/surveillance-database.md). On a fresh database
+-- the result is the same schema as before. The seeds supply ids and timestamps
+-- and skip existing rows, so they need neither defaults nor unique constraints.
 
 -- Source: 000007_create_schema_regions.up.sql
-CREATE TABLE regions (
+CREATE TABLE IF NOT EXISTS regions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL UNIQUE,
   code TEXT,
@@ -12,7 +20,7 @@ CREATE TABLE regions (
 
 
 -- Source: 000008_create_schema_districts.up.sql
-CREATE TABLE districts (
+CREATE TABLE IF NOT EXISTS districts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL UNIQUE,
   region_id UUID REFERENCES regions(id) ON DELETE
@@ -26,7 +34,7 @@ CREATE TABLE districts (
 
 
 -- Source: 000009_create_schema_sub_counties.up.sql
-CREATE TABLE sub_counties (
+CREATE TABLE IF NOT EXISTS sub_counties (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
   district_id UUID NOT NULL REFERENCES districts(id) ON DELETE CASCADE,
@@ -39,7 +47,7 @@ CREATE TABLE sub_counties (
 
 
 -- Source: 000010_create_schema_facilities.up.sql
-CREATE TABLE facilities (
+CREATE TABLE IF NOT EXISTS facilities (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   external_id TEXT UNIQUE, -- from source, e.g. record systems if available
   name TEXT NOT NULL,
@@ -60,7 +68,7 @@ CREATE TABLE facilities (
 
 
 -- Source: 000011_create_schema_diseases.up.sql
-CREATE TABLE diseases (
+CREATE TABLE IF NOT EXISTS diseases (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL UNIQUE,
   short_name TEXT,
@@ -72,8 +80,9 @@ CREATE TABLE diseases (
 );
 
 INSERT INTO
-  diseases (name, short_name, code, category, is_active)
-VALUES
+  diseases (id, name, short_name, code, category, is_active, created_at, updated_at)
+SELECT gen_random_uuid(), v.name, v.short_name, v.code, v.category, v.is_active, now(), now()
+FROM (VALUES
   (
     'Acute Flaccid Paralysis',
     NULL,
@@ -93,11 +102,9 @@ VALUES
   ('Plague', NULL, NULL, NULL, TRUE),
   ('Schistosomiasis', NULL, NULL, NULL, TRUE),
   ('Trachoma', NULL, NULL, NULL, TRUE),
-  ('Yellow Fever', NULL, NULL, NULL, TRUE) ON CONFLICT (name) DO
-UPDATE
-SET
-  is_active = TRUE,
-  updated_at = now();
+  ('Yellow Fever', NULL, NULL, NULL, TRUE)
+) AS v(name, short_name, code, category, is_active)
+WHERE NOT EXISTS (SELECT 1 FROM diseases d WHERE d.name = v.name);
 
 -- Source: 000012_create_schema_epi_weeks.up.sql
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -129,25 +136,30 @@ generated_weeks AS (
     ) AS week_start
 )
 INSERT INTO epi_weeks (
+    id,
     epi_year,
     epi_week,
     week_start_date,
-    week_end_date
+    week_end_date,
+    created_at
 )
 SELECT
-    EXTRACT(ISOYEAR FROM week_start_date)::INT,
-    EXTRACT(WEEK FROM week_start_date)::INT,
-    week_start_date,
-    week_end_date
-FROM generated_weeks
-WHERE EXTRACT(ISOYEAR FROM week_start_date)::INT = epi_year
-ON CONFLICT (epi_year, epi_week)
-DO UPDATE SET
-    week_start_date = EXCLUDED.week_start_date,
-    week_end_date = EXCLUDED.week_end_date;
+    gen_random_uuid(),
+    EXTRACT(ISOYEAR FROM g.week_start_date)::INT,
+    EXTRACT(WEEK FROM g.week_start_date)::INT,
+    g.week_start_date,
+    g.week_end_date,
+    now()
+FROM generated_weeks g
+WHERE EXTRACT(ISOYEAR FROM g.week_start_date)::INT = g.epi_year
+  AND NOT EXISTS (
+    SELECT 1 FROM epi_weeks e
+    WHERE e.epi_year = EXTRACT(ISOYEAR FROM g.week_start_date)::INT
+      AND e.epi_week = EXTRACT(WEEK FROM g.week_start_date)::INT
+  );
 
 -- Source: 000013_create_schema_indicators.up.sql
-CREATE TABLE indicators (
+CREATE TABLE IF NOT EXISTS indicators (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL UNIQUE,
   short_name TEXT,
@@ -159,14 +171,9 @@ CREATE TABLE indicators (
 );
 
 INSERT INTO
-  indicators (
-    name,
-    short_name,
-    code,
-    indicator_type,
-    is_active
-  )
-VALUES
+  indicators (id, name, short_name, code, indicator_type, is_active, created_at, updated_at)
+SELECT gen_random_uuid(), v.name, v.short_name, v.code, v.indicator_type, v.is_active, now(), now()
+FROM (VALUES
   ('Cases', NULL, NULL, NULL, TRUE),
   (
     'Cases Tested with Microscopy',
@@ -199,17 +206,20 @@ VALUES
     NULL,
     TRUE
   ),
-  ('RDT Positive Cases', NULL, NULL, NULL, TRUE) ON CONFLICT (name) DO
-UPDATE
-SET
-  is_active = TRUE,
-  updated_at = now();
+  ('RDT Positive Cases', NULL, NULL, NULL, TRUE)
+) AS v(name, short_name, code, indicator_type, is_active)
+WHERE NOT EXISTS (SELECT 1 FROM indicators i WHERE i.name = v.name);
 
 -- Source: 000014_weekly_status_schema.up.sql
 
-CREATE TYPE risk_level AS ENUM ('MAROON', 'RED', 'YELLOW', 'GREEN');
+DO $$
+BEGIN
+  IF to_regtype('risk_level') IS NULL THEN
+    CREATE TYPE risk_level AS ENUM ('MAROON', 'RED', 'YELLOW', 'GREEN');
+  END IF;
+END $$;
 
-CREATE TABLE weekly_status (
+CREATE TABLE IF NOT EXISTS weekly_status (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
   region_id UUID REFERENCES regions(id) ON DELETE CASCADE,
@@ -260,7 +270,7 @@ CREATE TABLE weekly_status (
   )
 );
 
-CREATE UNIQUE INDEX uq_weekly_status_national_disease
+CREATE UNIQUE INDEX IF NOT EXISTS uq_weekly_status_national_disease
 ON weekly_status (disease_id, epi_week_id)
 WHERE
   region_id IS NULL
@@ -268,7 +278,7 @@ WHERE
   AND sub_county_id IS NULL
   AND disease_id IS NOT NULL;
 
-CREATE UNIQUE INDEX uq_weekly_status_national_indicator
+CREATE UNIQUE INDEX IF NOT EXISTS uq_weekly_status_national_indicator
 ON weekly_status (indicator_id, epi_week_id)
 WHERE
   region_id IS NULL
@@ -276,7 +286,7 @@ WHERE
   AND sub_county_id IS NULL
   AND indicator_id IS NOT NULL;
 
-CREATE UNIQUE INDEX uq_weekly_status_region_disease
+CREATE UNIQUE INDEX IF NOT EXISTS uq_weekly_status_region_disease
 ON weekly_status (region_id, disease_id, epi_week_id)
 WHERE
   region_id IS NOT NULL
@@ -284,7 +294,7 @@ WHERE
   AND sub_county_id IS NULL
   AND disease_id IS NOT NULL;
 
-CREATE UNIQUE INDEX uq_weekly_status_region_indicator
+CREATE UNIQUE INDEX IF NOT EXISTS uq_weekly_status_region_indicator
 ON weekly_status (region_id, indicator_id, epi_week_id)
 WHERE
   region_id IS NOT NULL
@@ -292,7 +302,7 @@ WHERE
   AND sub_county_id IS NULL
   AND indicator_id IS NOT NULL;
 
-CREATE UNIQUE INDEX uq_weekly_status_district_disease
+CREATE UNIQUE INDEX IF NOT EXISTS uq_weekly_status_district_disease
 ON weekly_status (district_id, disease_id, epi_week_id)
 WHERE
   region_id IS NOT NULL
@@ -300,7 +310,7 @@ WHERE
   AND sub_county_id IS NULL
   AND disease_id IS NOT NULL;
 
-CREATE UNIQUE INDEX uq_weekly_status_district_indicator
+CREATE UNIQUE INDEX IF NOT EXISTS uq_weekly_status_district_indicator
 ON weekly_status (district_id, indicator_id, epi_week_id)
 WHERE
   region_id IS NOT NULL
@@ -308,7 +318,7 @@ WHERE
   AND sub_county_id IS NULL
   AND indicator_id IS NOT NULL;
 
-CREATE UNIQUE INDEX uq_weekly_status_sub_county_disease
+CREATE UNIQUE INDEX IF NOT EXISTS uq_weekly_status_sub_county_disease
 ON weekly_status (sub_county_id, disease_id, epi_week_id)
 WHERE
   region_id IS NOT NULL
@@ -316,7 +326,7 @@ WHERE
   AND sub_county_id IS NOT NULL
   AND disease_id IS NOT NULL;
 
-CREATE UNIQUE INDEX uq_weekly_status_sub_county_indicator
+CREATE UNIQUE INDEX IF NOT EXISTS uq_weekly_status_sub_county_indicator
 ON weekly_status (sub_county_id, indicator_id, epi_week_id)
 WHERE
   region_id IS NOT NULL
@@ -324,24 +334,29 @@ WHERE
   AND sub_county_id IS NOT NULL
   AND indicator_id IS NOT NULL;
 
-CREATE INDEX idx_weekly_status_week ON weekly_status(epi_week_id);
-CREATE INDEX idx_weekly_status_region ON weekly_status(region_id);
-CREATE INDEX idx_weekly_status_district ON weekly_status(district_id);
-CREATE INDEX idx_weekly_status_sub_county ON weekly_status(sub_county_id);
-CREATE INDEX idx_weekly_status_disease ON weekly_status(disease_id);
-CREATE INDEX idx_weekly_status_indicator ON weekly_status(indicator_id);
-CREATE INDEX idx_weekly_status_status ON weekly_status(status);
+CREATE INDEX IF NOT EXISTS idx_weekly_status_week ON weekly_status(epi_week_id);
+CREATE INDEX IF NOT EXISTS idx_weekly_status_region ON weekly_status(region_id);
+CREATE INDEX IF NOT EXISTS idx_weekly_status_district ON weekly_status(district_id);
+CREATE INDEX IF NOT EXISTS idx_weekly_status_sub_county ON weekly_status(sub_county_id);
+CREATE INDEX IF NOT EXISTS idx_weekly_status_disease ON weekly_status(disease_id);
+CREATE INDEX IF NOT EXISTS idx_weekly_status_indicator ON weekly_status(indicator_id);
+CREATE INDEX IF NOT EXISTS idx_weekly_status_status ON weekly_status(status);
 
 -- Source: 000015_create_schema_alerts.up.sql
-CREATE TYPE alert_status AS ENUM (
-    'NEW',
-    'ACKNOWLEDGE',
-    'INVESTIGATING',
-    'RESOLVED',
-    'CLOSED'
-);
+DO $$
+BEGIN
+  IF to_regtype('alert_status') IS NULL THEN
+    CREATE TYPE alert_status AS ENUM (
+        'NEW',
+        'ACKNOWLEDGE',
+        'INVESTIGATING',
+        'RESOLVED',
+        'CLOSED'
+    );
+  END IF;
+END $$;
 
-CREATE TABLE alerts (
+CREATE TABLE IF NOT EXISTS alerts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   external_id TEXT UNIQUE,
   disease_id UUID NOT NULL REFERENCES diseases(id) ON DELETE RESTRICT,
@@ -358,14 +373,14 @@ CREATE TABLE alerts (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_alerts_disease ON alerts(disease_id);
-CREATE INDEX idx_alerts_district ON alerts(district_id);
-CREATE INDEX idx_alerts_week ON alerts(epi_week_id);
-CREATE INDEX idx_alerts_created_on ON alerts(created_on);
-CREATE INDEX idx_alerts_status ON alerts(status);
+CREATE INDEX IF NOT EXISTS idx_alerts_disease ON alerts(disease_id);
+CREATE INDEX IF NOT EXISTS idx_alerts_district ON alerts(district_id);
+CREATE INDEX IF NOT EXISTS idx_alerts_week ON alerts(epi_week_id);
+CREATE INDEX IF NOT EXISTS idx_alerts_created_on ON alerts(created_on);
+CREATE INDEX IF NOT EXISTS idx_alerts_status ON alerts(status);
 
 -- Source: 000016_create_schema_surveillance_import_batches.up.sql
-CREATE TABLE surveillance_import_batches (
+CREATE TABLE IF NOT EXISTS surveillance_import_batches (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   source_name TEXT NOT NULL,
   file_name TEXT,
@@ -381,12 +396,18 @@ CREATE TABLE surveillance_import_batches (
   document_id UUID
 );
 
-ALTER TABLE surveillance_import_batches
-ADD CONSTRAINT surveillance_import_batches_status_chk
-CHECK (status IN ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED'));
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'surveillance_import_batches'::regclass
+                 AND conname = 'surveillance_import_batches_status_chk') THEN
+    ALTER TABLE surveillance_import_batches
+    ADD CONSTRAINT surveillance_import_batches_status_chk
+    CHECK (status IN ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED'));
+  END IF;
+END $$;
 
 -- Source: 000017_create_schema_surveillance_import_raw_rows.up.sql
-CREATE TABLE surveillance_import_raw_rows (
+CREATE TABLE IF NOT EXISTS surveillance_import_raw_rows (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   batch_id UUID NOT NULL REFERENCES surveillance_import_batches(id) ON DELETE CASCADE,
   row_number INT NOT NULL,
@@ -394,20 +415,27 @@ CREATE TABLE surveillance_import_raw_rows (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_surveillance_import_raw_rows_batch ON surveillance_import_raw_rows(batch_id);
-CREATE INDEX idx_surveillance_import_raw_rows_payload ON surveillance_import_raw_rows USING GIN(payload);
+CREATE INDEX IF NOT EXISTS idx_surveillance_import_raw_rows_batch ON surveillance_import_raw_rows(batch_id);
+-- The GIN index on payload that used to be created here is dropped again by
+-- 000002; it is no longer built, which on an existing table would be slow.
 
 
 ALTER TABLE surveillance_import_raw_rows
-ADD COLUMN status TEXT NOT NULL DEFAULT 'PENDING',
-ADD COLUMN error_message TEXT;
+ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'PENDING',
+ADD COLUMN IF NOT EXISTS error_message TEXT;
 
-ALTER TABLE surveillance_import_raw_rows
-ADD CONSTRAINT surveillance_import_raw_rows_status_chk
-CHECK (status IN ('PENDING', 'PROCESSED', 'FAILED'));
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'surveillance_import_raw_rows'::regclass
+                 AND conname = 'surveillance_import_raw_rows_status_chk') THEN
+    ALTER TABLE surveillance_import_raw_rows
+    ADD CONSTRAINT surveillance_import_raw_rows_status_chk
+    CHECK (status IN ('PENDING', 'PROCESSED', 'FAILED'));
+  END IF;
+END $$;
 
 -- Source: 000018_create_schema_facility_weekly_metrics.up.sql
-CREATE TABLE facility_weekly_metrics (
+CREATE TABLE IF NOT EXISTS facility_weekly_metrics (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   source_record_id TEXT,
   -- original record_id from source file
@@ -427,28 +455,28 @@ CREATE TABLE facility_weekly_metrics (
   UNIQUE(source_record_id)
 );
 
-CREATE INDEX idx_facility_metrics_week
+CREATE INDEX IF NOT EXISTS idx_facility_metrics_week
 ON facility_weekly_metrics(epi_week_id);
 
-CREATE INDEX idx_facility_metrics_disease
+CREATE INDEX IF NOT EXISTS idx_facility_metrics_disease
 ON facility_weekly_metrics(disease_id);
 
-CREATE INDEX idx_facility_metrics_indicator
+CREATE INDEX IF NOT EXISTS idx_facility_metrics_indicator
 ON facility_weekly_metrics(indicator_id);
 
-CREATE INDEX idx_facility_metrics_facility
+CREATE INDEX IF NOT EXISTS idx_facility_metrics_facility
 ON facility_weekly_metrics(facility_id);
 
-CREATE UNIQUE INDEX uq_facility_weekly_metrics_disease
+CREATE UNIQUE INDEX IF NOT EXISTS uq_facility_weekly_metrics_disease
 ON facility_weekly_metrics (facility_id, disease_id, epi_week_id)
 WHERE disease_id IS NOT NULL;
 
-CREATE UNIQUE INDEX uq_facility_weekly_metrics_indicator
+CREATE UNIQUE INDEX IF NOT EXISTS uq_facility_weekly_metrics_indicator
 ON facility_weekly_metrics (facility_id, indicator_id, epi_week_id)
 WHERE indicator_id IS NOT NULL;
 
 -- Source: 000019_disease_indicator_schema.up.sql
-CREATE TABLE disease_indicators (
+CREATE TABLE IF NOT EXISTS disease_indicators (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   disease_id UUID NOT NULL REFERENCES diseases(id) ON DELETE CASCADE,
   indicator_id UUID NOT NULL REFERENCES indicators(id) ON DELETE CASCADE,
@@ -459,8 +487,9 @@ CREATE TABLE disease_indicators (
 );
 
 INSERT INTO
-  disease_indicators (disease_id, indicator_id, is_active)
-VALUES
+  disease_indicators (id, disease_id, indicator_id, is_active, created_at, updated_at)
+SELECT gen_random_uuid(), v.disease_id, v.indicator_id, v.is_active, now(), now()
+FROM (VALUES
   (
     (
       SELECT
@@ -726,8 +755,8 @@ VALUES
         name = 'Cases'
     ),
     TRUE
-  ) ON CONFLICT (disease_id, indicator_id) DO
-UPDATE
-SET
-  is_active = TRUE,
-  updated_at = now();
+  )
+) AS v(disease_id, indicator_id, is_active)
+WHERE NOT EXISTS (
+  SELECT 1 FROM disease_indicators di WHERE di.disease_id = v.disease_id AND di.indicator_id = v.indicator_id
+);
