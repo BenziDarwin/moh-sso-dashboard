@@ -1,7 +1,8 @@
 # Portal extensions: operator runbook
 
-This runbook covers enabling, configuring and disabling the extension widgets on the
-Admin Overview (`/admin/home`) without editing application source or rebuilding. For how
+This runbook covers enabling, configuring and disabling the extension slots (the
+widgets on the Admin Overview, `/admin/home`, and the actions on the primary navigation
+bar) without editing application source or rebuilding. For how
 the system works, see [portal-extension-system.md](../portal-extension-system.md); for
 writing extensions, see [portal-extension-authoring.md](../portal-extension-authoring.md).
 
@@ -12,11 +13,16 @@ first widget is Report Scheduler's scheduled-reports summary. Each widget appear
 users who meet its requirements; for the summary, that is `report_scheduler:read` and the
 `data-statistics` system.
 
+The second slot, `shell.header.actions`, sits on the primary navigation bar of every
+signed-in page, before the portal's own actions. No module contributes to it yet, so
+turning the setting on changes nothing there until one does; it shows at most four
+actions.
+
 Two runtime settings in the served `config.js` control it:
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| `dashboardExtensions` | `false` | `true` shows the slot. `false` leaves the Admin Overview exactly as it was before extensions. |
+| `dashboardExtensions` | `false` | `true` shows the slots. `false` leaves the Admin Overview and the navigation bar exactly as they were before extensions. |
 | `extensionSlots` | `{}` | Per-slot configuration: hide, add, configure and reorder widgets. Ignored while `dashboardExtensions` is `false`. |
 
 `config.js` is served with `Cache-Control: no-store`, so a change takes effect when users

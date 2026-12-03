@@ -43,6 +43,7 @@ import { RouteBreadcrumbBar } from "@/app/navigation/RouteBreadcrumbBar";
 import { useVersionInfo } from "@/app/version/useVersionInfo";
 import { HealthContextSelector } from "@/app/ui-containers/HealthContextSelector";
 import { ConnectedNotificationsAction } from "@/app/ui-containers/ConnectedNotificationsAction";
+import { HeaderExtensionActions } from "@/app/extensions/HeaderExtensionActions";
 
 import { PanelRouteReset } from "../PanelRouteReset";
 import "./admin-layout.scss";
@@ -171,9 +172,10 @@ function HeaderActions() {
   };
 
   // Keep this order in sync with UserHeader (packages/ui/src/shell/UserHeader.component.tsx):
-  // context selector, notifications, app switcher, account, logout.
+  // module actions, context selector, notifications, app switcher, account, logout.
   return (
     <>
+      <HeaderExtensionActions />
       <HealthContextSelector />
       <ConnectedNotificationsAction />
       <ConnectedAppMenu />

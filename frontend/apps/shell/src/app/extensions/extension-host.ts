@@ -4,6 +4,33 @@ import * as microfrontend from "@moh-sso/microfrontend";
 /** The Admin Overview's widget slot (docs/portal-extension-system.md). */
 export const ADMIN_HOME_WIDGETS = "admin.home.widgets";
 
+/** Actions on the primary navigation bar, before the portal's own actions. */
+export const SHELL_HEADER_ACTIONS = "shell.header.actions";
+
+type SlotDefinition = {
+  name: string;
+  owner: string;
+  description?: string;
+  maxInstances?: number;
+};
+
+/** The slots the shell renders. */
+const SHELL_SLOTS: SlotDefinition[] = [
+  {
+    name: ADMIN_HOME_WIDGETS,
+    owner: "@moh-sso/shell",
+    description: "Read-only summary widgets on the Admin Overview.",
+  },
+  {
+    name: SHELL_HEADER_ACTIONS,
+    owner: "@moh-sso/shell",
+    description:
+      "Compact actions on the primary navigation bar of every signed-in page, before the portal's own actions.",
+    // The bar is 48px high and shares its width with the portal's own actions.
+    maxInstances: 4,
+  },
+];
+
 /**
  * Modules whose `extensions` export contributes to the portal's slots. They load
  * through the import map at run time, so the shell does not bundle them, and a
@@ -14,7 +41,7 @@ const EXTENSION_MODULES = ["@moh-sso/report-scheduler/extensions"];
 type ExtensionDefinition = { id: string };
 
 type ExtensionRegistry = {
-  registerSlot(definition: { name: string; owner: string; description?: string }): boolean;
+  registerSlot(definition: SlotDefinition): boolean;
   registerExtension(definition: ExtensionDefinition): boolean;
   getSlot(name: string): unknown;
   getExtension(id: string): unknown;
@@ -33,6 +60,8 @@ export type ExtensionConfigurationLayer = {
   slots: Record<string, unknown>;
 };
 
+type ResolvedInstance = { instanceId: string; extensionId: string; title: string };
+
 export type ExtensionSlotComponent = ComponentType<{
   name: string;
   label: string;
@@ -40,7 +69,11 @@ export type ExtensionSlotComponent = ComponentType<{
   configuration?: readonly ExtensionConfigurationLayer[];
   services?: { navigate?: (to: string) => void; apiBaseUrl?: string };
   fallback?: ReactNode;
+  renderLoading?: (instance: ResolvedInstance) => ReactNode;
+  renderError?: (props: { instance: ResolvedInstance; retry: () => void }) => ReactNode;
   className?: string;
+  itemClassName?: string;
+  unstyled?: boolean;
 }>;
 
 export type ExtensionHost = {
@@ -89,12 +122,8 @@ export function loadExtensionHost(): Promise<ExtensionHost | null> {
     const { ExtensionSlot, getExtensionRegistry } = api;
     if (!ExtensionSlot || !getExtensionRegistry) return null;
     const registry = getExtensionRegistry();
-    if (!registry.getSlot(ADMIN_HOME_WIDGETS)) {
-      registry.registerSlot({
-        name: ADMIN_HOME_WIDGETS,
-        owner: "@moh-sso/shell",
-        description: "Read-only summary widgets on the Admin Overview.",
-      });
+    for (const slot of SHELL_SLOTS) {
+      if (!registry.getSlot(slot.name)) registry.registerSlot(slot);
     }
     await Promise.all(EXTENSION_MODULES.map((specifier) => registerModule(registry, specifier)));
     return { ExtensionSlot };

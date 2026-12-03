@@ -21,6 +21,10 @@ The working reference is Report Scheduler's scheduled-reports summary:
 The steps below add a second widget to the Admin Overview slot, `admin.home.widgets`: open
 issues by programme, from the Issue Tracker. Replace the names with your own.
 
+An action on the primary navigation bar follows the same steps, with
+`slot: "shell.header.actions"` and a compact control instead of a card (see
+[Navigation bar actions](portal-extension-system.md#navigation-bar-actions)).
+
 ### 1. Write the widget
 
 A widget is an ordinary React component. It receives its settings and the host's services
@@ -228,13 +232,14 @@ To try configuration, add `extensionSlots` to `config.js` (see [configure](#conf
 
 A host screen owns its slots. To add one in the shell:
 
-1. **Name it** `<area>.<screen>.<place>`, such as `admin.home.widgets`. Register it in
-   `loadExtensionHost` in `extension-host.ts`, with `owner: "@moh-sso/shell"` and a
-   description.
-2. **Render it** where the widgets belong, as `AdminHomeWidgets` does: pass an access
-   context built from the signed-in user, the deployment's configuration layer, and the
-   services. Render nothing when the slot has no instances, so the screen looks as it did
-   without extensions.
+1. **Name it** `<area>.<screen>.<place>`, such as `admin.home.widgets`. Add it to
+   `SHELL_SLOTS` in `extension-host.ts`, with `owner: "@moh-sso/shell"`, a description
+   and, where space is tight, `maxInstances`.
+2. **Render it** where the widgets belong, as `AdminHomeWidgets` and
+   `HeaderExtensionActions` do: `useShellExtensionSlot()` gives the slot component, an
+   access context built from the signed-in user, the services and the deployment's
+   configuration layer, or null while the slot is off. Render nothing when the slot has
+   no instances, so the screen looks as it did without extensions.
 3. **Gate it.** A new slot starts behind a disabled-by-default flag in `config.js`, as
    `dashboardExtensions` does.
 4. **Document it** in [portal-extension-system.md](portal-extension-system.md):

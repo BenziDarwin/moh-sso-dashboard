@@ -32,8 +32,9 @@ The registry and resolver (EXT-02) are in `@moh-sso/microfrontend`
 | EXT-07 | Authoring guide and pilot flag | Done: [authoring guide](portal-extension-authoring.md), [operator runbook](operations/portal-extensions-runbook.md) |
 
 Admin Overview has the pilot slot, `admin.home.widgets`, with Report Scheduler's
-scheduled-reports summary as its first extension. It is off unless the deployment
-sets `dashboardExtensions` (see [Pilot host](#pilot-host)).
+scheduled-reports summary as its first extension. The primary navigation bar has a
+second slot, `shell.header.actions` (see [Navigation bar actions](#navigation-bar-actions)).
+Both are off unless the deployment sets `dashboardExtensions` (see [Pilot host](#pilot-host)).
 
 ## Example
 
@@ -275,7 +276,8 @@ How it behaves:
   React extension stays in that instance. One broken extension never affects its
   siblings.
 - **Re-resolving.** The slot resolves again when `access`, `configuration` or the
-  registry changes. Instances that stay are kept, and get `update` only when their
+  registry changes, including a registration that lands between the slot's first
+  render and its subscription to the registry. Instances that stay are kept, and get `update` only when their
   settings, services or slot state actually change (settings are compared by
   content). Instances that leave are unmounted. Extensions become loaded only when
   they become visible.
@@ -512,6 +514,51 @@ extensionSlots: {
 Docker Compose takes `FRONTEND_DASHBOARD_EXTENSIONS=true` and `FRONTEND_EXTENSION_SLOTS`
 (a JSON object; an invalid one stops the container). Helm takes
 `frontend.dashboardExtensions` and `frontend.extensionSlots`.
+
+## Navigation bar actions
+
+The second shell slot is **`shell.header.actions`**, on the primary navigation bar.
+
+- **Where.** The header of every signed-in page: the admin layout (`/admin/*`,
+  `admin-layout.component.tsx`) and the user layout (`/apps/*`, `ConnectedUserHeader`).
+  It sits at the start of the global bar, before the portal's own actions: health
+  context, notifications, application switcher, account and logout. The public header
+  for signed-out visitors has no slot.
+- **Route policy.** That of the page: both layouts need a signed-in user. Each extension
+  adds its own requirements on top.
+- **Size.** `maxInstances` is 4: the bar is 48px high and shares its width with the
+  portal's own actions. Further instances are reported as `slot-full`.
+- **Empty state.** With no instances, nothing is rendered and the bar is exactly as it
+  was.
+- **Loading and errors.** An instance shows nothing while it loads, so the bar's own
+  actions do not move. One that fails shows a warning icon button,
+  "*Title* could not be shown. Try again", which loads it again.
+- **Flag.** The same `dashboardExtensions` switch as the Admin Overview widgets, with
+  `extensionSlots["shell.header.actions"]` as the deployment layer.
+
+**Writing a header action.** Render one 48px control that fills the item it is given:
+an icon button with an `aria-label`, styled like the bar's own actions (Carbon's
+`HeaderGlobalAction`, or a `button` with the `cds--header__action` class). Use
+`navigate` to open a portal page. Keep anything bigger, such as a list or a form, out
+of the bar: open a page, or a panel your extension renders itself.
+
+```ts
+registry.registerExtension({
+  id: "issue-tracker.report-issue",
+  module: "@moh-sso/issue-tracker",
+  apiVersion: EXTENSION_API_VERSION,
+  title: "Report an issue",
+  requirements: { requiredPermissions: ["portal:access"] },
+  defaultSlots: [{ slot: "shell.header.actions", order: 10 }],
+  load: () => import("./report-issue-action.parcel").then((m) => m.parcel),
+});
+```
+
+The shell's slot plumbing is shared by both slots: `SHELL_SLOTS` in `extension-host.ts`
+registers them, and `useShellExtensionSlot` supplies the host, access, services and
+configuration to `AdminHomeWidgets` and `HeaderExtensionActions`.
+`tests/browser/header-extensions.spec.mjs` covers placement in both layouts, access,
+failures, configuration, the instance cap and the layout at 390px and 1440px.
 
 ## Trust
 
