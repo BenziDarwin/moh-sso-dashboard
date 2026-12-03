@@ -29,4 +29,30 @@ export const extensions: ExtensionDefinition[] = [
     defaultSlots: [{ slot: "admin.home.widgets", order: 10 }],
     load: () => import("./extensions/scheduled-reports-summary").then((module) => module.parcel),
   },
+  {
+    id: "report-scheduler.my-scheduled-reports",
+    module: "@moh-sso/report-scheduler",
+    apiVersion: EXTENSION_API_VERSION,
+    title: "My scheduled reports",
+    requirements: {
+      requiredPermissions: ["report_scheduler:read"],
+      requiredSystems: ["data-statistics"],
+    },
+    defaultSlots: [{ slot: "shell.account.links", order: 10 }],
+    load: () => import("./extensions/scheduler-shortcuts").then((module) => module.linkParcel),
+  },
+  {
+    id: "report-scheduler.schedule-report",
+    module: "@moh-sso/report-scheduler",
+    apiVersion: EXTENSION_API_VERSION,
+    title: "Schedule a report",
+    // Creating a schedule needs report_scheduler:create, as on the Report Scheduler screen.
+    requirements: {
+      requiredPermissions: ["report_scheduler:create"],
+      requiredSystems: ["data-statistics"],
+    },
+    defaultSlots: [{ slot: "admin.home.quick-actions", order: 10 }],
+    load: () =>
+      import("./extensions/scheduler-shortcuts").then((module) => module.quickActionParcel),
+  },
 ];
