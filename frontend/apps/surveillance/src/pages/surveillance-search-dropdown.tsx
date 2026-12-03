@@ -45,7 +45,13 @@ export function SearchDropdown<T>({
         if (!query || inputValue === selectedText) return true;
         return itemToString(item).toLowerCase().includes(query);
       }}
-      onChange={({ selectedItem: next }) => onChange(next ?? null)}
+      onChange={({ selectedItem: next }) => {
+        // ComboBox also calls onChange to echo a new selectedItem prop (for one,
+        // while the page's options are rebuilt). Only report real changes.
+        const same =
+          (next == null) === (selectedItem == null) && itemToString(next) === selectedText;
+        if (!same) onChange(next ?? null);
+      }}
     />
   );
 }

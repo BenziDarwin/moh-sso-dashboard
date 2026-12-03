@@ -109,6 +109,11 @@ async function mapFixture(
       else data = typeof metrics === "function" ? await metrics(path.split("/").at(-2)) : metrics;
     } else if (path.endsWith("/surveillance/diseases")) data = diseases;
     else if (path.endsWith("/surveillance/regions")) data = [{ id: "bunyoro", name: "Bunyoro" }];
+    else if (path.endsWith("/surveillance/districts"))
+      data = [
+        { id: "city", name: "Hoima City", region_id: "bunyoro" },
+        { id: "alpha", name: "Alpha", region_id: "bunyoro" },
+      ];
     else if (path.endsWith("/regions/bunyoro/districts"))
       data = [
         { id: "city", name: "Hoima City" },
@@ -341,6 +346,20 @@ test("UBOS city divisions render without assigning district flags to sub-countie
     "HOIMA EAST DIVISION",
     "HOIMA WEST DIVISION",
   ]);
+  expect(errors).toEqual([]);
+});
+
+test("any district can be searched without a region, and choosing it selects its region", async ({
+  page,
+}) => {
+  const errors = await mapFixture(page);
+  await page.goto(base);
+  await choose(page, "District", "Alpha");
+  await expect(page.getByRole("combobox", { name: "Region", exact: true })).toHaveValue("Bunyoro");
+  await expect(page.getByRole("combobox", { name: "District", exact: true })).toHaveValue("Alpha");
+  const paths = page.locator(".surveillance-map__leaflet path.leaflet-interactive");
+  await paths.first().hover();
+  await expect(page.locator(".leaflet-tooltip")).toContainText("Twin");
   expect(errors).toEqual([]);
 });
 

@@ -39,6 +39,11 @@ type FilterOption = {
 type GenericFeatureCollection = FeatureCollection<Geometry, GeoJsonProperties>;
 
 const EMPTY_LIST: never[] = [];
+// The "All" options are constants: a searchable dropdown resets its text when its
+// selected option is a new object, which would wipe what the user is typing.
+const ALL_REGIONS: FilterOption = { value: "", label: "All regions" };
+const ALL_DISTRICTS: FilterOption = { value: "", label: "All districts" };
+const ALL_SUBCOUNTIES: FilterOption = { value: "", label: "All sub-counties" };
 
 const EMPTY_FEATURE_COLLECTION: GenericFeatureCollection = {
   type: "FeatureCollection",
@@ -282,10 +287,19 @@ function SurveillanceDashboardContent() {
     setSelectedSubCountyId("");
   }, []);
 
-  const handleDistrictChange = useCallback((districtId: string) => {
-    setSelectedDistrictId(districtId);
-    setSelectedSubCountyId("");
-  }, []);
+  // Without a region, the district list holds every district: choosing one
+  // selects its region too.
+  const handleDistrictChange = useCallback(
+    (districtId: string) => {
+      const regionId = allDistricts.find((item) => item.id === districtId)?.region_id;
+      if (districtId && regionId && regionId !== selectedRegionId) {
+        setSelectedRegionId(regionId);
+      }
+      setSelectedDistrictId(districtId);
+      setSelectedSubCountyId("");
+    },
+    [allDistricts, selectedRegionId],
+  );
 
   const loading =
     weeksLoading ||
@@ -320,10 +334,7 @@ function SurveillanceDashboardContent() {
 
   const regionOptions: FilterOption[] = useMemo(
     () => [
-      {
-        value: "",
-        label: "All regions",
-      },
+      ALL_REGIONS,
       ...regions.map((item) => ({
         value: item.id,
         label: item.name,
@@ -334,24 +345,23 @@ function SurveillanceDashboardContent() {
 
   const districtOptions: FilterOption[] = useMemo(
     () => [
-      {
-        value: "",
-        label: "All districts",
-      },
-      ...districts.map((item) => ({
+      ALL_DISTRICTS,
+      // From the full list, so a district chosen without a region stays listed
+      // while its region's own district list loads.
+      ...(allDistricts.length
+        ? allDistricts.filter((item) => !selectedRegionId || item.region_id === selectedRegionId)
+        : districts
+      ).map((item) => ({
         value: item.id,
         label: item.name,
       })),
     ],
-    [districts],
+    [selectedRegionId, districts, allDistricts],
   );
 
   const subCountyOptions: FilterOption[] = useMemo(
     () => [
-      {
-        value: "",
-        label: "All sub-counties",
-      },
+      ALL_SUBCOUNTIES,
       ...subcounties.map((item) => ({
         value: item.id,
         label: item.name,
