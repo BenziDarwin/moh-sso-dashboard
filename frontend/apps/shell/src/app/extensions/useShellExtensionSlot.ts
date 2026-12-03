@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
@@ -29,8 +29,10 @@ const CONFIGURATION: ExtensionConfigurationLayer[] = [
  * and the deployment's configuration. Null while the host loads, when this build has
  * no extension API, or when the deployment has not turned extension slots on
  * (`dashboardExtensions` in config.js).
+ *
+ * `onNavigate` runs before an extension navigates, e.g. to close the panel it is in.
  */
-export function useShellExtensionSlot() {
+export function useShellExtensionSlot({ onNavigate }: { onNavigate?: () => void } = {}) {
   const enabled = APP_CONFIG.dashboardExtensions === true;
   const user = useSelector(selectUser);
   const navigate = useNavigate();
@@ -57,11 +59,59 @@ export function useShellExtensionSlot() {
     }),
     [user],
   );
+  // Read through a ref, so a new callback each render does not update every instance.
+  const onNavigateRef = useRef(onNavigate);
+  onNavigateRef.current = onNavigate;
   const services = useMemo(
-    () => ({ navigate: (to: string) => navigate(to), apiBaseUrl: API.base }),
+    () => ({
+      navigate: (to: string) => {
+        onNavigateRef.current?.();
+        navigate(to);
+      },
+      apiBaseUrl: API.base,
+    }),
     [navigate],
   );
 
-  if (!enabled || !host) return null;
-  return { ExtensionSlot: host.ExtensionSlot, access, services, configuration: CONFIGURATION };
+  return useMemo(
+    () =>
+      enabled && host
+        ? {
+            ExtensionSlot: host.ExtensionSlot,
+            registry: host.registry,
+            access,
+            services,
+            configuration: CONFIGURATION,
+          }
+        : null,
+    [enabled, host, access, services],
+  );
+}
+
+export type ShellExtensionSlot = NonNullable<ReturnType<typeof useShellExtensionSlot>>;
+
+/**
+ * Whether the slot has anything to show this user, for a host that renders a
+ * heading or section around it only when it does.
+ */
+export function useSlotHasInstances(slot: ShellExtensionSlot | null, name: string) {
+  const [revision, setRevision] = useState(0);
+  const registry = slot?.registry;
+  useEffect(() => {
+    if (!registry) return undefined;
+    const bump = () => setRevision((current) => current + 1);
+    const unsubscribe = registry.subscribe(bump);
+    // Pick up a registration made before this subscription.
+    bump();
+    return unsubscribe;
+  }, [registry]);
+  return useMemo(
+    () =>
+      slot
+        ? slot.registry.resolveSlot(name, slot.access, slot.configuration).instances.length > 0
+        : false,
+    // The revision re-resolves after registrations change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [slot, name, revision],
+  );
 }

@@ -40,7 +40,8 @@
   color: var(--cds-text-secondary, #525252);
 }
 
-.shell-account__links {
+.shell-account__links,
+.shell-account__extensions {
   display: grid;
   gap: 0.75rem;
 
@@ -48,4 +49,10 @@
     max-width: none;
     width: 100%;
   }
+}
+
+// Contributed links fill their item, like the portal's own links.
+.shell-account__extension {
+  display: grid;
+  min-width: 0;
 }

@@ -7,6 +7,12 @@ export const ADMIN_HOME_WIDGETS = "admin.home.widgets";
 /** Actions on the primary navigation bar, before the portal's own actions. */
 export const SHELL_HEADER_ACTIONS = "shell.header.actions";
 
+/** Cards in the Admin Overview's Quick actions, after the portal's own. */
+export const ADMIN_HOME_QUICK_ACTIONS = "admin.home.quick-actions";
+
+/** Links in the "Your account" panel, after the portal's own. */
+export const SHELL_ACCOUNT_LINKS = "shell.account.links";
+
 type SlotDefinition = {
   name: string;
   owner: string;
@@ -29,6 +35,18 @@ const SHELL_SLOTS: SlotDefinition[] = [
     // The bar is 48px high and shares its width with the portal's own actions.
     maxInstances: 4,
   },
+  {
+    name: ADMIN_HOME_QUICK_ACTIONS,
+    owner: "@moh-sso/shell",
+    description: "Task shortcuts in the Admin Overview's Quick actions, after the portal's own.",
+    maxInstances: 6,
+  },
+  {
+    name: SHELL_ACCOUNT_LINKS,
+    owner: "@moh-sso/shell",
+    description: 'Personal links in the "Your account" panel, after the portal\'s own.',
+    maxInstances: 6,
+  },
 ];
 
 /**
@@ -45,6 +63,12 @@ type ExtensionRegistry = {
   registerExtension(definition: ExtensionDefinition): boolean;
   getSlot(name: string): unknown;
   getExtension(id: string): unknown;
+  resolveSlot(
+    name: string,
+    access: ExtensionAccess,
+    configuration?: readonly ExtensionConfigurationLayer[],
+  ): { instances: readonly unknown[] };
+  subscribe(listener: () => void): () => void;
 };
 
 export type ExtensionAccess = {
@@ -78,6 +102,7 @@ export type ExtensionSlotComponent = ComponentType<{
 
 export type ExtensionHost = {
   ExtensionSlot: ExtensionSlotComponent;
+  registry: Pick<ExtensionRegistry, "resolveSlot" | "subscribe">;
 };
 
 type ExtensionApi = {
@@ -126,7 +151,7 @@ export function loadExtensionHost(): Promise<ExtensionHost | null> {
       if (!registry.getSlot(slot.name)) registry.registerSlot(slot);
     }
     await Promise.all(EXTENSION_MODULES.map((specifier) => registerModule(registry, specifier)));
-    return { ExtensionSlot };
+    return { ExtensionSlot, registry };
   })();
   return hostPromise;
 }
