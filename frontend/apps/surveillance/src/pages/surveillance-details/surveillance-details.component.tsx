@@ -26,6 +26,7 @@ import type { DocumentResponse } from "@moh-sso/documents/types";
 import type { EpiWeek } from "../../types";
 import WeeklyCasesChart from "./surveillance-weekly-cases.component";
 import { useCompletedEpiWeeks } from "../surveillance-weeks";
+import { DiseasePanelExtensions } from "./surveillance-disease-panels.component";
 import "./surveillance-details.scss";
 
 function formatDiseaseName(value?: string) {
@@ -139,6 +140,24 @@ function DiseaseDetailsContent() {
 
   const selectedWeekId = selectedWeek?.id ?? "";
   const matchedDiseaseId = matchedDisease?.id ?? "";
+  const panelDisease = useMemo(
+    () =>
+      matchedDisease
+        ? { id: String(matchedDisease.id), name: title, slug: diseaseName ?? "" }
+        : null,
+    [matchedDisease, title, diseaseName],
+  );
+  const panelWeek = useMemo(
+    () =>
+      selectedWeek
+        ? {
+            id: selectedWeek.id,
+            year: Number(selectedWeek.epi_year),
+            week: Number(selectedWeek.epi_week),
+          }
+        : null,
+    [selectedWeek],
+  );
 
   const baseParams = useMemo(() => {
     if (!selectedWeekId) return undefined;
@@ -613,6 +632,13 @@ function DiseaseDetailsContent() {
               ))}
             </ul>
           </Tile>
+          <DiseasePanelExtensions
+            disease={panelDisease}
+            epiWeek={panelWeek}
+            regionId={selectedRegionId}
+            districtId={selectedDistrictId}
+            subCountyId={selectedSubCountyId}
+          />
         </aside>
       </div>
 

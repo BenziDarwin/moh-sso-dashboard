@@ -23,6 +23,7 @@ nothing in them until one does:
 | `shell.account.links` | The "Your account" panel, after the portal's own links | 6 |
 | `settings.home.sections` | The Settings overview, after the portal's own sections | 8 |
 | `users.user.actions` | The Users list's row menu, after the app's own actions | 5 |
+| `surveillance.disease.panels` | A disease's surveillance page, in its aside, after the page's own resources | 4 |
 
 Two runtime settings in the served `config.js` control it:
 
