@@ -1,5 +1,33 @@
 # @moh-sso/issue-tracker
 
+## 1.17.0
+
+### Minor Changes
+
+- Automatic minor release of all frontend apps and shared packages.
+- ba97102: Issue Tracker publishes an `./extensions` entry with "Issues assigned to me", a
+  navigation bar action (`shell.header.actions`) that counts the signed-in user's open
+  issues and opens the Issue Tracker's "Assigned to me" tab. The shell loads it.
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies [c8080f5]
+- Updated dependencies [dbba3b0]
+  - @moh-sso/data-visualizer@1.17.0
+  - @moh-sso/api@1.18.0
+  - @moh-sso/auth@1.18.0
+  - @moh-sso/config@1.18.0
+  - @moh-sso/microfrontend@1.18.0
+  - @moh-sso/ui@1.18.0
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.16.0`.
+
+- Add "Issues assigned to me" to the navigation bar (`ba971022`)
+
 ## 1.16.0
 
 ### Minor Changes
@@ -17,6 +45,7 @@
   - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.15.0`.

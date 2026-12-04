@@ -1,5 +1,34 @@
 # @moh-sso/users
 
+## 1.17.0
+
+### Minor Changes
+
+- Automatic minor release of all frontend apps and shared packages.
+- dbba3b0: The Users list's row menu has an extension slot, `users.user.actions`, the first slot hosted by a microfrontend. Other modules add actions on a user (up to five) as menu items after the app's own. Choosing one opens it in a panel with the user (id, username, email, names, enabled) in `slotState`; its code loads only then. Navigating from it closes the panel. It follows `dashboardExtensions` and `extensionSlots` like the shell's slots.
+
+  `@moh-sso/microfrontend` adds what an application needs to host a slot: `useAppExtensionSlot(definition, { apiBaseUrl, onNavigate })` registers the slot and returns the registry, access, deployment configuration and services (or null while extension slots are off); `useResolvedSlot` lists a slot's instances for a host that renders them itself; `navigateToPortalUrl` navigates the portal from inside an application's router.
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies [c8080f5]
+- Updated dependencies [dbba3b0]
+  - @moh-sso/clients@1.17.0
+  - @moh-sso/rbac@1.17.0
+  - @moh-sso/api@1.18.0
+  - @moh-sso/auth@1.18.0
+  - @moh-sso/config@1.18.0
+  - @moh-sso/microfrontend@1.18.0
+  - @moh-sso/ui@1.18.0
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.16.0`.
+
+- Add an extension slot to the Users row menu (`dbba3b0c`)
+
 ## 1.16.0
 
 ### Minor Changes
@@ -18,6 +47,7 @@
   - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.15.0`.

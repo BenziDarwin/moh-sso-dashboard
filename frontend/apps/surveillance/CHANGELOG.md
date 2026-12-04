@@ -1,5 +1,36 @@
 # @moh-sso/surveillance
 
+## 1.17.0
+
+### Minor Changes
+
+- Automatic minor release of all frontend apps and shared packages.
+- 7c48c02: A disease's details page has an extension slot, `surveillance.disease.panels`: other modules add panels (up to four) in the page's aside after its own resources, such as open issues for the district or case definitions for the disease. They receive the page's disease, reporting week and location in `slotState` and update in place when the selection changes. Each shows a loading line, then its content, or a retry when it fails. It follows `dashboardExtensions` and `extensionSlots` like the other slots.
+
+### Patch Changes
+
+- 6283a9b: The dashboard's EPI week, region, district and sub-county filters and the disease page's reporting week are searchable Carbon dropdowns (ComboBox): typing narrows the options to those containing the text. Clearing a region, district or sub-county filter goes back to "All".
+- ef66547: The dashboard and disease pages open on the newest finished epi week that has reports, instead of a finished week whose data has not arrived yet. When none of a district's sub-county boundaries matches a reporting sub-county, the district view shows the district's own status with an explanation, instead of a map of uncoloured sub-counties.
+- Updated dependencies
+- Updated dependencies [c8080f5]
+- Updated dependencies [dbba3b0]
+  - @moh-sso/documents@1.17.0
+  - @moh-sso/api@1.18.0
+  - @moh-sso/auth@1.18.0
+  - @moh-sso/microfrontend@1.18.0
+  - @moh-sso/ui@1.18.0
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.16.0`.
+
+- Add an extension slot to the surveillance disease page (`7c48c02f`)
+- Search all districts without a region and keep typed text (`e2bcd789`)
+- Make the surveillance filters searchable (`48fca350`)
+- Use Carbon dropdowns for the surveillance filters (`6283a9b4`)
+- Open on reported weeks and show unlinked districts' own status (`ef665478`)
+
 ## 1.16.0
 
 ### Minor Changes
@@ -19,6 +50,7 @@
   - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.15.0`.
