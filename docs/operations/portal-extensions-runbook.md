@@ -22,6 +22,7 @@ nothing in them until one does:
 | `admin.home.quick-actions` | Admin Overview, in Quick actions, after the portal's own cards | 6 |
 | `shell.account.links` | The "Your account" panel, after the portal's own links | 6 |
 | `settings.home.sections` | The Settings overview, after the portal's own sections | 8 |
+| `users.user.actions` | The Users list's row menu, after the app's own actions | 5 |
 
 Two runtime settings in the served `config.js` control it:
 

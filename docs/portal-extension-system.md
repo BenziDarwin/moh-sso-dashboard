@@ -559,7 +559,8 @@ registry.registerExtension({
 
 The shell's slot plumbing is shared by all its slots: `SHELL_SLOTS` in `extension-host.ts`
 registers them, and `useShellExtensionSlot` supplies the host, access, services and
-configuration to each host component.
+configuration to each host component. Slots inside applications use
+`useAppExtensionSlot` instead (see [Slots in an application](#slots-in-an-application)).
 `tests/browser/header-extensions.spec.mjs` covers placement in both layouts, access,
 failures, configuration, the instance cap and the layout at 390px and 1440px.
 
@@ -629,6 +630,46 @@ shell.
 ```
 
 `tests/browser/settings-extensions.spec.mjs` covers the slot.
+
+## Slots in an application
+
+An application hosts a slot with `useAppExtensionSlot` from `@moh-sso/microfrontend`:
+
+```tsx
+const slot = useAppExtensionSlot(
+  { name: "users.user.actions", owner: "@moh-sso/users", maxInstances: 5 },
+  { apiBaseUrl: API.base, onNavigate: closePanel },
+);
+// null while the deployment has extension slots off: render the screen as it was.
+```
+
+It registers the slot once per page and returns the registry, an access context for the
+signed-in user, the deployment's configuration (`extensionSlots` in `config.js`) and the
+services, whose `navigate` takes a portal path (`navigateToPortalUrl`), not one inside the
+application's basename. Render `ExtensionSlot` with them, or use `useResolvedSlot(slot,
+name)` to list the instances yourself, before any is loaded. Contributing modules are
+registered by the shell, which loads every contributor's `extensions` entry on each
+signed-in page once extension slots are on.
+
+### Users: row actions
+
+**`users.user.actions`** adds actions on a user to each row's menu in the Users list
+(`/admin/users`).
+
+- **Where.** Menu items after the app's own (Edit user, Manage roles, Enable/Disable,
+  Reset password), named by the extension's title. Up to 5.
+- **Shape.** An `OverflowMenu` only holds menu items, so the menu lists the resolved
+  instances by title, without loading them. Choosing one opens a panel titled
+  "*Title*: *username*" that renders the slot narrowed to that instance (a host
+  configuration layer removes the others). The extension loads then.
+- **`slotState`** is `{ user: { id, username, email, firstName, lastName, enabled } }`
+  for the row the menu was opened on.
+- **Route policy.** That of Users: `users:read`. Each extension adds its own
+  requirements; an action the user may not see is not listed.
+- **States.** The panel shows a loading line, then the action; a failure shows
+  "*Title* could not be shown." with **Try again**. Navigating closes the panel.
+
+`tests/browser/users-extension-actions.spec.mjs` covers it.
 
 ## Trust
 

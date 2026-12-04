@@ -34,6 +34,9 @@ import { useListUsersQuery, useResetUserPasswordMutation, useToggleUserMutation 
 import type { User } from "../types";
 
 import { UserActionsMenu } from "./user-actions-menu.component";
+import { API } from "@moh-sso/config";
+import { useAppExtensionSlot, useResolvedSlot } from "@moh-sso/microfrontend";
+import { USER_ACTIONS_SLOT, UserExtensionActionPanel } from "../components/user-extension-actions";
 import { UserBulkActions } from "./user-bulk-actions.component";
 
 /* -----------------------------
@@ -61,6 +64,11 @@ type BulkAction = "enable" | "disable" | null;
 export default function UsersPage() {
   const currentUser = useSelector(selectUser);
   const { openPanel, closePanel } = useHeaderPanel();
+  const extensionSlot = useAppExtensionSlot(USER_ACTIONS_SLOT, {
+    apiBaseUrl: API.base,
+    onNavigate: closePanel,
+  });
+  const extensionActions = useResolvedSlot(extensionSlot, USER_ACTIONS_SLOT.name);
   const { openEnableUserModal } = useEnableUserModal();
   const { openResetPasswordModal } = useResetPasswordModal();
   const toast = useToast();
@@ -331,6 +339,26 @@ export default function UsersPage() {
                                   <UserActionsMenu
                                     user={user}
                                     isCurrentUser={user.id === currentUser?.id}
+                                    extensionActions={extensionActions}
+                                    onExtensionAction={(instanceId) => {
+                                      const instance = extensionActions.find(
+                                        (item) => item.instanceId === instanceId,
+                                      );
+                                      if (!extensionSlot || !instance) return;
+                                      openPanel({
+                                        title: `${instance.title}: ${user.username}`,
+                                        size: "md",
+                                        content: (
+                                          <UserExtensionActionPanel
+                                            key={`${instanceId}-${user.id}`}
+                                            slot={extensionSlot}
+                                            instance={instance}
+                                            offered={extensionActions}
+                                            user={user}
+                                          />
+                                        ),
+                                      });
+                                    }}
                                     onEdit={() => {
                                       openPanel({
                                         title: "Edit user",

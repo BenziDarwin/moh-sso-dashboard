@@ -3,6 +3,9 @@ import type { MouseEvent } from "react";
 
 import type { User } from "../types";
 
+/** An action another module adds to the menu (`users.user.actions`). */
+export type UserExtensionAction = { instanceId: string; title: string };
+
 type Props = {
   user: User;
   isCurrentUser?: boolean;
@@ -10,6 +13,8 @@ type Props = {
   onManageRoles: () => void;
   onToggleStatus: () => void;
   onResetPassword: () => void;
+  extensionActions?: readonly UserExtensionAction[];
+  onExtensionAction?: (instanceId: string) => void;
 };
 
 export function UserActionsMenu({
@@ -19,6 +24,8 @@ export function UserActionsMenu({
   onManageRoles,
   onToggleStatus,
   onResetPassword,
+  extensionActions = [],
+  onExtensionAction,
 }: Props) {
   const stopRowSelection = (event: MouseEvent) => {
     event.stopPropagation();
@@ -44,6 +51,15 @@ export function UserActionsMenu({
       />
 
       <OverflowMenuItem itemText="Reset password" hasDivider onClick={onResetPassword} />
+
+      {extensionActions.map((action, index) => (
+        <OverflowMenuItem
+          key={action.instanceId}
+          itemText={action.title}
+          hasDivider={index === 0}
+          onClick={() => onExtensionAction?.(action.instanceId)}
+        />
+      ))}
     </OverflowMenu>
   );
 }
