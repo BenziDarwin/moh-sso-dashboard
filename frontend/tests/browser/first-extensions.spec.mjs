@@ -1,6 +1,6 @@
 // The first extensions for the shell and Users slots, in the staged portal:
-// Report Scheduler's account link and quick action, and Audit's "Recent activity"
-// user action. Each appears only to users with its permissions, loads nothing for
+// Report Scheduler's account link and quick action, Audit's "Recent activity"
+// user action and Issue Tracker's "Issues assigned to me" header action. Each appears only to users with its permissions, loads nothing for
 // anyone else, and navigates through the portal.
 import { test, expect } from "@playwright/test";
 import { URL } from "node:url";
@@ -62,14 +62,29 @@ const auditEvents = [
   },
 ];
 
-/** Serves the portal API and turns extension slots on. Records audit requests. */
+const assignedIssues = (email) => [
+  { issue_id: 1, issue_code: "ISS-1", status: "Open", assigned_to: email },
+  { issue_id: 2, issue_code: "ISS-2", status: "In progress", assigned_to: email.toUpperCase() },
+  // Done, so not counted.
+  { issue_id: 3, issue_code: "ISS-3", status: "Resolved", assigned_to: email },
+  // Someone else's, in case the API returns it anyway.
+  { issue_id: 4, issue_code: "ISS-4", status: "Open", assigned_to: "someone@example.invalid" },
+];
+
+/** Serves the portal API and turns extension slots on. Records audit and issue requests. */
 async function fixture(page, user) {
   const errors = [];
   const auditRequests = [];
+  const issueRequests = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.route("**/ssobackend/**", async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;
+    if (path.endsWith("/issues")) {
+      issueRequests.push(Object.fromEntries(url.searchParams));
+      await route.fulfill({ json: { success: true, data: assignedIssues(user.email) } });
+      return;
+    }
     if (path.endsWith("/admin/audit-logs")) {
       auditRequests.push(Object.fromEntries(url.searchParams));
       await route.fulfill({
@@ -97,7 +112,7 @@ async function fixture(page, user) {
       body: `${body}\nObject.assign(window.__APP_CONFIG__, { dashboardExtensions: true });`,
     });
   });
-  return { errors, auditRequests };
+  return { errors, auditRequests, issueRequests };
 }
 
 const openAccount = async (page, user) => {
@@ -196,6 +211,46 @@ test.describe("Audit", () => {
     await openMenu(page, "other-user");
     await expect(page.getByRole("menuitem", { name: "Recent activity" })).toHaveCount(0);
     expect(auditRequests).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe("Issue Tracker", () => {
+  test("the navigation bar counts my open issues and opens them", async ({ page }) => {
+    const user = withAccess(["issue_tracker:read"], ["data-statistics"]);
+    const { errors, issueRequests } = await fixture(page, user);
+    await page.goto("/admin/home");
+    const action = page.getByRole("button", { name: "Issues assigned to me, 2 open" });
+    await expect(action).toBeVisible();
+    await expect(action).toContainText("2");
+    expect(issueRequests[0]).toMatchObject({ assigned_to: user.email });
+
+    await action.click();
+    await expect(page).toHaveURL(/\/apps\/dwh\/issue-tracker\/issues$/);
+    expect(errors).toEqual([]);
+  });
+
+  test("with nothing open, the action shows no count", async ({ page }) => {
+    const user = withAccess(["issue_tracker:read"], ["data-statistics"]);
+    const { errors } = await fixture(page, user);
+    // Registered later, so it wins over the fixture's issues.
+    await page.route("**/ssobackend/**/issues*", (route) =>
+      route.fulfill({ json: { success: true, data: [] } }),
+    );
+    await page.goto("/admin/home");
+    await expect(
+      page.getByRole("button", { name: "Issues assigned to me", exact: true }),
+    ).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test("without Issue Tracker access there is no action and no request", async ({ page }) => {
+    const user = withAccess(["issue_tracker:read"]);
+    const { errors, issueRequests } = await fixture(page, user);
+    await page.goto("/admin/home");
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("button", { name: /^Issues assigned to me/ })).toHaveCount(0);
+    expect(issueRequests).toEqual([]);
     expect(errors).toEqual([]);
   });
 });
