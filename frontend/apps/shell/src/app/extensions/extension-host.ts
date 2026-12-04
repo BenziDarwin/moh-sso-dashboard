@@ -63,7 +63,7 @@ const SHELL_SLOTS: SlotDefinition[] = [
  * through the import map at run time, so the shell does not bundle them, and a
  * deployment whose pinned packages predate extensions simply shows none.
  */
-const EXTENSION_MODULES = ["@moh-sso/report-scheduler/extensions"];
+const EXTENSION_MODULES = ["@moh-sso/report-scheduler/extensions", "@moh-sso/audit/extensions"];
 
 type ExtensionDefinition = { id: string };
 
