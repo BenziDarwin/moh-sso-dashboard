@@ -13,17 +13,19 @@ first widget is Report Scheduler's scheduled-reports summary. Each widget appear
 users who meet its requirements; for the summary, that is `report_scheduler:read` and the
 `data-statistics` system.
 
-More slots have no contributing module yet, so turning the setting on changes
-nothing in them until one does:
+The other slots, and what the portal's own modules put in them. A slot with no
+contribution yet changes nothing until one arrives:
 
-| Slot | Where | Shows at most |
-| --- | --- | --- |
-| `shell.header.actions` | The primary navigation bar of every signed-in page, before the portal's own actions | 4 |
-| `admin.home.quick-actions` | Admin Overview, in Quick actions, after the portal's own cards | 6 |
-| `shell.account.links` | The "Your account" panel, after the portal's own links | 6 |
-| `settings.home.sections` | The Settings overview, after the portal's own sections | 8 |
-| `users.user.actions` | The Users list's row menu, after the app's own actions | 5 |
-| `surveillance.disease.panels` | A disease's surveillance page, in its aside, after the page's own resources | 4 |
+| Slot | Where | Shows at most | Contributed by default |
+| --- | --- | --- | --- |
+| `shell.header.actions` | The primary navigation bar of every signed-in page, before the portal's own actions | 4 | `issue-tracker.assigned-to-me`: "Issues assigned to me", with a count of open issues (`issue_tracker:read`, `data-statistics`) |
+| `admin.home.quick-actions` | Admin Overview, in Quick actions, after the portal's own cards | 6 | `report-scheduler.schedule-report`: "Schedule a report" (`report_scheduler:create`, `data-statistics`) |
+| `shell.account.links` | The "Your account" panel, after the portal's own links | 6 | `report-scheduler.my-scheduled-reports`: "My scheduled reports" (`report_scheduler:read`, `data-statistics`) |
+| `settings.home.sections` | The Settings overview, after the portal's own sections | 8 | — |
+| `users.user.actions` | The Users list's row menu, after the app's own actions | 5 | `audit.user-activity`: "Recent activity" (`audit:read`) |
+| `surveillance.disease.panels` | A disease's surveillance page, in its aside, after the page's own resources | 4 | — |
+
+To hide one of these, add its id to the slot's `remove` list in `extensionSlots` (below).
 
 Two runtime settings in the served `config.js` control it:
 
