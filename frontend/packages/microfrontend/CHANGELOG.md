@@ -1,5 +1,33 @@
 # @moh-sso/microfrontend
 
+## 1.18.0
+
+### Minor Changes
+
+- Automatic minor release of all frontend apps and shared packages.
+- dbba3b0: The Users list's row menu has an extension slot, `users.user.actions`, the first slot hosted by a microfrontend. Other modules add actions on a user (up to five) as menu items after the app's own. Choosing one opens it in a panel with the user (id, username, email, names, enabled) in `slotState`; its code loads only then. Navigating from it closes the panel. It follows `dashboardExtensions` and `extensionSlots` like the shell's slots.
+
+  `@moh-sso/microfrontend` adds what an application needs to host a slot: `useAppExtensionSlot(definition, { apiBaseUrl, onNavigate })` registers the slot and returns the registry, access, deployment configuration and services (or null while extension slots are off); `useResolvedSlot` lists a slot's instances for a host that renders them itself; `navigateToPortalUrl` navigates the portal from inside an application's router.
+
+### Patch Changes
+
+- c8080f5: The primary navigation bar has an extension slot, `shell.header.actions`, on every signed-in page (admin and user layouts). Modules contribute compact actions that sit before the portal's own actions (health context, notifications, applications, account, logout), up to four. It shows nothing while an action loads, and a compact retry button if one fails. Like the Admin Overview widgets, it is on only when the deployment sets `dashboardExtensions`, and `extensionSlots` can hide, add, configure and reorder its actions.
+
+  `ExtensionSlot` now resolves once more after subscribing to the registry, so an extension registered between the slot's first render and its subscription is no longer missed.
+
+- Updated dependencies
+  - @moh-sso/auth@1.18.0
+  - @moh-sso/state@1.18.0
+  - @moh-sso/ui@1.18.0
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.16.0`.
+
+- Add an extension slot to the Users row menu (`dbba3b0c`)
+- Add an extension slot to the primary navigation bar (`c8080f5b`)
+
 ## 1.17.0
 
 ### Minor Changes
@@ -14,6 +42,7 @@
   - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.15.0`.

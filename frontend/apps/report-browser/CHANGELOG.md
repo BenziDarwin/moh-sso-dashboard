@@ -1,5 +1,26 @@
 # @moh-sso/report-browser
 
+## 1.17.0
+
+### Minor Changes
+
+- Automatic minor release of all frontend apps and shared packages.
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies [c8080f5]
+- Updated dependencies [dbba3b0]
+  - @moh-sso/microfrontend@1.18.0
+  - @moh-sso/ui@1.18.0
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.16.0`.
+
+- No direct source changes; this release updates version or dependency metadata.
+
 ## 1.16.0
 
 ### Minor Changes
@@ -13,6 +34,7 @@
   - @moh-sso/ui@1.17.0
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.15.0`.
