@@ -10,6 +10,8 @@ const DESKTOP_DOCK_QUERY = "(min-width: 80rem)";
 
 type Props = {
   isOpen: boolean;
+  /** Changes whenever a panel is opened, even while one is already open. */
+  openId?: number;
   dockOnDesktop?: boolean;
   title?: string;
   content?: React.ReactNode;
@@ -26,6 +28,7 @@ type Props = {
 
 export function ReusableHeaderPanel({
   isOpen,
+  openId,
   dockOnDesktop = false,
   title,
   content,
@@ -39,7 +42,9 @@ export function ReusableHeaderPanel({
   maximizable = true,
   defaultMaximized = false,
 }: Props) {
-  const [isMaximized, setIsMaximized] = useState(defaultMaximized);
+  const [maximizedState, setIsMaximized] = useState(defaultMaximized);
+  // A panel without the maximize button can never be left maximized.
+  const isMaximized = maximizable && maximizedState;
   const [isDesktop, setIsDesktop] = useState(
     () =>
       dockOnDesktop &&
@@ -106,11 +111,12 @@ export function ReusableHeaderPanel({
     };
   }, [isOpen, isDocked]);
 
+  // Each panel starts at its own default size, also when it replaces an open one.
   useEffect(() => {
     if (isOpen) {
       setIsMaximized(defaultMaximized);
     }
-  }, [isOpen, defaultMaximized]);
+  }, [isOpen, openId, defaultMaximized]);
 
   const handleToggleMaximize = () => {
     setIsMaximized((prev) => !prev);

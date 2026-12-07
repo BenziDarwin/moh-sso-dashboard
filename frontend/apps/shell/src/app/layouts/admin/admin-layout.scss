@@ -630,13 +630,13 @@ body {
   transition: margin-right 220ms ease;
 }
 
-.admin-layout .app-side-panel {
+/* A docked panel's container already starts at the offset; an overlay (narrow
+ * screens, maximized) keeps its backdrop over the whole screen, so the header and
+ * breadcrumb behind it are dimmed and inert, and only moves the drawer down. */
+.admin-layout .app-side-panel:not([data-docked]) .app-side-panel__drawer {
   top: var(--moh-panel-header-offset);
-}
-
-.admin-layout .app-side-panel__drawer {
-  height: 100%;
-  max-height: 100%;
+  height: calc(100% - var(--moh-panel-header-offset));
+  max-height: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -317,6 +317,19 @@ test("Systems panel docks beside the table and becomes an overlay on narrow scre
   expect((await main.boundingBox()).width).toBe(fullWidth);
 
   await manage.press("Enter");
+  // Maximized, the panel is a modal overlay: the drawer still starts below the
+  // breadcrumb bar, but the backdrop covers the whole screen, header included.
+  await panel.getByRole("button", { name: "Maximize panel" }).click();
+  await expect(panel).toHaveAttribute("aria-modal", "true");
+  const maximized = await panel.boundingBox();
+  expect(maximized.y).toBe(breadcrumbBefore.y + breadcrumbBefore.height);
+  expect(maximized.y + maximized.height).toBe(900);
+  const atHeader = await page.evaluate(
+    () => globalThis.document.elementFromPoint(globalThis.innerWidth / 2, 10)?.className,
+  );
+  expect(atHeader).toContain("app-side-panel__backdrop");
+  await panel.getByRole("button", { name: "Restore panel size" }).click();
+  await expect(panel).not.toHaveAttribute("aria-modal", "true");
   await page.setViewportSize({ width: 390, height: 900 });
   await expect(panel).toHaveAttribute("aria-modal", "true");
   await expect(page.getByRole("button", { name: "Close panel backdrop" })).toBeVisible();
@@ -325,4 +338,8 @@ test("Systems panel docks beside the table and becomes an overlay on narrow scre
   const narrowBreadcrumb = await breadcrumb.boundingBox();
   expect(overlay.y).toBe(narrowBreadcrumb.y + narrowBreadcrumb.height);
   expect(overlay.y + overlay.height).toBe(900);
+  const atNarrowHeader = await page.evaluate(
+    () => globalThis.document.elementFromPoint(globalThis.innerWidth / 2, 10)?.className,
+  );
+  expect(atNarrowHeader).toContain("app-side-panel__backdrop");
 });
