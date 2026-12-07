@@ -322,3 +322,37 @@
     transition: none;
   }
 }
+
+/*
+ * Side panels open right below the breadcrumb bar, which keeps the full width
+ * while a panel is docked. Pages without a breadcrumb bar open them below the header.
+ */
+.user-layout {
+  --moh-breadcrumb-height: 3rem;
+}
+
+.user-layout:has(.moh-breadcrumb-bar) {
+  --moh-panel-header-offset: calc(var(--moh-header-height) + var(--moh-breadcrumb-height));
+}
+
+.user-layout .moh-breadcrumb-bar {
+  height: var(--moh-breadcrumb-height);
+  width: auto;
+  margin-right: calc(-1 * var(--moh-panel-space, 0rem));
+  transition: margin-right 220ms ease;
+}
+
+/* A docked panel's container already starts at the offset; an overlay (narrow
+ * screens, maximized) keeps its backdrop over the whole screen, so the header and
+ * breadcrumb behind it are dimmed and inert, and only moves the drawer down. */
+.user-layout .app-side-panel:not([data-docked]) .app-side-panel__drawer {
+  top: var(--moh-panel-header-offset);
+  height: calc(100% - var(--moh-panel-header-offset));
+  max-height: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .user-layout .moh-breadcrumb-bar {
+    transition: none;
+  }
+}

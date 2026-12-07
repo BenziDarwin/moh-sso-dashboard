@@ -93,7 +93,7 @@ export function useOpenNotifications() {
   return (notification?: Notification) =>
     openPanel({
       title: "Notifications",
-      size: "lg",
+      size: "md",
       content: (
         <ConnectedNotificationsPanel
           key={`${instance}-${++sequence.current}`}

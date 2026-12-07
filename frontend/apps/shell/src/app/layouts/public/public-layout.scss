@@ -49,3 +49,12 @@
     padding: 1rem;
   }
 }
+/* Side panels open below the header (this layout has no breadcrumb bar). */
+/* A docked panel's container already starts at the offset; an overlay (narrow
+ * screens, maximized) keeps its backdrop over the whole screen, so the header and
+ * breadcrumb behind it are dimmed and inert, and only moves the drawer down. */
+.public-layout .app-side-panel:not([data-docked]) .app-side-panel__drawer {
+  top: var(--moh-panel-header-offset);
+  height: calc(100% - var(--moh-panel-header-offset));
+  max-height: none;
+}

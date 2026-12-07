@@ -300,7 +300,7 @@ export function TemplatesTab() {
     openPanel({
       title: "Upload Template",
       content: <UploadTemplateModal onClose={closePanel} />,
-      size: "lg",
+      size: "md",
     });
   }
 
@@ -308,7 +308,7 @@ export function TemplatesTab() {
     openPanel({
       title: "Edit Template",
       content: <EditTemplateModal template={template} onClose={closePanel} />,
-      size: "lg",
+      size: "md",
     });
   }
 
