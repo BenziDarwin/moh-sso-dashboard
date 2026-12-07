@@ -49,3 +49,12 @@
     padding: 1rem;
   }
 }
+/* Side panels open below the header (this layout has no breadcrumb bar). */
+.public-layout .app-side-panel {
+  top: var(--moh-panel-header-offset);
+}
+
+.public-layout .app-side-panel__drawer {
+  height: 100%;
+  max-height: 100%;
+}

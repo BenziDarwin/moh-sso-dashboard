@@ -376,7 +376,7 @@ export default function UsersPage() {
                                     onManageRoles={() => {
                                       openPanel({
                                         title: `Roles: ${user.username}`,
-                                        size: "lg",
+                                        size: "md",
                                         content: (
                                           <UserAccessPanel
                                             key={`user-access-${user.id}`}

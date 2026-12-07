@@ -213,7 +213,7 @@ export default function SystemsPage() {
   const openAddSystemPanel = () =>
     openPanel({
       title: "Add system",
-      size: "lg",
+      size: "md",
       content: <CreateSystemPanel onClose={closePanel} />,
     });
 
@@ -260,7 +260,7 @@ export default function SystemsPage() {
               onClick={() =>
                 openPanel({
                   title: "Import application manifest",
-                  size: "lg",
+                  size: "md",
                   content: <ApplicationManifestPanel />,
                 })
               }
@@ -445,7 +445,7 @@ export default function SystemsPage() {
                                     onClick={() => {
                                       openPanel({
                                         title: `System: ${system.displayName || system.clientId}`,
-                                        size: "lg",
+                                        size: "md",
                                         content: (
                                           <SystemPanel
                                             clientId={system.clientId}

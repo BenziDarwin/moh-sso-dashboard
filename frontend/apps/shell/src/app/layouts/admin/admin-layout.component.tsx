@@ -186,7 +186,7 @@ function HeaderActions() {
         onClick={() =>
           openPanel({
             title: "Your account",
-            size: "sm",
+            size: "md",
             maximizable: false,
             content: <ConnectedAccountPanel />,
           })

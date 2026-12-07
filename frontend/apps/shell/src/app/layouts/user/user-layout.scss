@@ -322,3 +322,37 @@
     transition: none;
   }
 }
+
+/*
+ * Side panels open right below the breadcrumb bar, which keeps the full width
+ * while a panel is docked. Pages without a breadcrumb bar open them below the header.
+ */
+.user-layout {
+  --moh-breadcrumb-height: 3rem;
+}
+
+.user-layout:has(.moh-breadcrumb-bar) {
+  --moh-panel-header-offset: calc(var(--moh-header-height) + var(--moh-breadcrumb-height));
+}
+
+.user-layout .moh-breadcrumb-bar {
+  height: var(--moh-breadcrumb-height);
+  width: auto;
+  margin-right: calc(-1 * var(--moh-panel-space, 0rem));
+  transition: margin-right 220ms ease;
+}
+
+.user-layout .app-side-panel {
+  top: var(--moh-panel-header-offset);
+}
+
+.user-layout .app-side-panel__drawer {
+  height: 100%;
+  max-height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .user-layout .moh-breadcrumb-bar {
+    transition: none;
+  }
+}
