@@ -28,7 +28,7 @@ var flagsSQL string
 
 // FlagRulesVersion identifies the flag rules in flags.sql. Raising it makes
 // the importer recompute every week's status with the new rules.
-const FlagRulesVersion = 2
+const FlagRulesVersion = 3
 
 // staleWeeks lists weeks with facts whose status was not computed by the
 // current rules (never computed, facts changed since, or older rules).

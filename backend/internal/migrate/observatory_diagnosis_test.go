@@ -130,8 +130,9 @@ func TestObservatoryMigrationsTolerateExistingTables(t *testing.T) {
 	if err := conn.QueryRow(`SELECT count(*) FROM diseases`).Scan(&diseases); err != nil {
 		t.Fatal(err)
 	}
-	if diseases != 14 {
-		t.Fatalf("seeds ran twice or not at all: %d diseases, want 14", diseases)
+	// 14 from the first migration and 8 priority diseases from 000007.
+	if diseases != 22 {
+		t.Fatalf("seeds ran twice or not at all: %d diseases, want 22", diseases)
 	}
 }
 

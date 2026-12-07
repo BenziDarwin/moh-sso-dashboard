@@ -11,8 +11,12 @@
 --    2026 week 40 into one result.
 --  * Malaria positivity needs tests: positives with zero tests give no rate.
 --    In pandas that rate is infinite and counts as "> 50%".
---  * The perinatal-death rule is omitted: it tests disease == 'perinatal_deaths',
---    which no row has, so the scripts never emit it.
+--  * The scripts' perinatal-death rule tests disease == 'perinatal_deaths', which
+--    no row has. Perinatal deaths are instead the facility's early neonatal deaths
+--    and fresh and macerated stillbirths together, flagged like maternal deaths.
+--  * Viral Haemorrhagic Fever, Mpox, Polio, Meningococcal Meningitis and Shigella
+--    are not in the scripts. Their thresholds follow IDSR alert practice until
+--    the surveillance team confirms them.
 
 -- One row per fact, with the location it reports for and its source label's subject.
 -- Source labels map to facts as process.sql does: '<X> Cases' becomes disease X;
@@ -44,6 +48,13 @@ FROM (
 ) totals
 WHERE tested > 0 AND positives IS NOT NULL;
 
+-- Per facility-week perinatal deaths: early neonatal deaths and stillbirths together.
+CREATE TEMP TABLE status_perinatal ON COMMIT DROP AS
+SELECT epi_week_id, sub_county_id, district_id, region_id, sum(v) AS deaths
+FROM status_facts
+WHERE indicator IN ('Early Neonatal Deaths 0-7 days', 'Fresh Still Birth Deaths', 'Macerated Still Births')
+GROUP BY epi_week_id, facility_id, sub_county_id, district_id, region_id;
+
 -- Every flag a single fact raises, as (subject, severity). Severity 4..1 is
 -- Maroon, Red, Yellow, Green. Thresholds are the scripts', condition for condition,
 -- including their order where ranges overlap.
@@ -51,21 +62,27 @@ CREATE TEMP TABLE status_flags ON COMMIT DROP AS
 SELECT epi_week_id, sub_county_id, district_id, region_id, subject, severity FROM (
   SELECT epi_week_id, sub_county_id, district_id, region_id,
     CASE
-      WHEN disease IN ('Plague', 'Chikungunya', 'Acute Flaccid Paralysis', 'Yellow Fever', 'Anthrax') THEN disease
+      WHEN disease IN ('Plague', 'Chikungunya', 'Acute Flaccid Paralysis', 'Yellow Fever', 'Anthrax',
+                       'Viral Haemorrhagic Fever', 'Mpox', 'Polio') THEN disease
       WHEN disease IN ('Dengue Fever', 'Guinea Worm', 'Leprosy', 'Lymphatic Filariasis', 'Onchocerciasis',
                        'Schistosomiasis', 'Trachoma', 'Influenza new subtype', 'Suspected Rabies',
-                       'Cholera', 'Measles') THEN disease
+                       'Cholera', 'Measles', 'Meningococcal Meningitis', 'Shigella') THEN disease
       WHEN indicator = 'Maternal Deaths' THEN 'Maternal Deaths'
       WHEN disease = 'Malaria Diagnosed Deaths' THEN 'Malaria'
     END AS subject,
     CASE
-      WHEN disease IN ('Plague', 'Chikungunya', 'Acute Flaccid Paralysis', 'Yellow Fever') THEN CASE WHEN v > 0 THEN 4 END
+      WHEN disease IN ('Plague', 'Chikungunya', 'Acute Flaccid Paralysis', 'Yellow Fever',
+                       'Viral Haemorrhagic Fever', 'Mpox', 'Polio') THEN CASE WHEN v > 0 THEN 4 END
       WHEN disease IN ('Dengue Fever', 'Guinea Worm', 'Leprosy', 'Lymphatic Filariasis', 'Onchocerciasis',
                        'Schistosomiasis', 'Trachoma') THEN CASE WHEN v > 1 THEN 3 END
       WHEN disease = 'Influenza new subtype' THEN
         CASE WHEN v > 20 THEN 4 WHEN v >= 10 THEN 3 WHEN v > 1 THEN 2 WHEN v = 1 THEN 1 END
       WHEN disease = 'Suspected Rabies' THEN
         CASE WHEN v >= 5 THEN 3 WHEN v >= 2 AND v <= 4 THEN 2 WHEN v = 1 THEN 1 END
+      WHEN disease = 'Meningococcal Meningitis' THEN
+        CASE WHEN v >= 5 THEN 4 WHEN v >= 2 THEN 3 WHEN v >= 1 THEN 2 END
+      WHEN disease = 'Shigella' THEN
+        CASE WHEN v >= 5 THEN 3 WHEN v >= 2 THEN 2 WHEN v >= 1 THEN 1 END
       WHEN disease = 'Anthrax' THEN CASE WHEN v >= 1 THEN 4 END
       WHEN disease = 'Cholera' THEN CASE WHEN v >= 10 THEN 4 ELSE 3 END
       WHEN disease = 'Measles' THEN
@@ -78,6 +95,10 @@ SELECT epi_week_id, sub_county_id, district_id, region_id, subject, severity FRO
   SELECT epi_week_id, sub_county_id, district_id, region_id, 'Malaria',
          CASE WHEN rate > 50 THEN 3 WHEN rate > 30 THEN 2 END
   FROM status_positivity
+  UNION ALL
+  SELECT epi_week_id, sub_county_id, district_id, region_id, 'Perinatal Deaths',
+         CASE WHEN deaths >= 5 THEN 4 WHEN deaths > 0 THEN 3 END
+  FROM status_perinatal
 ) raised
 WHERE subject IS NOT NULL AND severity IS NOT NULL;
 ANALYZE status_flags;
