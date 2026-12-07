@@ -370,8 +370,22 @@ test("the dashboard opens on the newest finished week that has reports", async (
     endedWeek(reportedWeek, 39),
   ]);
   await page.goto(base);
-  await expect(page.getByRole("combobox", { name: "EPI Week", exact: true })).toHaveValue(
-    "2026 - Week 39",
+  const weekBox = page.getByRole("combobox", { name: "EPI Week", exact: true });
+  await expect(weekBox).toHaveValue("2026 - Week 39");
+  // A finished week without reports is not offered.
+  await weekBox.fill("2026");
+  await expect(page.getByRole("option", { name: "2026 - Week 39", exact: true })).toBeVisible();
+  await expect(page.getByRole("option", { name: "2026 - Week 40", exact: true })).toHaveCount(0);
+});
+
+test("the page header describes the monitored priority diseases", async ({ page }) => {
+  await mapFixture(page);
+  await page.goto(base);
+  await expect(page.locator(".moh-page-shell__subtitle")).toContainText(
+    "surveillance suspected cases for Uganda's priority diseases",
+  );
+  await expect(page.locator(".moh-page-shell__subtitle")).toContainText(
+    "Perinatal deaths and Mpox.",
   );
 });
 

@@ -26,16 +26,22 @@ export function completedWeeks(weeks: readonly EpiWeek[], now = new Date()): Epi
 }
 
 /**
- * The week a page opens on: the newest completed week that has reports, so the
- * dashboard does not open on a finished week whose data has not arrived yet.
- * Without any reported week it is the newest completed week.
+ * The weeks worth offering: those with reports. A finished week whose data has
+ * not arrived would only show an empty dashboard. Without any reported week the
+ * newest completed week is kept, so the page still has a week to show.
  */
+export function reportedWeeks(weeks: readonly EpiWeek[]): EpiWeek[] {
+  const reported = weeks.filter((week) => week.has_reports);
+  return reported.length ? reported : weeks.slice(0, 1);
+}
+
+/** The week a page opens on: the newest of the offered weeks. */
 export function defaultWeek(weeks: readonly EpiWeek[]): EpiWeek | undefined {
-  return weeks.find((week) => week.has_reports) ?? weeks[0];
+  return weeks[0];
 }
 
 /**
- * The completed epi weeks of the current year. Early in January no week of the
+ * The completed epi weeks of the current year that have reports. Early in January no week of the
  * new year has ended, or none has reports yet, so last year's weeks are offered.
  */
 export function useCompletedEpiWeeks() {
@@ -53,10 +59,11 @@ export function useCompletedEpiWeeks() {
   );
 
   // Last year's weeks are used only if it has reports or this year has no completed week.
-  const weeks =
+  const weeks = reportedWeeks(
     usePrevious && (previousWeeks.some((week) => week.has_reports) || !currentWeeks.length)
       ? previousWeeks
-      : currentWeeks;
+      : currentWeeks,
+  );
 
   return {
     weeks,
