@@ -39,8 +39,20 @@ async function fixture(page, { config } = {}) {
         ? { count: 0 }
         : path.endsWith("/surveillance/weeks")
           ? [
-              { id: week2, epi_year: 2026, epi_week: 2, week_end_date: "2026-01-11" },
-              { id: week1, epi_year: 2026, epi_week: 1, week_end_date: "2026-01-04" },
+              {
+                id: week2,
+                epi_year: 2026,
+                epi_week: 2,
+                week_end_date: "2026-01-11",
+                has_reports: true,
+              },
+              {
+                id: week1,
+                epi_year: 2026,
+                epi_week: 1,
+                week_end_date: "2026-01-04",
+                has_reports: true,
+              },
             ]
           : path.endsWith("/surveillance/diseases")
             ? [{ id: "measles", name: "Measles" }]
