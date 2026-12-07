@@ -57,7 +57,8 @@ func factFlag(disease, indicator string, v cents) (subject string, severity int,
 		return subject, s, true
 	}
 	switch disease {
-	case "Plague", "Chikungunya", "Acute Flaccid Paralysis", "Yellow Fever":
+	case "Plague", "Chikungunya", "Acute Flaccid Paralysis", "Yellow Fever",
+		"Viral Haemorrhagic Fever", "Mpox", "Polio":
 		subject = disease
 		if v > 0 {
 			return pick(4)
@@ -87,6 +88,27 @@ func factFlag(disease, indicator string, v cents) (subject string, severity int,
 		case v >= wholeCents(2) && v <= wholeCents(4):
 			return pick(2)
 		case v == wholeCents(1):
+			return pick(1)
+		}
+	// Not in the scripts: IDSR-style thresholds until the surveillance team confirms them.
+	case "Meningococcal Meningitis":
+		subject = disease
+		switch {
+		case v >= wholeCents(5):
+			return pick(4)
+		case v >= wholeCents(2):
+			return pick(3)
+		case v >= wholeCents(1):
+			return pick(2)
+		}
+	case "Shigella":
+		subject = disease
+		switch {
+		case v >= wholeCents(5):
+			return pick(3)
+		case v >= wholeCents(2):
+			return pick(2)
+		case v >= wholeCents(1):
 			return pick(1)
 		}
 	case "Anthrax":
@@ -145,6 +167,26 @@ func positivitySeverity(tested, positives cents) int {
 	return 0
 }
 
+// perinatalSeverity flags a facility-week's perinatal deaths like maternal deaths:
+// Maroon from 5, Red for any other death.
+func perinatalSeverity(deaths cents) int {
+	switch {
+	case deaths >= wholeCents(5):
+		return 4
+	case deaths > 0:
+		return 3
+	}
+	return 0
+}
+
+func isPerinatalIndicator(indicator string) bool {
+	switch indicator {
+	case "Early Neonatal Deaths 0-7 days", "Fresh Still Birth Deaths", "Macerated Still Births":
+		return true
+	}
+	return false
+}
+
 func isPositivityIndicator(indicator string) (tests, positives bool) {
 	switch indicator {
 	case "Cases Tested with RDT", "Cases Tested with Microscopy":
@@ -167,14 +209,24 @@ type positivityTotals struct {
 	hasTested, hasPositives     bool
 }
 
+type perinatalTotals struct {
+	region, district, subCounty string
+	deaths                      cents
+}
+
 // statusAggregator folds facts into the most severe flag per subject at each level.
 type statusAggregator struct {
 	worst      map[statusKey]int
 	positivity map[facilityWeek]*positivityTotals
+	perinatal  map[facilityWeek]*perinatalTotals
 }
 
 func newStatusAggregator() *statusAggregator {
-	return &statusAggregator{worst: map[statusKey]int{}, positivity: map[facilityWeek]*positivityTotals{}}
+	return &statusAggregator{
+		worst:      map[statusKey]int{},
+		positivity: map[facilityWeek]*positivityTotals{},
+		perinatal:  map[facilityWeek]*perinatalTotals{},
+	}
 }
 
 func (a *statusAggregator) raise(week, region, district, subCounty, subject string, severity int) {
@@ -197,6 +249,15 @@ func (a *statusAggregator) add(week, facility, subCounty, district, region, dise
 	if subject, severity, ok := factFlag(disease, indicator, v); ok {
 		a.raise(week, region, district, subCounty, subject, severity)
 	}
+	if isPerinatalIndicator(indicator) {
+		k := facilityWeek{week, facility}
+		p := a.perinatal[k]
+		if p == nil {
+			p = &perinatalTotals{region: region, district: district, subCounty: subCounty}
+			a.perinatal[k] = p
+		}
+		p.deaths += v
+	}
 	if tests, positives := isPositivityIndicator(indicator); tests || positives {
 		k := facilityWeek{week, facility}
 		p := a.positivity[k]
@@ -214,8 +275,14 @@ func (a *statusAggregator) add(week, facility, subCounty, district, region, dise
 	}
 }
 
-// finish adds the positivity flags; a rate needs both tests and positives.
+// finish adds the positivity flags, where a rate needs both tests and
+// positives, and the perinatal flags.
 func (a *statusAggregator) finish() map[statusKey]int {
+	for k, p := range a.perinatal {
+		if s := perinatalSeverity(p.deaths); s > 0 {
+			a.raise(k.week, p.region, p.district, p.subCounty, "Perinatal Deaths", s)
+		}
+	}
 	for k, p := range a.positivity {
 		if !p.hasTested || !p.hasPositives {
 			continue
