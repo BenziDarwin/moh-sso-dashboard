@@ -52,6 +52,7 @@ const LABEL_MAP: Record<string, string> = {
   equipment: "Equipment",
 
   utilities: "Utilities",
+  "partners-portal": "Partners Portal",
   "self-service": "Self Service",
   timesheet: "Timesheet",
   elearning: "E-learning",

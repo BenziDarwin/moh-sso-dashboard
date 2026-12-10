@@ -284,6 +284,56 @@ export default defineConfig(({ mode }) => {
       name: "portal-base-redirect",
       configureServer(server) {
         server.middlewares.use(async (request, response, next) => {
+          if (request.url === "/config.js" && process.env.API_BASE_URL) {
+            response.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8" });
+            response.end(
+              `window.__APP_CONFIG__ = ${JSON.stringify({
+                API_BASE_URL: process.env.API_BASE_URL,
+                ...(process.env.PARTNERS_PORTAL_API_URL || env.PARTNERS_PORTAL_API_URL
+                  ? {
+                      PARTNERS_PORTAL_API_URL:
+                        process.env.PARTNERS_PORTAL_API_URL || env.PARTNERS_PORTAL_API_URL,
+                    }
+                  : {}),
+                ...(process.env.PARTNERS_PORTAL_ASSETS_URL || env.PARTNERS_PORTAL_ASSETS_URL
+                  ? {
+                      PARTNERS_PORTAL_ASSETS_URL:
+                        process.env.PARTNERS_PORTAL_ASSETS_URL || env.PARTNERS_PORTAL_ASSETS_URL,
+                    }
+                  : {}),
+                microfrontendMode: process.env.FRONTEND_MICROFRONTEND_MODE || "local",
+                singleSpaOrchestration: process.env.FRONTEND_SINGLE_SPA_ORCHESTRATION === "true",
+                microfrontendMountMode: process.env.FRONTEND_MICROFRONTEND_MOUNT_MODE || "hybrid",
+                sidePanelDocking: process.env.FRONTEND_SIDE_PANEL_DOCKING !== "false",
+              })};\n`,
+            );
+            return;
+          }
+          if (request.url) {
+            const urlPath = request.url.split("?")[0];
+            const mfRel = urlPath.startsWith("/mf/partners-portal/")
+              ? urlPath.slice("/mf/partners-portal/".length)
+              : /^\/(?:data|templates)\//.test(urlPath)
+                ? urlPath.slice(1)
+                : null;
+            if (mfRel) {
+              const candidate = pathFromRoot(`./node_modules/@moh-sso/partners-portal/dist/${mfRel}`);
+              if (existsSync(candidate)) {
+                const ext = candidate.split(".").pop()?.toLowerCase();
+                const contentType =
+                  ext === "json" || ext === "geojson"
+                    ? "application/json; charset=utf-8"
+                    : ext === "csv"
+                      ? "text/csv; charset=utf-8"
+                      : ext === "xlsm"
+                        ? "application/vnd.ms-excel.sheet.macroEnabled.12"
+                        : "application/octet-stream";
+                response.writeHead(200, { "Content-Type": contentType });
+                response.end(readFileSync(candidate));
+                return;
+              }
+            }
+          }
           // Legacy /portal links: the shell is served from the root now.
           // Leading slashes/backslashes are stripped so the target can never be //host.
           const match = request.url?.match(/^\/portal(?:\/([^?]*))?(\?.*)?$/);
@@ -460,6 +510,7 @@ export default defineConfig(({ mode }) => {
     },
 
     optimizeDeps: {
+      exclude: ["@moh-sso/partners-portal"],
       include: [
         "react",
         "react-dom",

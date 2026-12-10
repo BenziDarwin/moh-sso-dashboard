@@ -222,6 +222,8 @@ services:
     build: { context: ../.., dockerfile: infra/docker/frontend/Dockerfile.dev }
     environment:
       API_BASE_URL: ${API_BASE_URL:-http://localhost:9000}
+      PARTNERS_PORTAL_API_URL: ${PARTNERS_PORTAL_API_URL:-http://localhost:7088}
+      PARTNERS_PORTAL_ASSETS_URL: ${PARTNERS_PORTAL_ASSETS_URL:-}
       FRONTEND_MICROFRONTEND_MODE: local
       FRONTEND_SINGLE_SPA_ORCHESTRATION: "false"
       FRONTEND_MICROFRONTEND_MOUNT_MODE: hybrid
@@ -239,7 +241,7 @@ services:
       - frontend_node_modules:/app/node_modules
     ports:
       - "127.0.0.1:3000:3000"
-      - "127.0.0.1:4101-4115:4101-4115"
+      - "127.0.0.1:4101-4116:4101-4116"
     healthcheck:
       test: [ CMD-SHELL, 'wget -qO- http://127.0.0.1:3000/ || exit 1' ]
       start_period: 30s

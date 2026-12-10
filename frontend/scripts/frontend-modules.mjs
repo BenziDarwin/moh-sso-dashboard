@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { frontendRoot, installedModules, moduleSelection } from "./module-source.mjs";
 
 const npm = process.env.NPM || "npm";
-const run = (args, env) => execFileSync(npm, args, { cwd: frontendRoot, stdio: "inherit", env });
+const run = (args, env) => execFileSync(npm, args, { cwd: frontendRoot, stdio: "inherit", env, shell: process.platform === "win32" });
 export function moduleManifest(selection) {
   return {
     name: "moh-installed-frontend-modules",

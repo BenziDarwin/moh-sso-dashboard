@@ -100,6 +100,14 @@ export const reportSchedulerRoute: MicrofrontendRoute = {
   requiredSystems: ["data-statistics"],
 };
 
+export const partnersPortalRoute: MicrofrontendRoute = {
+  appName: "@moh-sso/partners-portal",
+  path: "/apps/partners-portal",
+  paths: ["/apps/partners-portal"],
+  requiredPermissions: ["systems:launch"],
+  requiredSystems: ["moh-intranet-spa"],
+};
+
 export const registeredMicrofrontends: MicrofrontendRoute[] = [
   announcementsRoute,
   auditRoute,
@@ -110,6 +118,7 @@ export const registeredMicrofrontends: MicrofrontendRoute[] = [
   eServicesRoute,
   emailRoute,
   issueTrackerRoute,
+  partnersPortalRoute,
   reportBrowserRoute,
   reportSchedulerRoute,
   rbacRoute,

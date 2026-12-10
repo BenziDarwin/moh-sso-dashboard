@@ -44,3 +44,6 @@ export const usersLifecycles = () =>
 
 export const utilitiesLifecycles = () =>
   import("@moh-sso/utilities/single-spa") as Promise<MicrofrontendLifecycle>;
+
+export const partnersPortalLifecycles = () =>
+  import("@moh-sso/partners-portal/single-spa") as Promise<MicrofrontendLifecycle>;

@@ -10,7 +10,16 @@ const installed =
   selection.source === "npm"
     ? new Map(installedModules(selection).map((module) => [module.name, module.path]))
     : null;
-const modulePath = (group, name) => (installed ? installed.get(name) : join(root, group, name));
+const modulePath = (group, name) => {
+  if (installed) {
+    return installed.get(name);
+  }
+  const workspacePath = join(root, group, name);
+  if (existsSync(workspacePath)) {
+    return workspacePath;
+  }
+  return join(root, "node_modules", "@moh-sso", name);
+};
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -24,6 +33,7 @@ const apps = [
   "e-services",
   "email",
   "issue-tracker",
+  "partners-portal",
   "report-browser",
   "report-scheduler",
   "rbac",

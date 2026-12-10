@@ -11,6 +11,7 @@
     "@moh-sso/e-services": "1.17.0",
     "@moh-sso/email": "1.17.0",
     "@moh-sso/issue-tracker": "1.17.0",
+    "@moh-sso/partners-portal": "1.0.1",
     "@moh-sso/rbac": "1.17.0",
     "@moh-sso/report-browser": "1.17.0",
     "@moh-sso/report-scheduler": "0.18.0",

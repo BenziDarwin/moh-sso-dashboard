@@ -11,6 +11,7 @@ const appScripts = {
   "e-services": "dev:mf:e-services",
   email: "dev:mf:email",
   "issue-tracker": "dev:mf:issue-tracker",
+  "partners-portal": "dev:mf:partners-portal",
   "report-browser": "dev:mf:report-browser",
  "report-scheduler": "dev:mf:report-scheduler",
   rbac: "dev:mf:rbac",

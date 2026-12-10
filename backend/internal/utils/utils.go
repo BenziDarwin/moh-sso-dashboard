@@ -240,7 +240,8 @@ func ValidateRedirectURIs(uris []string) error {
 			return fmt.Errorf("redirect URI %q must include a scheme", uri)
 		}
 
-		if parsed.Scheme == "http" && parsed.Host != "localhost" {
+		host := parsed.Hostname()
+		if parsed.Scheme == "http" && host != "localhost" && host != "127.0.0.1" && host != "::1" {
 			return fmt.Errorf(
 				"insecure redirect URI %q: only localhost may use http",
 				uri,

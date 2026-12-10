@@ -19,6 +19,7 @@ import {
   documentsRoute,
   eServicesRoute,
   issueTrackerRoute,
+  partnersPortalRoute,
   reportBrowserRoute,
   reportSchedulerRoute,
   surveillanceRoute,
@@ -44,6 +45,7 @@ import {
   dataValidationLifecycles,
   documentsLifecycles,
   issueTrackerLifecycles,
+  partnersPortalLifecycles,
   reportBrowserLifecycles,
   reportSchedulerLifecycles,
   surveillanceLifecycles,
@@ -74,6 +76,7 @@ const SYSTEMS = {
   outbreakManagement: "outbreak-management",
   referenceRegisters: "reference-registers",
   utilities: "utilities",
+  partnersPortal: "moh-intranet-spa",
   settings: "settings",
 } as const;
 
@@ -428,6 +431,26 @@ export const userRoutes = (
         )}
       />
     </Route>
+
+    {/* =========================
+        PARTNERS PORTAL MICROFRONTEND
+       ========================= */}
+    <Route
+      path="partners-portal/*"
+      element={userPage(
+        <SingleSpaApp
+          appName="@moh-sso/partners-portal"
+          lifecycles={partnersPortalLifecycles}
+          basename="/apps/partners-portal"
+          apiBaseUrl={
+            (window as Window & { __APP_CONFIG__?: { PARTNERS_PORTAL_API_URL?: string } })
+              .__APP_CONFIG__?.PARTNERS_PORTAL_API_URL ??
+            import.meta.env.VITE_PARTNERS_API_BASE_URL
+          }
+        />,
+        withSystemAccess(SYSTEMS.partnersPortal, accessFromRoute(partnersPortalRoute)),
+      )}
+    />
 
     {/* =========================
         SETTINGS

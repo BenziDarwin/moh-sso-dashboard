@@ -14,6 +14,7 @@ const requiredApps = [
   "e-services",
   "email",
   "issue-tracker",
+  "partners-portal",
   "report-browser",
   "report-scheduler",
   "rbac",
