@@ -400,6 +400,7 @@ export default defineConfig(({ mode }) => {
         "icons/icon-512.png",
         "icons/maskable-192.png",
         "icons/maskable-512.png",
+        "silent-check-sso.html",
       ],
       workbox: {
         navigateFallback: "/index.html",
@@ -424,6 +425,7 @@ export default defineConfig(({ mode }) => {
           /^\/realms\//,
           /^\/auth\//,
           /^\/visualizer[-_]proxy\//,
+          /^\/silent-check-sso\.html$/,
         ],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         runtimeCaching: [
