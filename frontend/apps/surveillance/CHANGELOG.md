@@ -1,5 +1,29 @@
 # @moh-sso/surveillance
 
+## 1.18.0
+
+### Minor Changes
+
+- Automatic minor release of all frontend apps and shared packages.
+
+### Patch Changes
+
+- 567f1ab: The EPI Week filter offers only weeks that have reports, so a finished week whose data has not arrived is no longer listed. The dashboard header now describes what it presents and the priority diseases it monitors.
+- Updated dependencies
+- Updated dependencies [f27698a]
+  - @moh-sso/documents@1.18.0
+  - @moh-sso/api@1.19.0
+  - @moh-sso/auth@1.19.0
+  - @moh-sso/microfrontend@1.19.0
+  - @moh-sso/ui@1.19.0
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.17.0`.
+
+- Offer only reported epi weeks and describe the surveillance dashboard (`567f1ab9`)
+
 ## 1.17.0
 
 ### Minor Changes
@@ -21,6 +45,7 @@
   - @moh-sso/ui@1.18.0
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.16.0`.

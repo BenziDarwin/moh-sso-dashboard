@@ -136,7 +136,7 @@ export default function HomePage() {
         openPanel({
           title: "Create announcement",
           content: lazyPanel(<ManageAnnouncementsPanel mode="create" />),
-          size: "lg",
+          size: "md",
         }),
     },
     {

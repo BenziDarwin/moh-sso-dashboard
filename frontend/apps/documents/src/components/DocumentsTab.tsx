@@ -119,7 +119,7 @@ function DocumentsTabContent() {
     openPanel({
       title: "Upload Document",
       content: <UploadDocumentModal onClose={closePanel} />,
-      size: "lg",
+      size: "md",
     });
   }
 

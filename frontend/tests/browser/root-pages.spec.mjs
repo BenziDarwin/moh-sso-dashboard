@@ -285,6 +285,8 @@ test("Systems panel docks beside the table and becomes an overlay on narrow scre
   const table = main.locator(".moh-data-table-shell__table-scroll");
   await expect(manage).toBeVisible();
   const fullWidth = (await main.boundingBox()).width;
+  const breadcrumb = page.locator(".moh-breadcrumb-bar");
+  const breadcrumbBefore = await breadcrumb.boundingBox();
 
   await manage.focus();
   await manage.press("Enter");
@@ -293,6 +295,14 @@ test("Systems panel docks beside the table and becomes an overlay on narrow scre
   await expect(panel.getByRole("button", { name: "Close panel", exact: true })).toBeFocused();
   await expect(panel).not.toHaveAttribute("aria-modal", "true");
   const drawer = await panel.boundingBox();
+  // Every panel uses the Announcements size and opens right below the breadcrumb
+  // bar, which keeps its full width beside a docked panel.
+  expect(drawer.width).toBe(448);
+  await expect
+    .poll(async () => (await breadcrumb.boundingBox()).width)
+    .toBe(breadcrumbBefore.width);
+  expect(drawer.y).toBe(breadcrumbBefore.y + breadcrumbBefore.height);
+  expect(drawer.y + drawer.height).toBe(page.viewportSize().height);
   expect((await main.boundingBox()).width).toBeLessThan(fullWidth);
   const tableBounds = await table.boundingBox();
   expect(tableBounds.x + tableBounds.width).toBeLessThanOrEqual(drawer.x);
@@ -307,8 +317,29 @@ test("Systems panel docks beside the table and becomes an overlay on narrow scre
   expect((await main.boundingBox()).width).toBe(fullWidth);
 
   await manage.press("Enter");
+  // Maximized, the panel is a modal overlay: the drawer still starts below the
+  // breadcrumb bar, but the backdrop covers the whole screen, header included.
+  await panel.getByRole("button", { name: "Maximize panel" }).click();
+  await expect(panel).toHaveAttribute("aria-modal", "true");
+  const maximized = await panel.boundingBox();
+  expect(maximized.y).toBe(breadcrumbBefore.y + breadcrumbBefore.height);
+  expect(maximized.y + maximized.height).toBe(900);
+  const atHeader = await page.evaluate(
+    () => globalThis.document.elementFromPoint(globalThis.innerWidth / 2, 10)?.className,
+  );
+  expect(atHeader).toContain("app-side-panel__backdrop");
+  await panel.getByRole("button", { name: "Restore panel size" }).click();
+  await expect(panel).not.toHaveAttribute("aria-modal", "true");
   await page.setViewportSize({ width: 390, height: 900 });
   await expect(panel).toHaveAttribute("aria-modal", "true");
   await expect(page.getByRole("button", { name: "Close panel backdrop" })).toBeVisible();
-  expect((await panel.boundingBox()).width).toBe(390);
+  const overlay = await panel.boundingBox();
+  expect(overlay.width).toBe(390);
+  const narrowBreadcrumb = await breadcrumb.boundingBox();
+  expect(overlay.y).toBe(narrowBreadcrumb.y + narrowBreadcrumb.height);
+  expect(overlay.y + overlay.height).toBe(900);
+  const atNarrowHeader = await page.evaluate(
+    () => globalThis.document.elementFromPoint(globalThis.innerWidth / 2, 10)?.className,
+  );
+  expect(atNarrowHeader).toContain("app-side-panel__backdrop");
 });

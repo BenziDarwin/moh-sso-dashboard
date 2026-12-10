@@ -168,7 +168,7 @@ func TestMigrationPaths(t *testing.T) {
 					}
 				}
 				if group == "observatory" {
-					for table, expected := range map[string]int{"regions": 17, "districts": 146, "sub_counties": 177, "facilities": 6150, "diseases": 14, "indicators": 9, "weekly_status": 0, "alerts": 0, "facility_weekly_metrics": 0, "surveillance_import_raw_rows": 0} {
+					for table, expected := range map[string]int{"regions": 17, "districts": 146, "sub_counties": 177, "facilities": 6150, "diseases": 22, "indicators": 10, "weekly_status": 0, "alerts": 0, "facility_weekly_metrics": 0, "surveillance_import_raw_rows": 0} {
 						if upgrade && table == "facilities" {
 							expected++
 						}

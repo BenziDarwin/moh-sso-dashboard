@@ -57,7 +57,9 @@ INSERT INTO facilities(name,district_id,sub_county_id,region_id) SELECT f,d.id,s
 	labels := []string{"Plague Cases", "Chikungunya Cases", "Acute Flaccid Paralysis Cases", "Yellow Fever Cases",
 		"Dengue Fever Cases", "Guinea Worm Cases", "Leprosy Cases", "Trachoma Cases", "Influenza new subtype Cases",
 		"Suspected Rabies Cases", "Anthrax Cases", "Cholera Cases", "Measles Cases", "Maternal Deaths",
-		"Malaria Diagnosed Deaths", "Ebola Cases", "Fresh Still Birth Deaths"}
+		"Malaria Diagnosed Deaths", "Ebola Cases", "Fresh Still Birth Deaths", "Early Neonatal Deaths 0-7 days",
+		"Macerated Still Births", "Viral Haemorrhagic Fever Cases", "Mpox Cases", "Polio Cases",
+		"Meningococcal Meningitis Cases", "Shigella Cases"}
 	edges := []string{"0", "0.01", "0.99", "1", "1.01", "1.5", "2", "4", "4.5", "5", "5.01", "9.99", "10", "10.01", "20", "20.01", "25"}
 	tested := []string{"0", "100", "10000"}
 	positives := []string{"0", "50", "300", "3004", "3005", "5004", "5005"}

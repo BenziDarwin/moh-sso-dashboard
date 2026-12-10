@@ -664,7 +664,7 @@ function SurveillanceDashboardContent() {
     <div className="surveillance-dashboard-page">
       <PageShell
         title="Surveillance Dashboard"
-        subtitle="Monitor surveillance signals, reporting trends, alerts, and priority conditions across regions, districts, and sub-counties."
+        subtitle="This dashboard presents surveillance suspected cases for Uganda's priority diseases to act as an early warning for alerts requiring action to be taken. The following diseases are being monitored on this dashboard: Viral Hemorrhagic fevers, Anthrax, Plague, Malaria, Chikungunya, Human influenza due to a new subtype, Dengue fever, Yellow fever, Polio, Meningococcal Meningitis, Shigella, Measles, Guinea worm, Leprosy, Lymphatic Filariasis, Schistosomiasis, Trachoma, Rabies, Maternal, Perinatal deaths and Mpox."
         actions={loading ? <InlineLoading description="Loading surveillance data..." /> : undefined}
       >
         <section className="surveillance-dashboard-page__section">

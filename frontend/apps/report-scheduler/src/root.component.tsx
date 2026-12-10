@@ -117,7 +117,7 @@ function ReportSchedulerWorkspace(props: MicrofrontendRuntimeProps) {
     panelInstance.current += 1;
     openPanel({
       title: schedule ? "Edit schedule" : "Create schedule",
-      size: "lg",
+      size: "md",
       content: (
         <ScheduleFormPanel
           key={panelInstance.current}

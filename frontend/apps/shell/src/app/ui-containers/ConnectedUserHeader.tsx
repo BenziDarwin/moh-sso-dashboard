@@ -50,7 +50,7 @@ export function ConnectedUserHeader({
       onProfile={() =>
         openPanel({
           title: "Your account",
-          size: "sm",
+          size: "md",
           maximizable: false,
           content: <ConnectedAccountPanel />,
         })

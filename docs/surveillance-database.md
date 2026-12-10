@@ -410,8 +410,22 @@ computes it from the facility facts with the surveillance team's flag rules (the
     2026 week 40.
   - Malaria positives reported with zero tests give no positivity rate. The scripts compute
     an infinite rate and flag it Red.
-  - The perinatal-death rule is left out: it tests a disease label no row has, so the scripts
-    never emit it.
+  - The scripts' perinatal-death rule tests a disease label no row has, so it never fires.
+    Instead each facility's early neonatal deaths, fresh stillbirths and macerated
+    stillbirths are added up per week and flagged like maternal deaths: 5 or more is
+    Maroon, any other death Red. They show as `Perinatal Deaths`.
+- **Diseases not in the scripts.** These use IDSR-style alert thresholds until the
+  surveillance team confirms them:
+
+  | Disease (data label `<name> Cases`) | Maroon | Red | Yellow | Green |
+  | --- | --- | --- | --- | --- |
+  | Viral Haemorrhagic Fever, Mpox, Polio | any case | | | |
+  | Meningococcal Meningitis | 5 or more | 2–4 | 1 | |
+  | Shigella | | 5 or more | 2–4 | 1 |
+
+  Migration `000007_priority_diseases` registers these names, with Chikungunya, Malaria and
+  Suspected Rabies, so filters list them before data arrives. A disease whose data uses a
+  different label is stored under that label and raises no flag.
 - **When.** A week is recomputed when its facts change: the import and the CSV loader both
   clear the week's marker in `surveillance_status_computations`. Raising `FlagRulesVersion`
   in `table_import.go` recomputes every week with new rules. Weeks with no facts keep any

@@ -14,6 +14,8 @@ function isDesktopDockingEnabled() {
 }
 
 type HeaderPanelState = {
+  /** Changes on every openPanel, so the panel resets per-panel state (maximized). */
+  openId: number;
   dockOnDesktop?: boolean;
   isOpen: boolean;
   title?: string;
@@ -58,6 +60,7 @@ export function HeaderPanelProvider({
 }) {
   const [providerId] = useState(() => Symbol("header-panel-provider"));
   const [state, setState] = useState<HeaderPanelState>({
+    openId: 0,
     isOpen: false,
     size: "md",
   });
@@ -76,7 +79,8 @@ export function HeaderPanelProvider({
     defaultMaximized = false,
   }: OpenPanelOptions) => {
     window.dispatchEvent(new CustomEvent(PANEL_OPEN_EVENT, { detail: providerId }));
-    setState({
+    setState((prev) => ({
+      openId: prev.openId + 1,
       isOpen: true,
       dockOnDesktop: panelDocking,
       title,
@@ -89,7 +93,7 @@ export function HeaderPanelProvider({
       disablePrimaryAction,
       maximizable,
       defaultMaximized,
-    });
+    }));
   };
 
   const closePanel = useCallback(() => {
@@ -111,7 +115,10 @@ export function HeaderPanelProvider({
 
         <ReusableHeaderPanel
           isOpen={state.isOpen}
-          dockOnDesktop={dockOnDesktop && state.dockOnDesktop !== false && isDesktopDockingEnabled()}
+          openId={state.openId}
+          dockOnDesktop={
+            dockOnDesktop && state.dockOnDesktop !== false && isDesktopDockingEnabled()
+          }
           title={state.title}
           content={state.content}
           size={state.size}

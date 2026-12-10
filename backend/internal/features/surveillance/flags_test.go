@@ -50,6 +50,19 @@ func TestFactFlagThresholds(t *testing.T) {
 		{"", "Maternal Deaths", "5.00", flag{"Maternal Deaths", 4}},
 		{"Malaria Diagnosed Deaths", "", "1.00", flag{"Malaria", 4}},
 		{"Malaria Diagnosed Deaths", "", "0.00", flag{}},
+		{"Viral Haemorrhagic Fever", "", "0.00", flag{}},
+		{"Viral Haemorrhagic Fever", "", "1.00", flag{"Viral Haemorrhagic Fever", 4}},
+		{"Mpox", "", "1.00", flag{"Mpox", 4}},
+		{"Polio", "", "1.00", flag{"Polio", 4}},
+		{"Meningococcal Meningitis", "", "0.99", flag{}},
+		{"Meningococcal Meningitis", "", "1.00", flag{"Meningococcal Meningitis", 2}},
+		{"Meningococcal Meningitis", "", "4.50", flag{"Meningococcal Meningitis", 3}},
+		{"Meningococcal Meningitis", "", "5.00", flag{"Meningococcal Meningitis", 4}},
+		{"Shigella", "", "0.99", flag{}},
+		{"Shigella", "", "1.00", flag{"Shigella", 1}},
+		{"Shigella", "", "4.50", flag{"Shigella", 2}},
+		{"Shigella", "", "5.00", flag{"Shigella", 3}},
+		{"", "Fresh Still Birth Deaths", "9.00", flag{}}, // flagged as summed perinatal deaths
 		{"Ebola", "", "9.00", flag{}},
 		{"", "Cases Tested with RDT", "9.00", flag{}},
 	} {
@@ -78,6 +91,32 @@ func TestPositivitySeverityRoundsLikePostgres(t *testing.T) {
 	} {
 		if got := positivitySeverity(c.tested, c.positives); got != c.want {
 			t.Errorf("positivity(%d, %d) = %d, want %d", c.tested, c.positives, got, c.want)
+		}
+	}
+}
+
+func TestPerinatalDeathsSumPerFacilityWeek(t *testing.T) {
+	agg := newStatusAggregator()
+	agg.add("w1", "f1", "", "d1", "r1", "", "Early Neonatal Deaths 0-7 days", wholeCents(2))
+	agg.add("w1", "f1", "", "d1", "r1", "", "Macerated Still Births", wholeCents(3))
+	agg.add("w1", "f2", "", "d2", "r1", "", "Fresh Still Birth Deaths", wholeCents(1))
+	agg.add("w1", "f3", "", "d3", "r1", "", "Fresh Still Birth Deaths", 0)
+	worst := agg.finish()
+	for k, want := range map[statusKey]int{
+		{week: "w1", region: "r1", district: "d1", subject: "Perinatal Deaths"}: 4, // 2 + 3
+		{week: "w1", region: "r1", district: "d2", subject: "Perinatal Deaths"}: 3,
+		{week: "w1", region: "r1", district: "d3", subject: "Perinatal Deaths"}: 0, // no deaths, no flag
+	} {
+		if got := worst[k]; got != want {
+			t.Errorf("%+v = %d, want %d", k, got, want)
+		}
+	}
+	for _, c := range []struct {
+		deaths cents
+		want   int
+	}{{0, 0}, {1, 3}, {wholeCents(4), 3}, {wholeCents(5), 4}} {
+		if got := perinatalSeverity(c.deaths); got != c.want {
+			t.Errorf("perinatalSeverity(%d) = %d, want %d", c.deaths, got, c.want)
 		}
 	}
 }
