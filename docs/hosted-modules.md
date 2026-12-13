@@ -156,6 +156,31 @@ The microfrontend-specific ones:
 | `auth` | `{ isAuthenticated, user? }` | The signed-in portal user. Display only: it is not a credential (see [calling your backend](#call-your-own-backend)). |
 | `healthContext` | `{ activeContext?, contexts, selectContext? }` | The user's selected health context (national, region, district) and the ones they can choose. When the user switches context, the shell also fires a `moh:health-context-changed` event on `window`. |
 | `eventBus` | `{ publish, subscribe }` | The portal's application event bus, for events between modules. |
+| `navigation` | `{ set(items), clear() }` | Sets the module's pages in the portal's side panel. See [side panel pages](#side-panel-pages). |
+
+### Side panel pages
+
+While the module is open, the side panel lists the manifest's `navigation`. A module
+whose pages depend on who is signed in to it (roles of its own) can replace them at
+run time with `props.navigation.set(items)`: each item has an `id`, a `label`, and a
+`path` under `basename`, or `children` for a labelled group of pages (one level).
+The shell drops items outside `basename` and keeps at most 200. Call
+`props.navigation.clear()` to show the manifest's pages again, for example when the
+person signs out of the module. The menu stays while the person moves to other
+portal pages and is gone on reload until the module sets it again.
+
+```ts
+props.navigation?.set([
+  { id: "overview", label: "Overview", children: [
+    { id: "analytics", label: "Analytics", path: `${props.basename}/analytics` },
+  ] },
+  { id: "orders", label: "Orders", path: `${props.basename}/orders` },
+]);
+```
+
+A module that sets its own pages usually hides its own sidebar and top bar inside
+the portal. Portals released before this prop pass no `navigation`: keep your own
+menu then.
 
 ## Build the module
 

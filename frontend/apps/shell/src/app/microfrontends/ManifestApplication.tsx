@@ -4,6 +4,7 @@ import { useParams } from "react-router-dom";
 import { useGetApplicationManifestRuntimeQuery } from "@/app/systems/api/application-manifests.api";
 import type { MicrofrontendLifecycle } from "@moh-sso/microfrontend";
 import { ErrorState } from "@moh-sso/ui";
+import { moduleNavigationFor } from "./moduleNavigation";
 import { SingleSpaApp } from "./SingleSpaApp";
 
 export function ManifestApplication() {
@@ -14,6 +15,11 @@ export function ManifestApplication() {
   // An unexpected reply must not take the rest of the portal down with it.
   const entryUrl = data?.launch?.entryUrl;
   const config = data?.launch?.config;
+  const route = data?.launch?.route;
+  const navigation = useMemo(
+    () => (route ? moduleNavigationFor(clientId, route) : undefined),
+    [clientId, route],
+  );
   const loader = useMemo(
     () => async (): Promise<MicrofrontendLifecycle> => {
       if (!entryUrl) throw new Error("The application entry URL is unavailable.");
@@ -55,6 +61,7 @@ export function ManifestApplication() {
       apiBaseUrl={config?.apiBaseUrl}
       config={config}
       lifecycles={loader}
+      navigation={navigation}
       orchestrate={false}
     />
   );

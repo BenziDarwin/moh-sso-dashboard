@@ -142,16 +142,11 @@ test("the rail lists the user's applications and the open one's pages", async ({
     "aria-current",
     "page",
   );
-  // Every application with pages is a folder; the open one starts expanded.
-  const folder = (name) => panel(page).getByRole("button", { name, exact: true });
-  await expect(folder("Data & Statistics")).toHaveAttribute("aria-expanded", "true");
-  await expect(folder("Outbreak Management")).toHaveAttribute("aria-expanded", "false");
-  await expect(folder("Partners Portal")).toHaveAttribute("aria-expanded", "false");
-  await expect(panel(page).getByRole("link", { name: "Signals & Alerts" })).toBeHidden();
-  await folder("Outbreak Management").click();
-  await expect(panel(page).getByRole("link", { name: "Signals & Alerts" })).toBeVisible();
-  // External systems have no pages here: they stay in the rail.
-  await expect(folder("CLIMS")).toHaveCount(0);
+  // Only the open application's pages: other applications stay in the rail.
+  await expect(panel(page)).toContainText("Data & Statistics");
+  await expect(panel(page).getByRole("button")).toHaveCount(0);
+  await expect(panel(page).getByRole("link", { name: "Signals & Alerts" })).toHaveCount(0);
+  await expect(panel(page).getByRole("link", { name: "Partners Portal" })).toHaveCount(0);
   // Sub-pages sit under their group's label.
   await expect(panel(page).getByText("Issue tracking", { exact: true })).toBeVisible();
   await expect(panel(page).getByRole("link", { name: "Registered Issues" })).toBeVisible();
@@ -218,7 +213,7 @@ test("a system's rail placement decides where the rail shows it", async ({ page 
   await expect(extensions.getByRole("link", { name: "Partners" })).toHaveCount(0);
 });
 
-test("a hosted extension opens from the rail's extension section and its folder", async ({
+test("a hosted extension opens from the rail's extension section with its pages", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -258,10 +253,8 @@ test("a hosted extension opens from the rail's extension section and its folder"
   await partners.click();
   await expect(page).toHaveURL(/\/apps\/extensions\/partners$/);
   await expect(partners).toHaveAttribute("aria-current", "page");
-  // Its folder opens, with its page current.
-  await expect(
-    panel(page).getByRole("button", { name: "Partners Portal", exact: true }),
-  ).toHaveAttribute("aria-expanded", "true");
+  // The panel switches to its pages, with its page current.
+  await expect(panel(page).getByRole("link", { name: "Data Validation" })).toHaveCount(0);
   await expect(
     panel(page).getByRole("link", { name: "Partners Portal", exact: true }),
   ).toHaveAttribute("aria-current", "page");

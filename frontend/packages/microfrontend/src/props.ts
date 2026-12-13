@@ -2,6 +2,27 @@ import type { EventBus, HostAuthState, HostHealthContext, MountParcel } from "@m
 
 export type { AppEvent, EventBus, MountParcel, SingleSpaParcel } from "@moh-sso/extensions";
 
+/** A page or a labelled group of pages in the portal's side panel. */
+export type HostNavigationItem = {
+  id: string;
+  label: string;
+  /** Under the module's `basename`; omitted for a group. */
+  path?: string;
+  /** The pages of a group, one level deep. */
+  children?: HostNavigationItem[];
+};
+
+/**
+ * Sets the module's pages in the portal's side panel, for menus that depend on
+ * who is signed in to the module. The manifest's `navigation` is shown until the
+ * module calls `set`, and again after `clear`. The shell drops items whose path is
+ * outside `basename`.
+ */
+export type HostNavigation = {
+  set: (items: readonly HostNavigationItem[]) => void;
+  clear: () => void;
+};
+
 export type MicrofrontendRuntimeProps = {
   basename: string;
   /** Set in orchestrated mode; extension slots inside the app mount through it. */
@@ -10,6 +31,8 @@ export type MicrofrontendRuntimeProps = {
   apiBaseUrl?: string;
   eventBus?: EventBus;
   healthContext?: HostHealthContext;
+  /** Passed to hosted (manifest) applications: their side panel pages. */
+  navigation?: HostNavigation;
   /**
    * Public runtime settings from a hosted application's manifest
    * (`spec.launch.config`). Values are strings; never secrets. The shell also

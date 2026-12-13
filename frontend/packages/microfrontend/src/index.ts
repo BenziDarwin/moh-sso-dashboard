@@ -1,4 +1,9 @@
-export type { MicrofrontendMountProps, MicrofrontendRuntimeProps } from "./props";
+export type {
+  HostNavigation,
+  HostNavigationItem,
+  MicrofrontendMountProps,
+  MicrofrontendRuntimeProps,
+} from "./props";
 export type { MicrofrontendLifecycle } from "./lifecycle";
 export type { MicrofrontendRoute } from "./routes";
 export { resolveRuntimeBasename } from "./basename";

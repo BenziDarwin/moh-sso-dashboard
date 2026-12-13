@@ -174,3 +174,80 @@ for (const authorized of [true, false]) {
     expect(failures).toEqual([]);
   });
 }
+
+test("a hosted module sets its side panel pages and clears them", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const failures = [];
+  page.on("pageerror", (error) => failures.push(error.message));
+  await page.route("https://reports.example.org/single-spa.js", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      headers: { "access-control-allow-origin": "*" },
+      body: `export async function bootstrap() {}
+export async function mount(props) {
+  window.__moduleNavigation = props.navigation;
+  props.navigation.set([
+    { id: "overview", label: "Overview", children: [
+      { id: "analytics", label: "Analytics", path: props.basename + "/analytics" },
+      { id: "elsewhere", label: "Elsewhere", path: "/apps/news" },
+    ] },
+    { id: "orders", label: "Orders", path: props.basename + "/orders" },
+    { id: "outside", label: "Outside", path: "https://example.org/" },
+  ]);
+  props.domElement.textContent = "Reports module";
+}
+export async function unmount(props) { props.domElement.textContent = ""; }`,
+    }),
+  );
+  const reports = {
+    clientId: "example-reports",
+    displayName: "Example reports",
+    roles: [],
+    displayInLauncher: true,
+    launchUrl: "/apps/extensions/example-reports",
+    systemType: "platform",
+    launchMode: "internal",
+    displayInSideNav: true,
+    navigation: JSON.stringify([
+      { id: "reports-home", label: "Reports home", path: "/apps/extensions/example-reports" },
+    ]),
+  };
+  await page.route("http://127.0.0.1:5417/ssobackend/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    let data = [];
+    if (path.endsWith("/auth/me")) data = { user: { ...admin, accessibleSystems: [reports] } };
+    else if (path.endsWith("/applications/example-reports/manifest"))
+      data = {
+        id: "example-reports",
+        name: "Example reports",
+        version: "1.0.0",
+        launch: {
+          mode: "microfrontend",
+          appName: "@moh-extensions/example-reports",
+          entryUrl: "https://reports.example.org/single-spa.js",
+          route: "/apps/extensions/example-reports",
+        },
+      };
+    else if (path.includes("unread")) data = { count: 0 };
+    await route.fulfill({ json: { success: true, data } });
+  });
+  await page.goto("/apps/extensions/example-reports/orders");
+  await expect(page.getByText("Reports module", { exact: true })).toBeVisible();
+
+  const panel = page.getByRole("navigation", { name: "Application navigation" });
+  await expect(panel.getByText("Overview", { exact: true })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Analytics" })).toHaveAttribute(
+    "href",
+    "/apps/extensions/example-reports/analytics",
+  );
+  await expect(panel.getByRole("link", { name: "Orders" })).toHaveAttribute("aria-current", "page");
+  // Pages outside the module's route are dropped, and the manifest's list is replaced.
+  await expect(panel.getByRole("link", { name: "Elsewhere" })).toHaveCount(0);
+  await expect(panel.getByRole("link", { name: "Outside" })).toHaveCount(0);
+  await expect(panel.getByRole("link", { name: "Reports home" })).toHaveCount(0);
+
+  await page.evaluate(() => window.__moduleNavigation.clear());
+  await expect(panel.getByRole("link", { name: "Reports home" })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Orders" })).toHaveCount(0);
+  expect(failures).toEqual([]);
+});
