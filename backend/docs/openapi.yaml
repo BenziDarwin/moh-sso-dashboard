@@ -5210,6 +5210,10 @@ components:
       type: object
     rbac.ManifestNavigation:
       properties:
+        children:
+          items:
+            $ref: '#/components/schemas/rbac.ManifestNavigation'
+          type: array
         icon:
           type: string
         id:
