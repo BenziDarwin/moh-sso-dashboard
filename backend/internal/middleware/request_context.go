@@ -64,7 +64,12 @@ func RequestLogger() gin.HandlerFunc {
 			Str("user_id", c.GetString("user_id")).
 			Str("application_id", c.GetString("application_id")).
 			Str("machine_subject", c.GetString("machine_subject")).
-			Str("oauth_client_id", c.GetString("oauth_client_id")).
-			Msg("http request completed")
+			Str("oauth_client_id", c.GetString("oauth_client_id"))
+		// Handlers attach the cause of a failure with c.Error; the response
+		// itself only says "request failed".
+		if len(c.Errors) > 0 {
+			event = event.Str("error", c.Errors.String())
+		}
+		event.Msg("http request completed")
 	}
 }

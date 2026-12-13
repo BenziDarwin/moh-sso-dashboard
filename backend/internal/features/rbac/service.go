@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/moh-sso-dashboard/internal/accesswarnings"
@@ -1464,9 +1465,31 @@ func (s *Service) ListAuditEvents(ctx context.Context, filter AuditFilter) ([]Au
 	filter.RoleName = strings.TrimSpace(filter.RoleName)
 	filter.PermissionKey = strings.TrimSpace(filter.PermissionKey)
 	filter.Action = strings.TrimSpace(filter.Action)
-	filter.From = strings.TrimSpace(filter.From)
-	filter.To = strings.TrimSpace(filter.To)
+	var err error
+	if filter.From, err = auditFilterTime("from", filter.From); err != nil {
+		return nil, err
+	}
+	if filter.To, err = auditFilterTime("to", filter.To); err != nil {
+		return nil, err
+	}
 	return s.repository.ListAuditEvents(ctx, filter)
+}
+
+// auditFilterTime accepts an RFC 3339 time (2026-06-01T00:00:00Z) or a date
+// (2026-06-01, read as midnight UTC) and returns it in RFC 3339, so Postgres
+// never sees a value it cannot cast.
+func auditFilterTime(name, value string) (string, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return "", nil
+	}
+	if parsed, err := time.Parse(time.RFC3339, value); err == nil {
+		return parsed.UTC().Format(time.RFC3339Nano), nil
+	}
+	if parsed, err := time.Parse(time.DateOnly, value); err == nil {
+		return parsed.UTC().Format(time.RFC3339), nil
+	}
+	return "", fmt.Errorf("%w: %s must be a date (2026-06-01) or a date and time (2026-06-01T00:00:00Z)", ErrInvalidInput, name)
 }
 
 func (s *Service) CreateAccessRequest(ctx context.Context, input AccessRequestInput) (AccessRequest, error) {
@@ -1769,12 +1792,22 @@ func validateOptionalURL(field string, value string) error {
 	return fmt.Errorf("%w: %s must be an absolute URL or root-relative path", ErrInvalidInput, field)
 }
 
+// effectiveAccessLookupPath stands in for the user ID when the effective
+// access request names the user by username or email instead.
+const effectiveAccessLookupPath = "lookup"
+
 func (s *Service) lookupUser(userID string, username string, email string) (*model.User, error) {
 	if s.users == nil {
 		return nil, fmt.Errorf("%w: user lookup is not configured", ErrInvalidInput)
 	}
 
 	userID = strings.TrimSpace(userID)
+	// The admin console asks by username or email at
+	// /effective-access/users/lookup?username=… or ?email=…; "lookup" is not
+	// a user ID.
+	if strings.EqualFold(userID, effectiveAccessLookupPath) {
+		userID = ""
+	}
 	if userID != "" {
 		id, err := uuid.Parse(userID)
 		if err != nil {

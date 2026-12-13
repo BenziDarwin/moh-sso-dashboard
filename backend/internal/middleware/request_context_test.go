@@ -1,12 +1,15 @@
 package middleware
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/rs/zerolog"
+	"github.com/rs/zerolog/log"
 
 	"github.com/moh-sso-dashboard/internal/http/response"
 	"github.com/moh-sso-dashboard/internal/observability"
@@ -53,5 +56,25 @@ func TestRequestContextBoundsUntrustedTraceHeaders(t *testing.T) {
 	}
 	if recorder.Header().Get(observability.CorrelationIDHeader) != id {
 		t.Fatal("invalid correlation ID did not fall back to request ID")
+	}
+}
+
+func TestRequestLoggerRecordsTheCauseOfAFailedRequest(t *testing.T) {
+	var logs strings.Builder
+	previous := log.Logger
+	log.Logger = zerolog.New(&logs)
+	defer func() { log.Logger = previous }()
+
+	router := gin.New()
+	router.Use(RequestLogger())
+	router.GET("/fail", func(c *gin.Context) {
+		_ = c.Error(errors.New("pq: column \"action\" does not exist"))
+		response.Fail(c, http.StatusInternalServerError, "FAILED", "request failed")
+	})
+	router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/fail", nil))
+
+	line := logs.String()
+	if !strings.Contains(line, `"level":"error"`) || !strings.Contains(line, `column \"action\" does not exist`) {
+		t.Fatalf("expected the failure's cause in the request log, got %s", line)
 	}
 }

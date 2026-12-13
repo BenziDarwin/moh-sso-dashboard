@@ -760,6 +760,7 @@ func writeError(c *gin.Context, err error, code string) {
 	case errors.Is(err, sql.ErrNoRows):
 		response.Fail(c, http.StatusNotFound, "NOT_FOUND", "not found")
 	default:
+		_ = c.Error(err)
 		response.Fail(c, http.StatusInternalServerError, code, "request failed")
 	}
 }
