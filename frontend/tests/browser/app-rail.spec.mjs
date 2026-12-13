@@ -197,9 +197,12 @@ test("a hosted extension opens from the rail's extension section and its folder"
     "aria-current",
     "page",
   );
-  // With no application open, the folders are listed closed under "Workspace".
-  await expect(panel(page)).toContainText("Workspace");
-  await expect(panel(page).getByRole("button", { expanded: true })).toHaveCount(0);
+  // Home belongs to no application: the rail stands alone and the content sits
+  // right beside it.
+  await expect(panel(page)).toHaveCount(0);
+  const homeContent = await page.locator("#main-content").boundingBox();
+  const railBox = await rail(page).boundingBox();
+  expect(homeContent.x).toBeLessThan(railBox.x + railBox.width + 8);
 
   const extensions = rail(page).getByLabel("Extensions");
   const partners = extensions.getByRole("link", { name: "Partners" });
