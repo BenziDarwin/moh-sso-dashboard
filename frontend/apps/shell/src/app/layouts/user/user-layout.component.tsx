@@ -9,6 +9,8 @@ import { RouteBreadcrumbBar } from "@/app/navigation/RouteBreadcrumbBar";
 import { ConnectedUserHeader } from "@/app/ui-containers";
 import { useVersionInfo } from "@/app/version/useVersionInfo";
 
+import { useModuleNavigation } from "@/app/microfrontends/moduleNavigation";
+
 import { useShellNavigation } from "../useShellNavigation";
 import { PanelRouteReset } from "../PanelRouteReset";
 import { AppNavPanel, panelApps } from "./AppNavPanel";
@@ -43,9 +45,17 @@ export default function UserLayout() {
   // Every application with pages is a folder in the panel, as in the previous
   // side navigation; the open one starts expanded. Home and other pages that
   // belong to no application show the rail alone.
+  // A hosted module can replace its manifest pages with a menu for the signed-in person.
+  const moduleMenus = useModuleNavigation();
   const folders = useMemo(
-    () => panelApps([...rail.apps, ...rail.extensions, ...rail.more]),
-    [rail],
+    () =>
+      panelApps(
+        [...rail.apps, ...rail.extensions, ...rail.more].map((app) => {
+          const menu = moduleMenus.get(app.id);
+          return menu ? { ...app, navigation: menu } : app;
+        }),
+      ),
+    [rail, moduleMenus],
   );
   // Opens the drawer that holds the rail and the panel on narrow screens. Wide
   // screens always show both: the rail has no collapsed state, and a preference

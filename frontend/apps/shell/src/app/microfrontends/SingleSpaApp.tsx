@@ -18,12 +18,15 @@ import {
   startMicrofrontendOrchestration,
 } from "./orchestrator";
 import { isModuleEnabled } from "../../portal";
+import type { ModuleNavigation } from "./moduleNavigation";
 import "./microfrontends.scss";
 
 type SingleSpaAppProps = MicrofrontendRuntimeProps & {
   /** Public settings from a hosted application's manifest (launch.config). */
   config?: Readonly<Record<string, string>>;
   orchestrate?: boolean;
+  /** Lets a hosted module set its side panel pages (typed here: the shell builds against the published package). */
+  navigation?: ModuleNavigation;
   appName: string;
   lifecycles: MicrofrontendLifecycle | (() => Promise<MicrofrontendLifecycle>);
 };
@@ -55,7 +58,7 @@ function MountedSingleSpaApp({
   const shellUser = useSelector(selectUser);
   const shellAuthenticated = useSelector(selectAuthenticated);
   const shellHealthContext = useHealthContext();
-  const { apiBaseUrl, config, eventBus } = runtimeProps;
+  const { apiBaseUrl, config, eventBus, navigation } = runtimeProps;
   const auth = useMemo(
     () =>
       runtimeProps.auth ?? {
@@ -162,6 +165,7 @@ function MountedSingleSpaApp({
       config,
       eventBus,
       healthContext,
+      navigation,
       domElement,
     };
     let mountedLifecycles: MicrofrontendLifecycle | null = null;
@@ -213,6 +217,7 @@ function MountedSingleSpaApp({
     eventBus,
     healthContext,
     lifecycles,
+    navigation,
     shouldMountLocally,
   ]);
 

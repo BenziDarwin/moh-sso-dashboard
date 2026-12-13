@@ -183,6 +183,8 @@ export type {
   ExtensionSlotServices,
   HostAuthState,
   HostHealthContext,
+  HostNavigation,
+  HostNavigationItem,
   MicrofrontendLifecycle,
   MicrofrontendMountProps,
   MicrofrontendRoute,
