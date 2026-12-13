@@ -287,7 +287,9 @@ anything the browser sends about the user. Get a token of your own:
    your client roles for each operation. The
    [identity contract](platform-identity.md#interactive-client) covers token
    validation. Its [access decision endpoint](platform-identity.md#access-decisions)
-   makes a portal suspension take effect at once.
+   makes a portal suspension take effect at once. It accepts your module client's
+   token because the manifest declares it as `keycloakClientId`; ask for
+   `identity:read` (`keycloakScope`) and give the client the platform audience.
 
 Keep tokens in memory; never store them in `localStorage`. Never use, request or
 forward the portal's own cookies or tokens.

@@ -307,7 +307,11 @@ curl -s -H "Authorization: Bearer $USER_ACCESS_TOKEN" \
 
 The token must be active, carry the platform audience and `identity:read` in its
 scope, and have been issued to your application's interactive client (`{clientId}`).
-Configure that client's scope mappers to include a non-empty `sub` and the user's
+A hosted module that signs in with its own public browser client may send that
+client's token instead, when the application's active manifest declares it as
+`launch.config.keycloakClientId` (`launch.mode: microfrontend`) and it is not
+another registered application's client. Roles still come from `{clientId}`'s
+client roles in the token. Configure that client's scope mappers to include a non-empty `sub` and the user's
 roles. Machine tokens (`service-account-*`), unknown, inactive or unassigned users
 are refused with `403`. A realm-wide administrator role does not bypass your
 application's access roles.
