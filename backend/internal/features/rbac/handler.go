@@ -89,6 +89,21 @@ func (h *Handler) TransitionSystem(c *gin.Context) {
 	response.OK(c, http.StatusOK, system)
 }
 
+func (h *Handler) DeleteSystem(c *gin.Context) {
+	var input DeleteSystemInput
+	if err := c.ShouldBindJSON(&input); err != nil {
+		response.Fail(c, http.StatusBadRequest, "INVALID_PAYLOAD", "confirmClientId and reason are required")
+		return
+	}
+	actor, _ := authz.FromGin(c)
+	result, err := h.service.DeleteSystem(c.Request.Context(), c.Param("clientId"), input, actor)
+	if err != nil {
+		writeError(c, err, "DELETE_SYSTEM_FAILED")
+		return
+	}
+	response.OK(c, http.StatusOK, result)
+}
+
 func (h *Handler) ListPermissions(c *gin.Context) {
 	permissions, err := h.service.ListPermissions(c.Request.Context())
 	if err != nil {
@@ -749,6 +764,10 @@ func writeError(c *gin.Context, err error, code string) {
 		response.Fail(c, http.StatusConflict, "APPLICATION_EXISTS", "application is already registered")
 	case errors.Is(err, ErrLifecycleForbidden):
 		response.Fail(c, http.StatusForbidden, "LIFECYCLE_FORBIDDEN", "application lifecycle permission required")
+	case errors.Is(err, ErrSystemNotRetired):
+		response.Fail(c, http.StatusConflict, "SYSTEM_NOT_RETIRED", "retire the system before deleting it")
+	case errors.Is(err, ErrSystemHasIdentitySync):
+		response.Fail(c, http.StatusConflict, "SYSTEM_HAS_IDENTITY_SYNC", "remove the system's identity sync before deleting it")
 	case errors.Is(err, ErrLifecycleConflict):
 		response.Fail(c, http.StatusConflict, "LIFECYCLE_CONFLICT", "invalid application lifecycle transition; reload the application")
 	case errors.Is(err, ErrInvalidInput):

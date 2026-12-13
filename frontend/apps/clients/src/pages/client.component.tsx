@@ -28,6 +28,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ClientFilters } from "../components/ClientFilters";
 import { useEnableClientModal } from "../components/useEnableClientModal";
 import { ClientFormPanel } from "../components/client-form-panel";
+import { DeleteClientModal } from "../components/DeleteClientModal";
 import { useListClientsQuery, useToggleClientMutation } from "../api";
 
 import { ClientActionsMenu } from "./client-actions-menu.component";
@@ -90,6 +91,7 @@ export default function ClientsPage() {
   const { data: clients = [], isLoading, isError, error, refetch } = useListClientsQuery();
 
   const [toggleClient] = useToggleClientMutation();
+  const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
 
   /* -----------------------------
    * Reset page on filter change
@@ -104,12 +106,7 @@ export default function ClientsPage() {
   const filteredClients = useMemo(() => {
     const query = search.trim().toLowerCase();
     return clients.filter((c) => {
-      if (
-        query &&
-        ![c.name, c.clientId].some((value) =>
-          value?.toLowerCase().includes(query),
-        )
-      ) {
+      if (query && ![c.name, c.clientId].some((value) => value?.toLowerCase().includes(query))) {
         return false;
       }
       if (statusFilter === "enabled" && !c.enabled) return false;
@@ -160,250 +157,270 @@ export default function ClientsPage() {
   if (isLoading) return <PageLoading description="Loading clients…" />;
 
   return (
-    <DataTableShell
-      title="Clients"
-      description="Registered applications and services integrated with the platform."
-      toolbarActions={
-        canOnboard ? (
-          <Button renderIcon={Add} onClick={openOnboardPanel}>
-            Onboard application
-          </Button>
-        ) : undefined
-      }
-      rows={rows}
-      headers={headers}
-      getRowId={(row) => row.id}
-      isLoading={isLoading}
-      loadingDescription="Loading clients…"
-      tableState={
-        isError ? (
-          <ErrorState
-            title="Failed to load clients"
-            description={getApiErrorMessage(error, "Failed to load clients")}
-            primaryAction={{ label: "Retry", onClick: refetch }}
-          />
-        ) : undefined
-      }
-      searchValue={search}
-      onSearch={setSearch}
-      searchPlaceholder="Search clients by name or client ID"
-      resultsDescription={
-        !isLoading && !isError ? `${filteredClients.length} of ${clients.length} clients` : undefined
-      }
-      emptyActions={
-        clients.length === 0 ? (
+    <>
+      <DeleteClientModal
+        client={clientToDelete}
+        onClose={() => setClientToDelete(null)}
+        onDeleted={(deleted) => {
+          setClientToDelete(null);
+          toast.success({
+            title: "Client deleted",
+            subtitle: `${deleted.name || deleted.clientId} was deleted from Keycloak.`,
+          });
+        }}
+      />
+      <DataTableShell
+        title="Clients"
+        description="Registered applications and services integrated with the platform."
+        toolbarActions={
           canOnboard ? (
-            <Button onClick={openOnboardPanel}>Onboard application</Button>
+            <Button renderIcon={Add} onClick={openOnboardPanel}>
+              Onboard application
+            </Button>
           ) : undefined
-        ) : hasActiveFilters ? (
-          <Button kind="ghost" onClick={clearFilters}>
-            Clear filters
-          </Button>
-        ) : undefined
-      }
-      emptyTitle={clients.length === 0 ? "No clients yet" : "No matching clients"}
-      emptyDescription={
-        clients.length === 0
-          ? "Applications onboarded to the platform will appear here."
-          : "No clients match the current search or filters."
-      }
-      filters={
-        <ClientFilters
-          onReset={clearFilters}
-          hasActiveFilters={hasActiveFilters}
-          status={statusFilter}
-          type={typeFilter}
-          statusOptions={STATUS_OPTIONS}
-          typeOptions={TYPE_OPTIONS}
-          onStatusChange={setStatusFilter}
-          onTypeChange={setTypeFilter}
-        />
-      }
-    >
-      {({ rows, headers }) => (
-        <>
-        <DataTable rows={rows} headers={headers}>
-          {({
-            rows,
-            headers,
-            getHeaderProps,
-            getRowProps,
-            getSelectionProps,
-            getBatchActionProps,
-            selectedRows,
-          }) => {
-            const selectedClients = selectedRows.map(
-              (r) => r.cells.find((c) => c.info.header === "raw")?.value as Client,
-            );
+        }
+        rows={rows}
+        headers={headers}
+        getRowId={(row) => row.id}
+        isLoading={isLoading}
+        loadingDescription="Loading clients…"
+        tableState={
+          isError ? (
+            <ErrorState
+              title="Failed to load clients"
+              description={getApiErrorMessage(error, "Failed to load clients")}
+              primaryAction={{ label: "Retry", onClick: refetch }}
+            />
+          ) : undefined
+        }
+        searchValue={search}
+        onSearch={setSearch}
+        searchPlaceholder="Search clients by name or client ID"
+        resultsDescription={
+          !isLoading && !isError
+            ? `${filteredClients.length} of ${clients.length} clients`
+            : undefined
+        }
+        emptyActions={
+          clients.length === 0 ? (
+            canOnboard ? (
+              <Button onClick={openOnboardPanel}>Onboard application</Button>
+            ) : undefined
+          ) : hasActiveFilters ? (
+            <Button kind="ghost" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          ) : undefined
+        }
+        emptyTitle={clients.length === 0 ? "No clients yet" : "No matching clients"}
+        emptyDescription={
+          clients.length === 0
+            ? "Applications onboarded to the platform will appear here."
+            : "No clients match the current search or filters."
+        }
+        filters={
+          <ClientFilters
+            onReset={clearFilters}
+            hasActiveFilters={hasActiveFilters}
+            status={statusFilter}
+            type={typeFilter}
+            statusOptions={STATUS_OPTIONS}
+            typeOptions={TYPE_OPTIONS}
+            onStatusChange={setStatusFilter}
+            onTypeChange={setTypeFilter}
+          />
+        }
+      >
+        {({ rows, headers }) => (
+          <>
+            <DataTable rows={rows} headers={headers}>
+              {({
+                rows,
+                headers,
+                getHeaderProps,
+                getRowProps,
+                getSelectionProps,
+                getBatchActionProps,
+                selectedRows,
+              }) => {
+                const selectedClients = selectedRows.map(
+                  (r) => r.cells.find((c) => c.info.header === "raw")?.value as Client,
+                );
 
-            return (
-              <>
-                <ClientBulkActions
-                  onCancel={getBatchActionProps().onCancel}
-                  clients={selectedClients}
-                  loadingAction={bulkAction}
-                  onEnable={async () => {
-                    try {
-                      setBulkAction("enable");
+                return (
+                  <>
+                    <ClientBulkActions
+                      onCancel={getBatchActionProps().onCancel}
+                      clients={selectedClients}
+                      loadingAction={bulkAction}
+                      onEnable={async () => {
+                        try {
+                          setBulkAction("enable");
 
-                      await Promise.all(
-                        selectedClients.map((c) =>
-                          toggleClient({
-                            id: c.id,
-                            enabled: true,
-                          }).unwrap(),
-                        ),
-                      );
+                          await Promise.all(
+                            selectedClients.map((c) =>
+                              toggleClient({
+                                id: c.id,
+                                enabled: true,
+                              }).unwrap(),
+                            ),
+                          );
 
-                      toast.success({
-                        title: "Clients enabled",
-                        subtitle: `${selectedClients.length} client(s) enabled.`,
-                      });
-                    } catch {
-                      toast.error({
-                        title: "Enable failed",
-                        subtitle: "Some clients could not be enabled.",
-                      });
-                    } finally {
-                      setBulkAction(null);
-                    }
-                  }}
-                  onDisable={async () => {
-                    try {
-                      setBulkAction("disable");
+                          toast.success({
+                            title: "Clients enabled",
+                            subtitle: `${selectedClients.length} client(s) enabled.`,
+                          });
+                        } catch {
+                          toast.error({
+                            title: "Enable failed",
+                            subtitle: "Some clients could not be enabled.",
+                          });
+                        } finally {
+                          setBulkAction(null);
+                        }
+                      }}
+                      onDisable={async () => {
+                        try {
+                          setBulkAction("disable");
 
-                      await Promise.all(
-                        selectedClients.map((c) =>
-                          toggleClient({
-                            id: c.id,
-                            enabled: false,
-                          }).unwrap(),
-                        ),
-                      );
+                          await Promise.all(
+                            selectedClients.map((c) =>
+                              toggleClient({
+                                id: c.id,
+                                enabled: false,
+                              }).unwrap(),
+                            ),
+                          );
 
-                      toast.warning({
-                        title: "Clients disabled",
-                        subtitle: `${selectedClients.length} client(s) disabled.`,
-                      });
-                    } catch {
-                      toast.error({
-                        title: "Disable failed",
-                        subtitle: "Some clients could not be disabled.",
-                      });
-                    } finally {
-                      setBulkAction(null);
-                    }
-                  }}
-                />
+                          toast.warning({
+                            title: "Clients disabled",
+                            subtitle: `${selectedClients.length} client(s) disabled.`,
+                          });
+                        } catch {
+                          toast.error({
+                            title: "Disable failed",
+                            subtitle: "Some clients could not be disabled.",
+                          });
+                        } finally {
+                          setBulkAction(null);
+                        }
+                      }}
+                    />
 
-                <Table>
-                  <TableHead>
-                    <TableRow>
-                      <TableSelectAll {...getSelectionProps()} />
-                      {headers
-                        .filter((h) => h.key !== "raw")
-                        .map((h) => (
-                          <TableHeader {...getHeaderProps({ header: h })}>{h.header}</TableHeader>
-                        ))}
-                    </TableRow>
-                  </TableHead>
-
-                  <TableBody>
-                    {rows.map((row) => {
-                      const client = row.cells.find((c) => c.info.header === "raw")
-                        ?.value as Client;
-
-                      return (
-                        <TableRow {...getRowProps({ row })}>
-                          <TableSelectRow {...getSelectionProps({ row })} />
-
-                          {row.cells.map((cell) => {
-                            if (cell.info.header === "raw") return null;
-
-                            if (cell.info.header === "status") {
-                              return (
-                                <TableCell key={cell.id}>
-                                  <TableStatusTag
-                                    status={String(cell.value)}
-                                    kind={client.enabled ? "green" : "red"}
-                                  />
-                                </TableCell>
-                              );
-                            }
-
-                            if (cell.info.header === "actions") {
-                              return (
-                                <RowActionsCell key={cell.id}>
-                                  <ClientActionsMenu
-                                    client={client}
-                                    onEdit={() => {
-                                      openPanel({
-                                        title: "Edit client",
-                                        content: (
-                                          <ClientFormPanel
-                                            key={`edit-client-${client.id}`}
-                                            mode="edit"
-                                            initialClient={client}
-                                            onSuccess={closePanel}
-                                          />
-                                        ),
-                                        size: "md",
-                                      });
-                                    }}
-                                    onToggleStatus={() => {
-                                      openEnableClientModal({
-                                        clientName: client.name,
-                                        enabled: client.enabled,
-                                        onConfirm: async () => {
-                                          try {
-                                            await toggleClient({
-                                              id: client.id,
-                                              enabled: !client.enabled,
-                                            }).unwrap();
-
-                                            toast.success({
-                                              title: "Client updated",
-                                              subtitle: `${client.name} updated successfully.`,
-                                            });
-                                          } catch {
-                                            toast.error({
-                                              title: "Update failed",
-                                              subtitle: `Failed to update ${client.name}.`,
-                                            });
-                                          }
-                                        },
-                                      });
-                                    }}
-                                  />
-                                </RowActionsCell>
-                              );
-                            }
-
-                            return <TableCell key={cell.id}>{cell.value}</TableCell>;
-                          })}
+                    <Table>
+                      <TableHead>
+                        <TableRow>
+                          <TableSelectAll {...getSelectionProps()} />
+                          {headers
+                            .filter((h) => h.key !== "raw")
+                            .map((h) => (
+                              <TableHeader {...getHeaderProps({ header: h })}>
+                                {h.header}
+                              </TableHeader>
+                            ))}
                         </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </>
-            );
-          }}
-        </DataTable>
+                      </TableHead>
 
-        {/* ================= PAGINATION ================= */}
-        <DataTablePagination
-          page={page}
-          pageSize={pageSize}
-          totalItems={filteredClients.length}
-          onChange={({ page, pageSize }) => {
-            setPage(page);
-            setPageSize(pageSize);
-          }}
-        />
-        </>
-      )}
-    </DataTableShell>
+                      <TableBody>
+                        {rows.map((row) => {
+                          const client = row.cells.find((c) => c.info.header === "raw")
+                            ?.value as Client;
+
+                          return (
+                            <TableRow {...getRowProps({ row })}>
+                              <TableSelectRow {...getSelectionProps({ row })} />
+
+                              {row.cells.map((cell) => {
+                                if (cell.info.header === "raw") return null;
+
+                                if (cell.info.header === "status") {
+                                  return (
+                                    <TableCell key={cell.id}>
+                                      <TableStatusTag
+                                        status={String(cell.value)}
+                                        kind={client.enabled ? "green" : "red"}
+                                      />
+                                    </TableCell>
+                                  );
+                                }
+
+                                if (cell.info.header === "actions") {
+                                  return (
+                                    <RowActionsCell key={cell.id}>
+                                      <ClientActionsMenu
+                                        client={client}
+                                        onEdit={() => {
+                                          openPanel({
+                                            title: "Edit client",
+                                            content: (
+                                              <ClientFormPanel
+                                                key={`edit-client-${client.id}`}
+                                                mode="edit"
+                                                initialClient={client}
+                                                onSuccess={closePanel}
+                                              />
+                                            ),
+                                            size: "md",
+                                          });
+                                        }}
+                                        onDelete={
+                                          canOnboard ? () => setClientToDelete(client) : undefined
+                                        }
+                                        onToggleStatus={() => {
+                                          openEnableClientModal({
+                                            clientName: client.name,
+                                            enabled: client.enabled,
+                                            onConfirm: async () => {
+                                              try {
+                                                await toggleClient({
+                                                  id: client.id,
+                                                  enabled: !client.enabled,
+                                                }).unwrap();
+
+                                                toast.success({
+                                                  title: "Client updated",
+                                                  subtitle: `${client.name} updated successfully.`,
+                                                });
+                                              } catch {
+                                                toast.error({
+                                                  title: "Update failed",
+                                                  subtitle: `Failed to update ${client.name}.`,
+                                                });
+                                              }
+                                            },
+                                          });
+                                        }}
+                                      />
+                                    </RowActionsCell>
+                                  );
+                                }
+
+                                return <TableCell key={cell.id}>{cell.value}</TableCell>;
+                              })}
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </>
+                );
+              }}
+            </DataTable>
+
+            {/* ================= PAGINATION ================= */}
+            <DataTablePagination
+              page={page}
+              pageSize={pageSize}
+              totalItems={filteredClients.length}
+              onChange={({ page, pageSize }) => {
+                setPage(page);
+                setPageSize(pageSize);
+              }}
+            />
+          </>
+        )}
+      </DataTableShell>
+    </>
   );
 }
 

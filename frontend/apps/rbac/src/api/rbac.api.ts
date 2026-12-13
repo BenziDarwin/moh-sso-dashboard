@@ -26,6 +26,7 @@ import type {
   RbacImportPayload,
   RbacImportPreview,
   RbacPermission,
+  RbacDeleteSystemResult,
   RbacPermissionMetadataPayload,
   RbacPermissionPayload,
   RbacRealmRolePermissionGroup,
@@ -88,7 +89,9 @@ export const rbacApi = baseApi.injectEndpoints({
       }),
       transformResponse: (res: ApiEnvelope<RbacSystem>) => res.data,
       invalidatesTags: (_result, error, { clientId }) =>
-        error ? [] : [{ type: "RbacSystem", id: "LIST" }, { type: "RbacSystem", id: clientId }, "Auth"],
+        error
+          ? []
+          : [{ type: "RbacSystem", id: "LIST" }, { type: "RbacSystem", id: clientId }, "Auth"],
     }),
     transitionRbacSystem: builder.mutation<
       RbacSystem,
@@ -106,6 +109,21 @@ export const rbacApi = baseApi.injectEndpoints({
         { type: "RbacAudit", id: "LIST" },
         ...(error ? [] : (["Auth"] as const)),
       ],
+    }),
+    deleteRbacSystem: builder.mutation<
+      RbacDeleteSystemResult,
+      { clientId: string; confirmClientId: string; reason: string; deleteKeycloakClient: boolean }
+    >({
+      query: ({ clientId, ...body }) => ({
+        url: `${base}/systems/${encodeURIComponent(clientId)}`,
+        method: "DELETE",
+        body,
+      }),
+      transformResponse: (res: ApiEnvelope<RbacDeleteSystemResult>) => res.data,
+      invalidatesTags: (_result, error) =>
+        error
+          ? []
+          : [{ type: "RbacSystem", id: "LIST" }, { type: "RbacAudit", id: "LIST" }, "Auth"],
     }),
     listRbacPermissions: builder.query<RbacPermission[], void>({
       query: () => `${base}/permissions`,
@@ -659,6 +677,7 @@ export const {
   useUpdateRbacSystemMutation,
   useRegisterRbacSystemMutation,
   useTransitionRbacSystemMutation,
+  useDeleteRbacSystemMutation,
   useUpdateSystemRoleMutation,
   useUpsertRbacGroupMutation,
   useReplaceRbacGroupMembersMutation,

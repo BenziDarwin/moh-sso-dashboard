@@ -11,6 +11,7 @@ import { useToast } from "@moh-sso/framework";
 
 import { useTransitionRbacSystemMutation } from "../../api";
 import type { ApplicationLifecycleStatus, RbacSystemDetail } from "../../types";
+import { DeleteSystemModal } from "./DeleteSystemModal";
 import { ActionError, useConfirm } from "./feedback";
 import { getApiErrorMessage, lifecycleLabels, lifecycleTagType } from "./workspace-helpers";
 
@@ -50,7 +51,8 @@ const actionCopy: Record<
   },
   retired: {
     label: "Retire",
-    description: "Permanently retires the application. No further status changes are possible.",
+    description:
+      "Permanently retires the application. No further status changes are possible; it can then be deleted.",
     destructive: true,
   },
 };
@@ -84,15 +86,24 @@ type LifecyclePanelProps = {
   system: RbacSystemDetail;
   canWriteSystems: boolean;
   canWriteRoles: boolean;
+  /** Called after the application is deleted, so the page can move on. */
+  onDeleted?: (clientId: string) => void;
 };
 
-export function LifecyclePanel({ system, canWriteSystems, canWriteRoles }: LifecyclePanelProps) {
+export function LifecyclePanel({
+  system,
+  canWriteSystems,
+  canWriteRoles,
+  onDeleted,
+}: LifecyclePanelProps) {
   const toast = useToast();
   const confirm = useConfirm();
   const [transitionSystem, { isLoading: transitioning }] = useTransitionRbacSystemMutation();
   const narrow = useNarrowScreen();
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const canDelete = canWriteSystems && canWriteRoles;
 
   const status = system.lifecycleStatus;
   const actions = lifecycleActions[status] ?? [];
@@ -202,6 +213,47 @@ export function LifecyclePanel({ system, canWriteSystems, canWriteRoles }: Lifec
             hideCloseButton
             title="Retired"
             subtitle="This application is retired. No further status changes are possible."
+          />
+        )}
+        {status === "retired" && (
+          <div className="rbac-lifecycle-action rbac-lifecycle-delete">
+            <Button
+              kind="danger--tertiary"
+              size="md"
+              disabled={!canDelete}
+              onClick={() => setDeleting(true)}
+            >
+              Delete application
+            </Button>
+            <small>
+              {canDelete
+                ? "Removes the application from the portal. You choose whether its Keycloak client goes too."
+                : "Deleting requires the rbac:write and rbac:roles:write permissions."}
+            </small>
+          </div>
+        )}
+        {status === "retired" && (
+          <DeleteSystemModal
+            system={system}
+            open={deleting}
+            onClose={() => setDeleting(false)}
+            onDeleted={(result) => {
+              setDeleting(false);
+              if (result.keycloakClientError) {
+                toast.warning(
+                  "Application deleted",
+                  `${system.displayName} was removed from the portal, but ${result.keycloakClientError}.`,
+                );
+              } else {
+                toast.success(
+                  "Application deleted",
+                  result.keycloakClientDeleted
+                    ? `${system.displayName} and its Keycloak client were deleted.`
+                    : `${system.displayName} was removed from the portal. Its Keycloak client was kept.`,
+                );
+              }
+              onDeleted?.(system.clientId);
+            }}
           />
         )}
         <p className="rbac-hint">

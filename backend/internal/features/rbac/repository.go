@@ -6,6 +6,7 @@ type Repository interface {
 	ListSystems(ctx context.Context) ([]System, error)
 	TransitionSystem(ctx context.Context, clientID string, input LifecycleTransitionInput, actor string, validate func(System, int) error) (System, error)
 	GetSystem(ctx context.Context, clientID string) (SystemDetail, error)
+	DeleteSystem(ctx context.Context, clientID string, actor string, reason string, deleteKeycloakClient bool) error
 	UpsertSystem(ctx context.Context, input UpsertSystemInput) (System, error)
 	ListPermissions(ctx context.Context) ([]Permission, error)
 	UpdatePermissionMetadata(ctx context.Context, permissionKey string, input PermissionMetadataInput) (Permission, error)

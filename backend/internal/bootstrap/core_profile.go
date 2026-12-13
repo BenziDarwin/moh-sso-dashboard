@@ -25,6 +25,7 @@ func buildCoreServices(deps serviceDependencies) services {
 	users.SetAccessRoleRemovalHook(newIdentitySyncRevocationHook(deps.Config, deps.Databases.Primary, deps.AdminKeycloak))
 	rbac := rbacfeature.NewService(deps.Repositories.RBAC, users)
 	rbac.SetKeycloakGroupMembershipManager(deps.AdminKeycloak)
+	rbac.SetKeycloakClientRemover(deps.AdminKeycloak)
 	rbac.SetFrontendBaseURL(deps.Config.FrontendBaseURL)
 	return services{
 		Notifications: notifications, Audit: audit,

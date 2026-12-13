@@ -605,3 +605,7 @@ func TestListAuditEventsChecksTimeFilters(t *testing.T) {
 		t.Fatalf("date normalised to %q", got)
 	}
 }
+
+func (r *testRBACRepository) DeleteSystem(context.Context, string, string, string, bool) error {
+	return nil
+}
