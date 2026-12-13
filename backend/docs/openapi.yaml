@@ -1116,6 +1116,13 @@ components:
         protocolMapper:
           type: string
       type: object
+    clients.RotatedSecret:
+      properties:
+        clientId:
+          type: string
+        secret:
+          type: string
+      type: object
     clients.UpdateClientRequest:
       properties:
         adminUrl:
@@ -27371,6 +27378,86 @@ paths:
       x-go-handler: github.com/moh-sso-dashboard/internal/features/clients.(*Handler).ListClientRoles
       x-route-permissions:
         - clients:read
+  /api/v1/clients/{id}/secret:
+    post:
+      description: 'Explicit route permission: clients:write. Additional group/system access checks may apply.'
+      operationId: post_api_v1_clients_id_secret
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/clients.RotatedSecret'
+                  meta:
+                    properties:
+                      requestId:
+                        type: string
+                    type: object
+                  success:
+                    enum:
+                      - true
+                    type: boolean
+                required:
+                  - success
+                  - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: Rotate Client Secret
+      tags:
+        - clients
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/clients.(*Handler).RotateClientSecret
+      x-route-permissions:
+        - clients:write
   /api/v1/clients/{id}/toggle:
     patch:
       description: 'Explicit route permission: clients:write. Additional group/system access checks may apply.'

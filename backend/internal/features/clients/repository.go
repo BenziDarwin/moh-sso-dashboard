@@ -15,6 +15,8 @@ type ClientRepository interface {
 	ListClients() ([]models.Client, error)
 	UpdateClient(app *models.Client) error
 	DeleteClient(id uuid.UUID) error
+	// RegenerateClientSecret replaces a confidential client's secret.
+	RegenerateClientSecret(ctx context.Context, id uuid.UUID) (string, error)
 	ToggleClientEnabled(
 		ctx context.Context,
 		clientID uuid.UUID,

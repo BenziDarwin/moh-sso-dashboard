@@ -2934,3 +2934,30 @@ func (c *KeyAdminClient) LogoutUser(userID string) error {
 	}
 	return nil
 }
+
+// RegenerateClientSecret replaces a confidential client's secret and returns
+// the new one. The old secret stops working at once.
+func (c *KeyAdminClient) RegenerateClientSecret(ctx context.Context, id string) (string, error) {
+	id = strings.TrimSpace(id)
+	if id == "" {
+		return "", fmt.Errorf("client id is required")
+	}
+	res, err := c.PostWithContext(ctx, fmt.Sprintf("clients/%s/client-secret", url.PathEscape(id)), nil)
+	if err != nil {
+		return "", err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("regenerate client secret failed [%d]", res.StatusCode)
+	}
+	var credential struct {
+		Value string `json:"value"`
+	}
+	if err := json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&credential); err != nil {
+		return "", fmt.Errorf("decode client secret: %w", err)
+	}
+	if credential.Value == "" {
+		return "", fmt.Errorf("keycloak returned no client secret")
+	}
+	return credential.Value, nil
+}

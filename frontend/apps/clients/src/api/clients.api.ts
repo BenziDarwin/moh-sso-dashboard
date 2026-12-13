@@ -96,6 +96,18 @@ export const clientsApi = baseApi.injectEndpoints({
     }),
 
     /* --------------------------------
+     * Rotate secret (confidential clients)
+     * -------------------------------- */
+    rotateClientSecret: builder.mutation<{ clientId: string; secret: string }, string>({
+      query: (id) => ({
+        url: `${API.clients.byId(id)}/secret`,
+        method: "POST",
+        credentials: "include",
+      }),
+      transformResponse: (res: { data: { clientId: string; secret: string } }) => res.data,
+    }),
+
+    /* --------------------------------
      * Delete client
      * -------------------------------- */
     deleteClient: builder.mutation<void, string>({
@@ -120,4 +132,5 @@ export const {
   useUpdateClientMutation,
   useToggleClientMutation,
   useDeleteClientMutation,
+  useRotateClientSecretMutation,
 } = clientsApi;

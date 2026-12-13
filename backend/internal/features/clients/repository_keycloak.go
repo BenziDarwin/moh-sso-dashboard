@@ -269,6 +269,10 @@ func (r *sqlcClientRepository) UpdateClient(client *models.Client) error {
 	return nil
 }
 
+func (r *sqlcClientRepository) RegenerateClientSecret(ctx context.Context, id uuid.UUID) (string, error) {
+	return r.keycloakClient.RegenerateClientSecret(ctx, id.String())
+}
+
 // DELETE
 func (r *sqlcClientRepository) DeleteClient(id uuid.UUID) error {
 	ctx := context.Background()

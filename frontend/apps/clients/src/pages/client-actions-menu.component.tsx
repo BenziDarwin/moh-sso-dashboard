@@ -9,9 +9,17 @@ type Props = {
   onToggleStatus: () => void;
   /** Shown only to administrators who may delete clients. */
   onDelete?: () => void;
+  /** Offered for confidential clients, to administrators with clients:write. */
+  onRotateSecret?: () => void;
 };
 
-export function ClientActionsMenu({ client, onEdit, onToggleStatus, onDelete }: Props) {
+export function ClientActionsMenu({
+  client,
+  onEdit,
+  onToggleStatus,
+  onRotateSecret,
+  onDelete,
+}: Props) {
   const handleEdit = (event: MouseEvent<HTMLElement>) => {
     event.stopPropagation();
     onEdit();
@@ -37,6 +45,17 @@ export function ClientActionsMenu({ client, onEdit, onToggleStatus, onDelete }: 
         isDelete={client.enabled}
         onClick={handleToggleStatus}
       />
+
+      {onRotateSecret && !client.publicClient && (
+        <OverflowMenuItem
+          itemText="Rotate secret"
+          hasDivider
+          onClick={(event: MouseEvent<HTMLElement>) => {
+            event.stopPropagation();
+            onRotateSecret();
+          }}
+        />
+      )}
 
       {onDelete && (
         <OverflowMenuItem
