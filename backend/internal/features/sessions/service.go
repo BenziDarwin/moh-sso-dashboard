@@ -1,10 +1,20 @@
 package sessions
 
-import "github.com/moh-sso-dashboard/internal/keycloak"
+import (
+	"errors"
+
+	"github.com/moh-sso-dashboard/internal/keycloak"
+)
+
+// ErrSessionNotFound: the session is not one of the user's own sessions.
+var ErrSessionNotFound = errors.New("session not found")
 
 type Service interface {
 	GetUserSessions(userID string) ([]keycloak.Session, error)
-	LogoutSession(sessionID string) error
+	// LogoutUserSession ends one session, only if it belongs to the user.
+	LogoutUserSession(userID, sessionID string) error
+	// LogoutUser ends every session of the user.
+	LogoutUser(userID string) error
 }
 
 type sessionService struct {
@@ -25,10 +35,22 @@ func (s *sessionService) GetUserSessions(userID string) ([]keycloak.Session, err
 	return sessions, nil
 }
 
-func (s *sessionService) LogoutSession(sessionID string) error {
-	err := s.sessionRepo.LogoutSession(sessionID)
+func (s *sessionService) LogoutUserSession(userID, sessionID string) error {
+	if userID == "" || sessionID == "" {
+		return ErrSessionNotFound
+	}
+	sessions, err := s.sessionRepo.GetUserSessions(userID)
 	if err != nil {
 		return err
 	}
-	return nil
+	for _, session := range sessions {
+		if session.ID == sessionID {
+			return s.sessionRepo.LogoutSession(sessionID)
+		}
+	}
+	return ErrSessionNotFound
+}
+
+func (s *sessionService) LogoutUser(userID string) error {
+	return s.sessionRepo.LogoutUser(userID)
 }

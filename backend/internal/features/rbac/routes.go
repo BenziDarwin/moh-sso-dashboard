@@ -15,8 +15,10 @@ func RegisterAdminRoutes(admin *gin.RouterGroup, handler *Handler, limiter *rate
 	manifests.POST("/validate", handler.ValidateApplicationManifest)
 	manifests.POST("/preview", handler.PreviewApplicationManifest)
 	manifests.POST("/import", sensitiveWriteLimit, handler.ImportApplicationManifest)
+	rbac.GET("/systems/:clientId/manifest", middleware.RequireAdmin(), middleware.RequirePermission(authz.PermissionRBACRead), handler.ExportApplicationManifest)
 	{
 		rbac.POST("/systems", middleware.RequirePermission(authz.PermissionRBACWrite), sensitiveWriteLimit, handler.RegisterSystem)
+		rbac.POST("/systems/:clientId/duplicate", middleware.RequireAllPermissions(authz.PermissionRBACWrite, authz.PermissionRBACRolesWrite), sensitiveWriteLimit, handler.DuplicateSystem)
 		rbac.GET("/systems", middleware.RequirePermission(authz.PermissionRBACRead), handler.ListSystems)
 		rbac.GET("/systems/:clientId", middleware.RequirePermission(authz.PermissionRBACRead), handler.GetSystem)
 		rbac.PUT("/systems/:clientId", middleware.RequirePermission(authz.PermissionRBACWrite), sensitiveWriteLimit, handler.UpdateSystem)
@@ -67,6 +69,7 @@ func RegisterAdminRoutes(admin *gin.RouterGroup, handler *Handler, limiter *rate
 		rbac.POST("/groups", middleware.RequirePermission(authz.PermissionRBACRolesWrite), sensitiveWriteLimit, handler.UpsertGroup)
 		rbac.GET("/groups/:groupId", middleware.RequirePermission(authz.PermissionRBACRead), handler.GetGroup)
 		rbac.PUT("/groups/:groupId", middleware.RequirePermission(authz.PermissionRBACRolesWrite), sensitiveWriteLimit, handler.UpsertGroup)
+		rbac.POST("/groups/:groupId/duplicate", middleware.RequireAllPermissions(authz.PermissionRBACRolesWrite, authz.PermissionRBACPermissionsWrite), sensitiveWriteLimit, handler.DuplicateGroup)
 		rbac.GET("/groups/:groupId/members", middleware.RequirePermission(authz.PermissionRBACRead), handler.ListGroupMembers)
 		rbac.POST("/groups/:groupId/members", middleware.RequirePermission(authz.PermissionRBACRolesWrite), sensitiveWriteLimit, handler.AddGroupMember)
 		rbac.PUT("/groups/:groupId/members", middleware.RequirePermission(authz.PermissionRBACRolesWrite), sensitiveWriteLimit, handler.ReplaceGroupMembers)

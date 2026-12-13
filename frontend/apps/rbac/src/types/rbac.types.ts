@@ -534,3 +534,16 @@ export type RbacDeleteSystemResult = {
   keycloakClientDeleted: boolean;
   keycloakClientError?: string;
 };
+
+/** An application written out as a manifest, from GET /admin/rbac/systems/:clientId/manifest. */
+export type RbacExportedManifest = {
+  fileName: string;
+  /** The manifest as YAML, ready to save and import. */
+  document: string;
+  /** True when the application was imported from a manifest. */
+  fromImport: boolean;
+  /** What to fill in or check before importing it. */
+  warnings: string[];
+  /** Whether the document imports on this deployment as it is. */
+  valid: boolean;
+};

@@ -5,6 +5,7 @@ import {
   Dropdown,
   InlineLoading,
   InlineNotification,
+  Modal,
   Table,
   TableBody,
   TableCell,
@@ -15,8 +16,8 @@ import {
   TextInput,
   Toggle,
 } from "@carbon/react";
-import { Play, Renew, Save } from "@carbon/react/icons";
-import { formatDateTime, useModal } from "@moh-sso/framework";
+import { Play, Renew, Save, TrashCan } from "@carbon/react/icons";
+import { formatDateTime, useModal, useToast } from "@moh-sso/framework";
 
 import {
   useApplyIdentitySyncRunMutation,
@@ -33,6 +34,7 @@ import {
   useRestoreIdentitySyncRevocationMutation,
   useResumeIdentitySyncRevocationsMutation,
   useSaveIdentitySyncIntegrationMutation,
+  useDeleteIdentitySyncIntegrationMutation,
   useStartIdentitySyncRunMutation,
 } from "../api";
 import type {
@@ -171,6 +173,10 @@ function IntegrationCard({ clientId, canWrite }: Props) {
   const [downgradeRefused, setDowngradeRefused] = useState(false);
   const [descriptor, setDescriptor] = useState<IdentitySyncDescriptor | null>(null);
   const [save, { isLoading: saving }] = useSaveIdentitySyncIntegrationMutation();
+  const [removeIntegration, { isLoading: removing }] = useDeleteIdentitySyncIntegrationMutation();
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const toast = useToast();
+  const [removeReason, setRemoveReason] = useState("");
   const [describe, { isLoading: describing }] = useDescribeIdentitySyncMutation();
   const [checkNetwork, { isLoading: checkingNetwork }] = useCheckIdentitySyncNetworkMutation();
   const [networkReport, setNetworkReport] = useState<IdentitySyncNetworkReport | null>(null);
@@ -188,6 +194,36 @@ function IntegrationCard({ clientId, canWrite }: Props) {
 
   const update = (patch: Partial<IntegrationDraft>) =>
     setDraft((current) => ({ ...current, ...patch }));
+
+  const closeRemove = () => {
+    if (removing) return;
+    setConfirmRemove(false);
+    setRemoveReason("");
+  };
+
+  const handleRemove = async () => {
+    if (!removeReason.trim()) return;
+    setMessage(null);
+    try {
+      await removeIntegration({ clientId, reason: removeReason.trim() }).unwrap();
+      // The card reloads without an integration, which clears inline messages.
+      toast.success({
+        title: "Identity sync removed",
+        subtitle: "The portal no longer reconciles this application's accounts.",
+      });
+    } catch (err) {
+      const code = (err as { data?: { error?: { code?: string } } })?.data?.error?.code;
+      setMessage({
+        kind: "error",
+        text:
+          code === "IDENTITY_SYNC_IN_USE"
+            ? "Identity sync has run before, and its runs and revocations are kept for the audit trail, so it cannot be removed. Turn it off with the Enabled switch and save instead."
+            : getIdentitySyncErrorMessage(err, "Unable to remove identity sync."),
+      });
+    }
+    setConfirmRemove(false);
+    setRemoveReason("");
+  };
 
   const handleSave = async () => {
     setMessage(null);
@@ -466,6 +502,17 @@ function IntegrationCard({ clientId, canWrite }: Props) {
                   {checkingNetwork ? "Checking network..." : "Check network"}
                 </Button>
               )}
+              {canWrite && integration && (
+                <Button
+                  size="sm"
+                  kind="danger--ghost"
+                  renderIcon={TrashCan}
+                  disabled={removing || isFetching}
+                  onClick={() => setConfirmRemove(true)}
+                >
+                  Remove identity sync
+                </Button>
+              )}
             </div>
             {networkReport && <NetworkReport report={networkReport} />}
             {descriptor && (
@@ -478,6 +525,32 @@ function IntegrationCard({ clientId, canWrite }: Props) {
           </div>
         )}
       </div>
+      <Modal
+        open={confirmRemove}
+        danger
+        size="sm"
+        modalHeading="Remove identity sync?"
+        primaryButtonText={removing ? "Removing…" : "Remove"}
+        secondaryButtonText="Cancel"
+        primaryButtonDisabled={!removeReason.trim() || removing}
+        onRequestClose={closeRemove}
+        onRequestSubmit={() => void handleRemove()}
+      >
+        <div className="rbac-confirm">
+          <p>
+            The portal stops reconciling this application&apos;s accounts and forgets how to reach
+            it. Its sync client stays bound as a machine client. Identity sync that has already run
+            cannot be removed, because its history is kept; turn it off instead.
+          </p>
+          <TextInput
+            id="identity-sync-remove-reason"
+            labelText="Reason (required)"
+            helperText="Recorded in the audit log"
+            value={removeReason}
+            onChange={(event) => setRemoveReason(event.target.value)}
+          />
+        </div>
+      </Modal>
     </section>
   );
 }

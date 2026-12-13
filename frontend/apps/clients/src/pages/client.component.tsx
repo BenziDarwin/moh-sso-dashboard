@@ -29,6 +29,8 @@ import { ClientFilters } from "../components/ClientFilters";
 import { useEnableClientModal } from "../components/useEnableClientModal";
 import { ClientFormPanel } from "../components/client-form-panel";
 import { DeleteClientModal } from "../components/DeleteClientModal";
+import { RotateSecretModal } from "../components/RotateSecretModal";
+import { ClientSessionsPanel } from "../components/ClientSessionsPanel";
 import { useListClientsQuery, useToggleClientMutation } from "../api";
 
 import { ClientActionsMenu } from "./client-actions-menu.component";
@@ -92,6 +94,7 @@ export default function ClientsPage() {
 
   const [toggleClient] = useToggleClientMutation();
   const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
+  const [secretClient, setSecretClient] = useState<Client | null>(null);
 
   /* -----------------------------
    * Reset page on filter change
@@ -169,6 +172,7 @@ export default function ClientsPage() {
           });
         }}
       />
+      <RotateSecretModal client={secretClient} onClose={() => setSecretClient(null)} />
       <DataTableShell
         title="Clients"
         description="Registered applications and services integrated with the platform."
@@ -365,6 +369,22 @@ export default function ClientsPage() {
                                         }}
                                         onDelete={
                                           canOnboard ? () => setClientToDelete(client) : undefined
+                                        }
+                                        onViewSessions={() =>
+                                          openPanel({
+                                            title: `Sessions: ${client.clientId}`,
+                                            size: "md",
+                                            content: (
+                                              <ClientSessionsPanel
+                                                key={`client-sessions-${client.id}`}
+                                                client={client}
+                                                canWrite={canOnboard}
+                                              />
+                                            ),
+                                          })
+                                        }
+                                        onRotateSecret={
+                                          canOnboard ? () => setSecretClient(client) : undefined
                                         }
                                         onToggleStatus={() => {
                                           openEnableClientModal({

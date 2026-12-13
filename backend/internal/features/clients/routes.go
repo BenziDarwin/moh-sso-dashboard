@@ -19,6 +19,9 @@ func RegisterProtectedRoutes(protected *gin.RouterGroup, handler *Handler) {
 		clients.PUT("/:id", middleware.RequirePermission(authz.PermissionClientsWrite), handler.UpdateClient)
 		clients.PATCH("/:id/toggle", middleware.RequirePermission(authz.PermissionClientsWrite), handler.ToggleClientEnabled)
 		clients.DELETE("/:id", middleware.RequirePermission(authz.PermissionClientsWrite), handler.DeleteClient)
+		clients.POST("/:id/secret", middleware.RequirePermission(authz.PermissionClientsWrite), handler.RotateClientSecret)
+		clients.GET("/:id/sessions", middleware.RequirePermission(authz.PermissionClientsRead), handler.ListClientSessions)
+		clients.POST("/:id/logout", middleware.RequirePermission(authz.PermissionClientsWrite), handler.EndClientSessions)
 		clients.GET("/:id/roles", middleware.RequirePermission(authz.PermissionClientsRead), handler.ListClientRoles)
 	}
 }

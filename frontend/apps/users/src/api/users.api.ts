@@ -1,10 +1,6 @@
 import { API, baseApi } from "@moh-sso/framework";
 import type { ClientRole, UserClientRoleAssignment } from "@moh-sso/clients/types";
-import type {
-  CreateUserPayload,
-  User,
-} from "../types";
-
+import type { CreateUserPayload, User, UserSession } from "../types";
 
 type ApiEnvelope<T> = {
   success: boolean;
@@ -141,6 +137,45 @@ export const usersApi = baseApi.injectEndpoints({
     }),
 
     /* --------------------------------
+     * Onboarding and verification emails
+     * -------------------------------- */
+    sendUserEmail: builder.mutation<void, { id: string; kind: "onboarding" | "verification" }>({
+      query: ({ id, kind }) => ({
+        url: `${API.admin.users.byId(id)}/${kind}-email`,
+        method: "POST",
+        credentials: "include",
+      }),
+      transformResponse: () => undefined,
+    }),
+
+    /* --------------------------------
+     * Sessions
+     * -------------------------------- */
+    listUserSessions: builder.query<UserSession[], string>({
+      query: (id) => ({ url: `${API.admin.users.byId(id)}/sessions`, credentials: "include" }),
+      transformResponse: (res: ApiEnvelope<UserSession[]>) => res.data ?? [],
+      providesTags: (_r, _e, id) => [{ type: "User", id: `sessions:${id}` }],
+    }),
+    endUserSession: builder.mutation<void, { id: string; sessionId: string }>({
+      query: ({ id, sessionId }) => ({
+        url: `${API.admin.users.byId(id)}/sessions/${encodeURIComponent(sessionId)}`,
+        method: "DELETE",
+        credentials: "include",
+      }),
+      transformResponse: () => undefined,
+      invalidatesTags: (_r, _e, { id }) => [{ type: "User", id: `sessions:${id}` }],
+    }),
+    signOutUser: builder.mutation<void, string>({
+      query: (id) => ({
+        url: `${API.admin.users.byId(id)}/logout`,
+        method: "POST",
+        credentials: "include",
+      }),
+      transformResponse: () => undefined,
+      invalidatesTags: (_r, _e, id) => [{ type: "User", id: `sessions:${id}` }],
+    }),
+
+    /* --------------------------------
      * Delete user
      * -------------------------------- */
     deleteUser: builder.mutation<void, string>({
@@ -249,6 +284,10 @@ export const {
   useUpdateUserMutation,
   useResetUserPasswordMutation,
   useDeleteUserMutation,
+  useSendUserEmailMutation,
+  useListUserSessionsQuery,
+  useEndUserSessionMutation,
+  useSignOutUserMutation,
   useToggleUserMutation,
   useGetUserClientRolesQuery,
   useGetUserClientRolesForClientQuery,

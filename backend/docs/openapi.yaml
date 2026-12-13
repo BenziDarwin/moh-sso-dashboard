@@ -1028,6 +1028,27 @@ components:
         name:
           type: string
       type: object
+    clients.ClientSession:
+      properties:
+        clients:
+          items:
+            type: string
+          type: array
+        id:
+          type: string
+        ipAddress:
+          type: string
+        lastAccess:
+          format: int64
+          type: integer
+        start:
+          format: int64
+          type: integer
+        userId:
+          type: string
+        username:
+          type: string
+      type: object
     clients.CreateClientRequest:
       properties:
         adminUrl:
@@ -1097,6 +1118,15 @@ components:
             type: string
           type: array
       type: object
+    clients.EndedSessions:
+      properties:
+        ended:
+          format: int64
+          type: integer
+        failed:
+          format: int64
+          type: integer
+      type: object
     clients.ProtocolMapper:
       properties:
         config:
@@ -1114,6 +1144,13 @@ components:
         protocol:
           type: string
         protocolMapper:
+          type: string
+      type: object
+    clients.RotatedSecret:
+      properties:
+        clientId:
+          type: string
+        secret:
           type: string
       type: object
     clients.UpdateClientRequest:
@@ -4406,6 +4443,13 @@ components:
         - subject
         - reason
       type: object
+    platform.IdentityRemoveInput:
+      properties:
+        reason:
+          type: string
+      required:
+        - reason
+      type: object
     platform.IdentitySyncApplyInput:
       properties:
         resume:
@@ -4969,6 +5013,20 @@ components:
             type: string
           type: array
       type: object
+    rbac.DuplicateGroupInput:
+      properties:
+        displayName:
+          type: string
+        path:
+          type: string
+      type: object
+    rbac.DuplicateSystemInput:
+      properties:
+        clientId:
+          type: string
+        displayName:
+          type: string
+      type: object
     rbac.EffectiveAccessResponse:
       properties:
         accessibleSystems:
@@ -5016,6 +5074,23 @@ components:
           type: boolean
         username:
           type: string
+      type: object
+    rbac.ExportedManifest:
+      properties:
+        document:
+          type: string
+        fileName:
+          type: string
+        fromImport:
+          type: boolean
+        manifest:
+          $ref: '#/components/schemas/rbac.ApplicationManifest'
+        valid:
+          type: boolean
+        warnings:
+          items:
+            type: string
+          type: array
       type: object
     rbac.Group:
       properties:
@@ -16776,6 +16851,94 @@ paths:
         - admin-platform
       x-go-handler: github.com/moh-sso-dashboard/internal/features/platform.(*Handler).ListIdentities
   /api/v1/admin/platform/applications/{clientId}/identities/{oauthClientId}:
+    delete:
+      operationId: delete_api_v1_admin_platform_applications_clientId_identities_oauthClientId
+      parameters:
+        - in: path
+          name: clientId
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: oauthClientId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/platform.IdentityRemoveInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    properties:
+                      applicationId:
+                        type: string
+                      clientId:
+                        type: string
+                      removed:
+                        type: boolean
+                    type: object
+                  meta:
+                    properties:
+                      requestId:
+                        type: string
+                    type: object
+                  success:
+                    enum:
+                      - true
+                    type: boolean
+                required:
+                  - success
+                  - data
+                type: object
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: Remove Identity
+      tags:
+        - admin-platform
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/platform.(*Handler).RemoveIdentity
     put:
       operationId: put_api_v1_admin_platform_applications_clientId_identities_oauthClientId
       parameters:
@@ -20024,6 +20187,95 @@ paths:
       x-go-handler: github.com/moh-sso-dashboard/internal/features/rbac.(*Handler).UpsertGroup
       x-route-permissions:
         - rbac:roles:write
+  /api/v1/admin/rbac/groups/{groupId}/duplicate:
+    post:
+      operationId: post_api_v1_admin_rbac_groups_groupId_duplicate
+      parameters:
+        - in: path
+          name: groupId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/rbac.DuplicateGroupInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/rbac.Group'
+                  meta:
+                    properties:
+                      requestId:
+                        type: string
+                    type: object
+                  success:
+                    enum:
+                      - true
+                    type: boolean
+                required:
+                  - success
+                  - data
+                type: object
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: Duplicate Group
+      tags:
+        - admin-rbac
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/rbac.(*Handler).DuplicateGroup
   /api/v1/admin/rbac/groups/{groupId}/health-contexts:
     get:
       operationId: get_api_v1_admin_rbac_groups_groupId_health-contexts
@@ -23315,6 +23567,95 @@ paths:
       x-go-handler: github.com/moh-sso-dashboard/internal/features/rbac.(*Handler).RemoveSystemAccessRole
       x-route-permissions:
         - rbac:roles:write
+  /api/v1/admin/rbac/systems/{clientId}/duplicate:
+    post:
+      operationId: post_api_v1_admin_rbac_systems_clientId_duplicate
+      parameters:
+        - in: path
+          name: clientId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/rbac.DuplicateSystemInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/rbac.SystemDetail'
+                  meta:
+                    properties:
+                      requestId:
+                        type: string
+                    type: object
+                  success:
+                    enum:
+                      - true
+                    type: boolean
+                required:
+                  - success
+                  - data
+                type: object
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: Duplicate System
+      tags:
+        - admin-rbac
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/rbac.(*Handler).DuplicateSystem
   /api/v1/admin/rbac/systems/{clientId}/lifecycle:
     post:
       operationId: post_api_v1_admin_rbac_systems_clientId_lifecycle
@@ -23404,6 +23745,92 @@ paths:
       tags:
         - admin-rbac
       x-go-handler: github.com/moh-sso-dashboard/internal/features/rbac.(*Handler).TransitionSystem
+  /api/v1/admin/rbac/systems/{clientId}/manifest:
+    get:
+      description: 'Explicit route permission: rbac:read. Additional group/system access checks may apply.'
+      operationId: get_api_v1_admin_rbac_systems_clientId_manifest
+      parameters:
+        - in: path
+          name: clientId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/rbac.ExportedManifest'
+                  meta:
+                    properties:
+                      requestId:
+                        type: string
+                    type: object
+                  success:
+                    enum:
+                      - true
+                    type: boolean
+                required:
+                  - success
+                  - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: Export Application Manifest
+      tags:
+        - admin-rbac
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/rbac.(*Handler).ExportApplicationManifest
+      x-route-permissions:
+        - rbac:read
   /api/v1/admin/rbac/systems/{clientId}/roles:
     get:
       description: 'Explicit route permission: rbac:read. Additional group/system access checks may apply.'
@@ -24925,6 +25352,61 @@ paths:
       tags:
         - admin-health-context
       x-go-handler: github.com/moh-sso-dashboard/internal/features/health_context.(*Handler).ReplaceUserAssignments
+  /api/v1/admin/users/{id}/logout:
+    post:
+      description: 'Explicit route permission: users:write. Additional group/system access checks may apply.'
+      operationId: post_api_v1_admin_users_id_logout
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: Admin Logout User
+      tags:
+        - admin-sessions
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/sessions.(*Handler).AdminLogoutUser
+      x-route-permissions:
+        - users:write
   /api/v1/admin/users/{id}/onboarding-email:
     post:
       description: 'Explicit route permission: users:write. Additional group/system access checks may apply.'
@@ -25088,6 +25570,148 @@ paths:
       tags:
         - admin-users
       x-go-handler: github.com/moh-sso-dashboard/internal/features/users.(*Handler).ResetUserPassword
+      x-route-permissions:
+        - users:write
+  /api/v1/admin/users/{id}/sessions:
+    get:
+      description: 'Explicit route permission: users:read. Additional group/system access checks may apply.'
+      operationId: get_api_v1_admin_users_id_sessions
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    items:
+                      $ref: '#/components/schemas/sessions.SessionResponse'
+                    type: array
+                  meta:
+                    properties:
+                      requestId:
+                        type: string
+                    type: object
+                  success:
+                    enum:
+                      - true
+                    type: boolean
+                required:
+                  - success
+                  - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: Admin Get User Sessions
+      tags:
+        - admin-sessions
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/sessions.(*Handler).AdminGetUserSessions
+      x-route-permissions:
+        - users:read
+  /api/v1/admin/users/{id}/sessions/{sessionId}:
+    delete:
+      description: 'Explicit route permission: users:write. Additional group/system access checks may apply.'
+      operationId: delete_api_v1_admin_users_id_sessions_sessionId
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: sessionId
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: Admin Logout User Session
+      tags:
+        - admin-sessions
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/sessions.(*Handler).AdminLogoutUserSession
       x-route-permissions:
         - users:write
   /api/v1/admin/users/{id}/toggle:
@@ -27098,6 +27722,80 @@ paths:
       x-go-handler: github.com/moh-sso-dashboard/internal/features/clients.(*Handler).UpdateClient
       x-route-permissions:
         - clients:write
+  /api/v1/clients/{id}/logout:
+    post:
+      description: 'Explicit route permission: clients:write. Additional group/system access checks may apply.'
+      operationId: post_api_v1_clients_id_logout
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/clients.EndedSessions'
+                  meta:
+                    properties:
+                      requestId:
+                        type: string
+                    type: object
+                  success:
+                    enum:
+                      - true
+                    type: boolean
+                required:
+                  - success
+                  - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: End Client Sessions
+      tags:
+        - clients
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/clients.(*Handler).EndClientSessions
+      x-route-permissions:
+        - clients:write
   /api/v1/clients/{id}/roles:
     get:
       description: 'Explicit route permission: clients:read. Additional group/system access checks may apply.'
@@ -27172,6 +27870,162 @@ paths:
       tags:
         - clients
       x-go-handler: github.com/moh-sso-dashboard/internal/features/clients.(*Handler).ListClientRoles
+      x-route-permissions:
+        - clients:read
+  /api/v1/clients/{id}/secret:
+    post:
+      description: 'Explicit route permission: clients:write. Additional group/system access checks may apply.'
+      operationId: post_api_v1_clients_id_secret
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/clients.RotatedSecret'
+                  meta:
+                    properties:
+                      requestId:
+                        type: string
+                    type: object
+                  success:
+                    enum:
+                      - true
+                    type: boolean
+                required:
+                  - success
+                  - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: Rotate Client Secret
+      tags:
+        - clients
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/clients.(*Handler).RotateClientSecret
+      x-route-permissions:
+        - clients:write
+  /api/v1/clients/{id}/sessions:
+    get:
+      description: 'Explicit route permission: clients:read. Additional group/system access checks may apply.'
+      operationId: get_api_v1_clients_id_sessions
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    items:
+                      $ref: '#/components/schemas/clients.ClientSession'
+                    type: array
+                  meta:
+                    properties:
+                      requestId:
+                        type: string
+                    type: object
+                  success:
+                    enum:
+                      - true
+                    type: boolean
+                required:
+                  - success
+                  - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: List Client Sessions
+      tags:
+        - clients
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/clients.(*Handler).ListClientSessions
       x-route-permissions:
         - clients:read
   /api/v1/clients/{id}/toggle:
@@ -37554,6 +38408,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
         "429":
           content:
             application/json:
@@ -42097,6 +42957,7 @@ tags:
   - name: admin-notifications
   - name: admin-platform
   - name: admin-rbac
+  - name: admin-sessions
   - name: admin-units
   - name: admin-users
   - name: announcements

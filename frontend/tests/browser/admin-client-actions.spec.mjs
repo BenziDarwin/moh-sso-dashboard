@@ -1,0 +1,158 @@
+// Row actions on the Clients page.
+import { test, expect } from "@playwright/test";
+import { URL } from "node:url";
+
+const admin = {
+  id: "00000000-0000-0000-0000-000000000001",
+  username: "clients-admin",
+  isAdmin: true,
+  isUser: true,
+  enabled: true,
+  emailVerified: true,
+  realmRoles: ["admin"],
+  clientRoles: {},
+  permissions: ["portal:access", "clients:read", "clients:write"],
+  systems: [],
+  accessibleSystems: [],
+};
+
+const clims = {
+  id: "kc-uuid-clims",
+  clientId: "clims",
+  name: "CLIMS",
+  enabled: true,
+  publicClient: false,
+  redirectUris: [],
+};
+const portal = {
+  id: "kc-uuid-portal",
+  clientId: "moh-portal",
+  name: "Portal",
+  enabled: true,
+  publicClient: true,
+  redirectUris: [],
+};
+
+const API = "http://127.0.0.1:5417/ssobackend/api/v1";
+
+/**
+ * Serves the Clients page. `handle` may return a reply for a request, as
+ * `{ status, json }`, `{ data }` or `{ status }`; anything else gets the defaults.
+ */
+async function clientsPage(page, handle = () => undefined) {
+  const errors = [];
+  const requests = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route(`${API}/**`, async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace("/ssobackend/api/v1", "");
+    const ok = (data) => route.fulfill({ json: { success: true, data } });
+    if (request.method() !== "GET") requests.push({ method: request.method(), path });
+    const reply = handle({ request, path });
+    if (reply) {
+      if ("data" in reply) return ok(reply.data);
+      if (reply.json) return route.fulfill({ status: reply.status ?? 200, json: reply.json });
+      return route.fulfill({ status: reply.status ?? 204, body: "" });
+    }
+    if (path === "/auth/me") return ok({ user: admin });
+    if (path.includes("unread")) return ok({ count: 0 });
+    if (path === "/clients") return ok([clims, portal]);
+    return ok([]);
+  });
+  await page.goto("/admin/clients");
+  const main = page.locator("#main-content");
+  await expect(main.getByText("CLIMS", { exact: true })).toBeVisible();
+  const openMenu = async (name) => {
+    await main
+      .getByRole("row")
+      .filter({ has: page.getByText(name, { exact: true }) })
+      .getByRole("button", { name: /options|actions/i })
+      .click();
+  };
+  return { errors, requests, main, openMenu };
+}
+
+test("A confidential client's secret is rotated and shown once", async ({ page }) => {
+  const { errors, requests, openMenu } = await clientsPage(page, ({ request, path }) => {
+    if (request.method() === "POST" && path === `/clients/${clims.id}/secret`)
+      return { data: { clientId: "clims", secret: "s3cr3t-rotated-value" } };
+    return undefined;
+  });
+
+  // Public clients have no secret to rotate.
+  await openMenu("Portal");
+  await expect(page.getByRole("menuitem", { name: "Rotate secret" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  await openMenu("CLIMS");
+  await page.getByRole("menuitem", { name: "Rotate secret" }).click();
+  const confirm = page.getByRole("dialog", { name: "Rotate the secret of clims?" });
+  await expect(confirm.getByText("stops working at once", { exact: false })).toBeVisible();
+  await confirm.getByRole("button", { name: "Rotate secret" }).click();
+
+  const shown = page.getByRole("dialog", { name: "New secret for clims" });
+  await expect(shown.getByRole("textbox", { name: "New client secret" })).toHaveValue(
+    "s3cr3t-rotated-value",
+  );
+  await shown.getByRole("button", { name: "I have copied it" }).click();
+  await expect(shown).toBeHidden();
+
+  // Opening it again starts over: the old secret is not kept on the page.
+  await openMenu("CLIMS");
+  await page.getByRole("menuitem", { name: "Rotate secret" }).click();
+  await expect(page.getByRole("dialog", { name: "Rotate the secret of clims?" })).toBeVisible();
+  await expect(page.getByText("s3cr3t-rotated-value")).toHaveCount(0);
+
+  expect(requests).toEqual([{ method: "POST", path: `/clients/${clims.id}/secret` }]);
+  expect(errors).toEqual([]);
+});
+
+test("A client's sessions are listed and everyone is signed out", async ({ page }) => {
+  const sessions = [
+    {
+      id: "s1",
+      userId: "u1",
+      username: "nurse.akello",
+      ipAddress: "10.0.0.5",
+      start: 1765600000000,
+      lastAccess: 1765610000000,
+      clients: ["clims", "moh-portal"],
+    },
+    {
+      id: "s2",
+      userId: "u2",
+      username: "dr.okello",
+      ipAddress: "10.0.0.9",
+      start: 1765601000000,
+      lastAccess: 1765611000000,
+      clients: ["clims"],
+    },
+  ];
+  const { errors, requests, openMenu } = await clientsPage(page, ({ request, path }) => {
+    if (request.method() === "GET" && path === `/clients/${clims.id}/sessions`)
+      return { data: sessions };
+    if (request.method() === "POST" && path === `/clients/${clims.id}/logout`) {
+      const ended = sessions.length;
+      sessions.length = 0;
+      return { data: { ended, failed: 0 } };
+    }
+    return undefined;
+  });
+
+  await openMenu("CLIMS");
+  await page.getByRole("menuitem", { name: "Sessions" }).click();
+  const table = page.getByRole("table", { name: "Sessions using clims" });
+  await expect(table.getByRole("row")).toHaveCount(3);
+  await expect(table.getByText("dr.okello")).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign everyone out" }).click();
+  await page
+    .getByRole("dialog", { name: "Sign everyone out of clims?" })
+    .getByRole("button", { name: "Sign everyone out" })
+    .click();
+  await expect(page.getByText("2 sessions that used clims were ended.")).toBeVisible();
+  await expect(page.getByText("Nobody is signed in to clims.")).toBeVisible();
+
+  expect(requests).toEqual([{ method: "POST", path: `/clients/${clims.id}/logout` }]);
+  expect(errors).toEqual([]);
+});

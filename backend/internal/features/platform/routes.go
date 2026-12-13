@@ -30,5 +30,6 @@ func RegisterRoutes(api, protected *gin.RouterGroup, h *Handler, limiter *rateli
 	admin.GET("/applications/:clientId/identities", h.ListIdentities)
 	admin.GET("/applications/:clientId/identities/:oauthClientId/service-account", h.GetServiceAccount)
 	admin.PUT("/applications/:clientId/identities/:oauthClientId", ratelimit.MiddlewareForPolicy(limiter, ratelimit.RBACSensitiveWritePolicy()), h.SaveIdentity)
+	admin.DELETE("/applications/:clientId/identities/:oauthClientId", ratelimit.MiddlewareForPolicy(limiter, ratelimit.RBACSensitiveWritePolicy()), h.RemoveIdentity)
 	registerIdentitySyncRoutes(admin, h, limiter)
 }

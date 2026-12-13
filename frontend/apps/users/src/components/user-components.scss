@@ -93,3 +93,26 @@
     align-items: stretch;
   }
 }
+
+.user-confirm-dialog {
+  display: grid;
+  gap: 1rem;
+}
+
+.user-sessions {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+
+  .cds--tag {
+    margin: 0 0.25rem 0.25rem 0;
+  }
+
+  > .cds--btn {
+    justify-self: start;
+  }
+}
+
+.user-sessions__empty {
+  color: var(--cds-text-secondary);
+}

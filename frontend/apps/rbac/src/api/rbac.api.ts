@@ -42,6 +42,7 @@ import type {
   RbacSyncPreview,
   RbacSystem,
   RbacSystemDetail,
+  RbacExportedManifest,
   RbacSystemRole,
   UpsertRbacSystemPayload,
   RbacAssignableUserAccess,
@@ -124,6 +125,29 @@ export const rbacApi = baseApi.injectEndpoints({
         error
           ? []
           : [{ type: "RbacSystem", id: "LIST" }, { type: "RbacAudit", id: "LIST" }, "Auth"],
+    }),
+    exportRbacSystemManifest: builder.query<RbacExportedManifest, string>({
+      query: (clientId) => `${base}/systems/${encodeURIComponent(clientId)}/manifest`,
+      transformResponse: (res: ApiEnvelope<RbacExportedManifest>) => res.data,
+      keepUnusedDataFor: 0,
+    }),
+    duplicateRbacSystem: builder.mutation<
+      RbacSystemDetail,
+      { sourceClientId: string; clientId: string; displayName: string }
+    >({
+      query: ({ sourceClientId, ...body }) => ({
+        url: `${base}/systems/${encodeURIComponent(sourceClientId)}/duplicate`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: (res: ApiEnvelope<RbacSystemDetail>) => res.data,
+      invalidatesTags: (_result, error) =>
+        error
+          ? []
+          : [
+              { type: "RbacSystem", id: "LIST" },
+              { type: "RbacAudit", id: "LIST" },
+            ],
     }),
     listRbacPermissions: builder.query<RbacPermission[], void>({
       query: () => `${base}/permissions`,
@@ -245,6 +269,24 @@ export const rbacApi = baseApi.injectEndpoints({
         { type: "RbacGroup", id: "LIST" },
         { type: "RbacAudit", id: "LIST" },
       ],
+    }),
+    duplicateRbacGroup: builder.mutation<
+      RbacGroup,
+      { groupId: string; path: string; displayName: string }
+    >({
+      query: ({ groupId, ...body }) => ({
+        url: `${base}/groups/${encodeURIComponent(groupId)}/duplicate`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: (res: ApiEnvelope<RbacGroup>) => res.data,
+      invalidatesTags: (_result, error) =>
+        error
+          ? []
+          : [
+              { type: "RbacGroup", id: "LIST" },
+              { type: "RbacAudit", id: "LIST" },
+            ],
     }),
     addRbacGroupMember: builder.mutation<
       RbacGroupMembersSyncResult,
@@ -678,6 +720,9 @@ export const {
   useRegisterRbacSystemMutation,
   useTransitionRbacSystemMutation,
   useDeleteRbacSystemMutation,
+  useDuplicateRbacSystemMutation,
+  useDuplicateRbacGroupMutation,
+  useExportRbacSystemManifestQuery,
   useUpdateSystemRoleMutation,
   useUpsertRbacGroupMutation,
   useReplaceRbacGroupMembersMutation,

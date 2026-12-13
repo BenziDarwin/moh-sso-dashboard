@@ -41,6 +41,8 @@ type TokenResponse struct {
 
 type Session struct {
 	ID         string            `json:"id"`
+	UserID     string            `json:"userId,omitempty"`
+	Username   string            `json:"username,omitempty"`
 	IP         string            `json:"ipAddress"`
 	Start      int64             `json:"start"`
 	LastAccess int64             `json:"lastAccess"`

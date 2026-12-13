@@ -23,6 +23,7 @@ import {
   selectUser,
   TableStatusTag,
   useAppExtensionSlot,
+  useAuthorization,
   useHeaderPanel,
   useResolvedSlot,
   useToast,
@@ -33,12 +34,20 @@ import { UserFormPanel } from "../components/create-user-panel";
 import { useEnableUserModal } from "../components/useEnableUserModal";
 import { useResetPasswordModal } from "../components/useResetPasswordModal";
 import { UserFilters } from "../components/UserFilters";
-import { useListUsersQuery, useResetUserPasswordMutation, useToggleUserMutation } from "../api";
+import {
+  useListUsersQuery,
+  useResetUserPasswordMutation,
+  useSendUserEmailMutation,
+  useToggleUserMutation,
+} from "../api";
 import type { User } from "../types";
 
 import { UserActionsMenu } from "./user-actions-menu.component";
 import { USER_ACTIONS_SLOT, UserExtensionActionPanel } from "../components/user-extension-actions";
 import { UserBulkActions } from "./user-bulk-actions.component";
+import { getApiErrorMessage } from "../components/api-error";
+import { DeleteUserModal } from "../components/DeleteUserModal";
+import { UserSessionsPanel } from "../components/UserSessionsPanel";
 
 /* -----------------------------
  * Table headers
@@ -73,6 +82,8 @@ export default function UsersPage() {
   const { openEnableUserModal } = useEnableUserModal();
   const { openResetPasswordModal } = useResetPasswordModal();
   const toast = useToast();
+  const { can } = useAuthorization();
+  const canWriteUsers = can("users:write");
 
   const [bulkAction, setBulkAction] = useState<BulkAction>(null);
 
@@ -97,6 +108,21 @@ export default function UsersPage() {
 
   const [toggleUser] = useToggleUserMutation();
   const [resetUserPassword] = useResetUserPasswordMutation();
+  const [userToDelete, setUserToDelete] = useState<User | null>(null);
+  const [sendUserEmail] = useSendUserEmailMutation();
+
+  const handleSendEmail = async (user: User, kind: "onboarding" | "verification") => {
+    const what = kind === "onboarding" ? "Onboarding email" : "Verification email";
+    try {
+      await sendUserEmail({ id: user.id, kind }).unwrap();
+      toast.success({ title: `${what} sent`, subtitle: `Sent to ${user.email}.` });
+    } catch (err) {
+      toast.error({
+        title: `${what} not sent`,
+        subtitle: getApiErrorMessage(err, `Could not email ${user.username}. Try again later.`),
+      });
+    }
+  };
 
   useEffect(() => {
     setPage(1);
@@ -170,7 +196,7 @@ export default function UsersPage() {
 
   if (isLoading) return <PageLoading description="Loading users…" />;
 
-  return (
+  const table = (
     <DataTableShell
       title="Users"
       description="Manage users, roles, and access to applications."
@@ -386,6 +412,19 @@ export default function UsersPage() {
                                         ),
                                       });
                                     }}
+                                    onViewSessions={() => {
+                                      openPanel({
+                                        title: `Sessions: ${user.username}`,
+                                        size: "md",
+                                        content: (
+                                          <UserSessionsPanel
+                                            key={`user-sessions-${user.id}`}
+                                            user={user}
+                                            canWrite={canWriteUsers}
+                                          />
+                                        ),
+                                      });
+                                    }}
                                     onToggleStatus={() => {
                                       const isEnabled = user.enabled ?? user.isActive ?? false;
 
@@ -417,6 +456,14 @@ export default function UsersPage() {
                                         },
                                       });
                                     }}
+                                    onSendEmail={
+                                      canWriteUsers
+                                        ? (kind) => void handleSendEmail(user, kind)
+                                        : undefined
+                                    }
+                                    onDelete={
+                                      canWriteUsers ? () => setUserToDelete(user) : undefined
+                                    }
                                     onResetPassword={() => {
                                       openResetPasswordModal({
                                         username: user.username,
@@ -479,34 +526,18 @@ export default function UsersPage() {
       )}
     </DataTableShell>
   );
-}
 
-function getApiErrorMessage(error: unknown, fallback: string): string {
-  if (!error || typeof error !== "object") {
-    return fallback;
-  }
-
-  const maybeError = error as {
-    data?: {
-      message?: unknown;
-      error?: {
-        message?: unknown;
-      };
-    };
-    error?: unknown;
-  };
-
-  if (typeof maybeError.data?.message === "string") {
-    return maybeError.data.message;
-  }
-
-  if (typeof maybeError.data?.error?.message === "string") {
-    return maybeError.data.error.message;
-  }
-
-  if (typeof maybeError.error === "string") {
-    return maybeError.error;
-  }
-
-  return fallback;
+  return (
+    <>
+      {table}
+      <DeleteUserModal
+        user={userToDelete}
+        onClose={() => setUserToDelete(null)}
+        onDeleted={(deleted) => {
+          setUserToDelete(null);
+          toast.success({ title: "User deleted", subtitle: `${deleted.username} was deleted.` });
+        }}
+      />
+    </>
+  );
 }

@@ -95,3 +95,34 @@ func TestEditingOwnProfilePreservesEnabledState(t *testing.T) {
 		t.Fatalf("profile edit failed: user=%v err=%v writes=%d", user, err, repo.writes)
 	}
 }
+
+type deletingRepository struct {
+	statusRepository
+	deleted []string
+}
+
+func (r *deletingRepository) DeleteUser(id string) error {
+	r.deleted = append(r.deleted, id)
+	return nil
+}
+
+func TestCannotDeleteSelf(t *testing.T) {
+	actor, other := uuid.New(), uuid.New()
+	repo := &deletingRepository{statusRepository: statusRepository{user: models.User{ID: actor.String(), Enabled: true}}}
+	service := NewService(repo, nil)
+	err := service.DeleteUser(context.Background(), actor, actor)
+	var apiErr *apierror.APIError
+	if !errors.As(err, &apiErr) || apiErr.Code != "SELF_DELETE_FORBIDDEN" || apiErr.HTTPStatus != http.StatusForbidden {
+		t.Fatalf("expected self-delete rejection, got %v", err)
+	}
+	if len(repo.deleted) != 0 {
+		t.Fatal("self-delete removed the account")
+	}
+	repo.user.ID = other.String()
+	if err := service.DeleteUser(context.Background(), other, actor); err != nil {
+		t.Fatalf("deleting another user: %v", err)
+	}
+	if len(repo.deleted) != 1 || repo.deleted[0] != other.String() {
+		t.Fatalf("other user not deleted: %v", repo.deleted)
+	}
+}

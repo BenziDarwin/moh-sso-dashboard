@@ -2917,3 +2917,62 @@ func parseIDFromLocation(location string) (string, error) {
 
 	return id, nil
 }
+
+// LogoutUser ends every session of a user, in every client.
+func (c *KeyAdminClient) LogoutUser(userID string) error {
+	userID = strings.TrimSpace(userID)
+	if userID == "" {
+		return fmt.Errorf("userID is required")
+	}
+	res, err := c.Post(fmt.Sprintf("users/%s/logout", url.PathEscape(userID)), nil)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusNoContent {
+		return fmt.Errorf("logout user failed [%d]", res.StatusCode)
+	}
+	return nil
+}
+
+// RegenerateClientSecret replaces a confidential client's secret and returns
+// the new one. The old secret stops working at once.
+func (c *KeyAdminClient) RegenerateClientSecret(ctx context.Context, id string) (string, error) {
+	id = strings.TrimSpace(id)
+	if id == "" {
+		return "", fmt.Errorf("client id is required")
+	}
+	res, err := c.PostWithContext(ctx, fmt.Sprintf("clients/%s/client-secret", url.PathEscape(id)), nil)
+	if err != nil {
+		return "", err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("regenerate client secret failed [%d]", res.StatusCode)
+	}
+	var credential struct {
+		Value string `json:"value"`
+	}
+	if err := json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&credential); err != nil {
+		return "", fmt.Errorf("decode client secret: %w", err)
+	}
+	if credential.Value == "" {
+		return "", fmt.Errorf("keycloak returned no client secret")
+	}
+	return credential.Value, nil
+}
+
+// GetClientUserSessions lists the sign-in sessions that used a client, at most
+// 1000. id is the client's internal UUID.
+func (c *KeyAdminClient) GetClientUserSessions(ctx context.Context, id string) ([]Session, error) {
+	id = strings.TrimSpace(id)
+	if id == "" {
+		return nil, fmt.Errorf("client id is required")
+	}
+	var sessions []Session
+	path := fmt.Sprintf("clients/%s/user-sessions?first=0&max=1000", url.PathEscape(id))
+	if err := c.getJSON(ctx, path, &sessions, "list client sessions"); err != nil {
+		return nil, err
+	}
+	return sessions, nil
+}

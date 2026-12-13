@@ -20,6 +20,7 @@ import (
 )
 
 var errSelfDisable = apierror.New(http.StatusForbidden, "SELF_DISABLE_FORBIDDEN", "You cannot disable your own account")
+var errSelfDelete = apierror.New(http.StatusForbidden, "SELF_DELETE_FORBIDDEN", "You cannot delete your own account")
 
 type CreateUserRequest struct {
 	Username         string              `json:"username"`
@@ -469,6 +470,9 @@ func (s *Service) DeleteUser(
 
 	if id == uuid.Nil {
 		return errors.New("user id is required")
+	}
+	if id == adminID {
+		return errSelfDelete
 	}
 
 	user, err := s.repo.GetUserByID(id)

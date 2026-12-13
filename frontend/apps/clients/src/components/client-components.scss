@@ -45,7 +45,40 @@
   }
 }
 
-.client-delete {
+.client-secret {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+
+  .cds--form-item {
+    flex: 1;
+  }
+
+  input {
+    font-family: var(--cds-code-01-font-family, monospace);
+  }
+}
+
+.client-delete,
+.client-dialog {
   display: grid;
   gap: 1rem;
+}
+
+.client-sessions {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+
+  .cds--tag {
+    margin: 0 0.25rem 0.25rem 0;
+  }
+
+  > .cds--btn {
+    justify-self: start;
+  }
+}
+
+.client-sessions__empty {
+  color: var(--cds-text-secondary);
 }
