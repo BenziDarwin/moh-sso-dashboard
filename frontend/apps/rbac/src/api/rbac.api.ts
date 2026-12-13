@@ -42,6 +42,7 @@ import type {
   RbacSyncPreview,
   RbacSystem,
   RbacSystemDetail,
+  RbacExportedManifest,
   RbacSystemRole,
   UpsertRbacSystemPayload,
   RbacAssignableUserAccess,
@@ -124,6 +125,11 @@ export const rbacApi = baseApi.injectEndpoints({
         error
           ? []
           : [{ type: "RbacSystem", id: "LIST" }, { type: "RbacAudit", id: "LIST" }, "Auth"],
+    }),
+    exportRbacSystemManifest: builder.query<RbacExportedManifest, string>({
+      query: (clientId) => `${base}/systems/${encodeURIComponent(clientId)}/manifest`,
+      transformResponse: (res: ApiEnvelope<RbacExportedManifest>) => res.data,
+      keepUnusedDataFor: 0,
     }),
     duplicateRbacSystem: builder.mutation<
       RbacSystemDetail,
@@ -697,6 +703,7 @@ export const {
   useTransitionRbacSystemMutation,
   useDeleteRbacSystemMutation,
   useDuplicateRbacSystemMutation,
+  useExportRbacSystemManifestQuery,
   useUpdateSystemRoleMutation,
   useUpsertRbacGroupMutation,
   useReplaceRbacGroupMembersMutation,

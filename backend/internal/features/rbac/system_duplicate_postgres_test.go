@@ -61,6 +61,16 @@ func TestDuplicateSystemPostgres(t *testing.T) {
 		t.Fatalf("audit events %d, %v", audited, err)
 	}
 
+	// The source keeps its stored manifest for export; the copy has none.
+	if exported, err := service.ExportApplicationManifest(ctx, "alerts"); err != nil || !exported.FromImport {
+		t.Fatalf("export of the source: fromImport %v, %v", exported.FromImport, err)
+	}
+	if exported, err := service.ExportApplicationManifest(ctx, "alerts-staging"); err != nil || exported.FromImport || len(exported.Manifest.Spec.Access.Roles) != 1 {
+		t.Fatalf("export of the copy: %+v, %v", exported, err)
+	}
+	if _, err := service.ExportApplicationManifest(ctx, "missing"); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("export of a missing application: %v", err)
+	}
 	if _, err := service.DuplicateSystem(ctx, "alerts", DuplicateSystemInput{ClientID: "alerts-staging", DisplayName: "Again"}, "admin"); !errors.Is(err, ErrSystemExists) {
 		t.Fatalf("existing client ID: want ErrSystemExists, got %v", err)
 	}

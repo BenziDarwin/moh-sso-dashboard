@@ -30,6 +30,7 @@ import { SyncDriftPanel } from "../components/SyncDriftPanel";
 import { AccessRolesPanel } from "../components/workspace/AccessRolesPanel";
 import { ApplicationSettingsPanel } from "../components/workspace/ApplicationSettingsPanel";
 import { DuplicateSystemModal } from "../components/workspace/DuplicateSystemModal";
+import { ExportManifestModal } from "../components/workspace/ExportManifestModal";
 import { UnsavedChangesProvider, useUnsavedGuard } from "../components/workspace/feedback";
 import { GroupsPanel } from "../components/workspace/GroupsPanel";
 import { LifecyclePanel } from "../components/workspace/LifecyclePanel";
@@ -111,6 +112,7 @@ function RbacWorkspace() {
   const [selectedClientId, setSelectedClientId] = useState("");
   const [registering, setRegistering] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const toast = useToast();
   const needsPermissions =
     opened.has("system-roles") || opened.has("realm-roles") || opened.has("groups");
@@ -372,17 +374,20 @@ function RbacWorkspace() {
                   </Button>
                 )
               )}
-              {!registering && selectedSystem && canWriteSystems && canWriteRoles && (
+              {!registering && selectedSystem && (
                 <OverflowMenu
                   aria-label="Application actions"
                   iconDescription="Application actions"
                   flipped
                   size="md"
                 >
-                  <OverflowMenuItem
-                    itemText="Duplicate application"
-                    onClick={() => void guard(() => setDuplicating(true))}
-                  />
+                  <OverflowMenuItem itemText="Export manifest" onClick={() => setExporting(true)} />
+                  {canWriteSystems && canWriteRoles && (
+                    <OverflowMenuItem
+                      itemText="Duplicate application"
+                      onClick={() => void guard(() => setDuplicating(true))}
+                    />
+                  )}
                 </OverflowMenu>
               )}
             </div>
@@ -435,6 +440,10 @@ function RbacWorkspace() {
           </Tabs>
         </div>
       </PageShell>
+      <ExportManifestModal
+        system={exporting ? selectedSystem : null}
+        onClose={() => setExporting(false)}
+      />
       <DuplicateSystemModal
         system={duplicating ? selectedSystem : null}
         onClose={() => setDuplicating(false)}

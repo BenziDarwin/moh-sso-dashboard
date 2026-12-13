@@ -5068,6 +5068,23 @@ components:
         username:
           type: string
       type: object
+    rbac.ExportedManifest:
+      properties:
+        document:
+          type: string
+        fileName:
+          type: string
+        fromImport:
+          type: boolean
+        manifest:
+          $ref: '#/components/schemas/rbac.ApplicationManifest'
+        valid:
+          type: boolean
+        warnings:
+          items:
+            type: string
+          type: array
+      type: object
     rbac.Group:
       properties:
         description:
@@ -23632,6 +23649,92 @@ paths:
       tags:
         - admin-rbac
       x-go-handler: github.com/moh-sso-dashboard/internal/features/rbac.(*Handler).TransitionSystem
+  /api/v1/admin/rbac/systems/{clientId}/manifest:
+    get:
+      description: 'Explicit route permission: rbac:read. Additional group/system access checks may apply.'
+      operationId: get_api_v1_admin_rbac_systems_clientId_manifest
+      parameters:
+        - in: path
+          name: clientId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/rbac.ExportedManifest'
+                  meta:
+                    properties:
+                      requestId:
+                        type: string
+                    type: object
+                  success:
+                    enum:
+                      - true
+                    type: boolean
+                required:
+                  - success
+                  - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: Export Application Manifest
+      tags:
+        - admin-rbac
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/rbac.(*Handler).ExportApplicationManifest
+      x-route-permissions:
+        - rbac:read
   /api/v1/admin/rbac/systems/{clientId}/roles:
     get:
       description: 'Explicit route permission: rbac:read. Additional group/system access checks may apply.'

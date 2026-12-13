@@ -274,3 +274,37 @@ test("An application is duplicated under a new client ID and opened", async ({ p
   ]);
   expect(errors).toEqual([]);
 });
+
+test("An application's manifest is shown with what to fix and can be downloaded", async ({
+  page,
+}) => {
+  const document =
+    "apiVersion: portal.moh.go.ug/v1alpha1\nkind: Application\nmetadata:\n  id: alerts\n";
+  const { errors, main } = await rbacPage(page, ({ path }) => {
+    if (path === "/admin/rbac/systems/alerts/manifest")
+      return {
+        data: {
+          fileName: "alerts.application.yaml",
+          document,
+          fromImport: false,
+          valid: false,
+          warnings: ["spec.owner.email is empty; fill it in."],
+        },
+      };
+    return undefined;
+  });
+
+  await main.getByRole("button", { name: "Application actions" }).click();
+  await page.getByRole("menuitem", { name: "Export manifest" }).click();
+  const dialog = page.getByRole("dialog", { name: "Manifest for Alerts Manager" });
+  await expect(dialog.getByText("Needs changes before import")).toBeVisible();
+  await expect(dialog.getByRole("list", { name: "Before you import it" })).toContainText(
+    "spec.owner.email is empty",
+  );
+  await expect(dialog.getByText("kind: Application")).toBeVisible();
+  const downloading = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Download alerts.application.yaml" }).click();
+  const file = await downloading;
+  expect(file.suggestedFilename()).toBe("alerts.application.yaml");
+  expect(errors).toEqual([]);
+});
