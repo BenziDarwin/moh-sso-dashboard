@@ -17,6 +17,7 @@ func RegisterAdminRoutes(admin *gin.RouterGroup, handler *Handler, limiter *rate
 	manifests.POST("/import", sensitiveWriteLimit, handler.ImportApplicationManifest)
 	{
 		rbac.POST("/systems", middleware.RequirePermission(authz.PermissionRBACWrite), sensitiveWriteLimit, handler.RegisterSystem)
+		rbac.POST("/systems/:clientId/duplicate", middleware.RequireAllPermissions(authz.PermissionRBACWrite, authz.PermissionRBACRolesWrite), sensitiveWriteLimit, handler.DuplicateSystem)
 		rbac.GET("/systems", middleware.RequirePermission(authz.PermissionRBACRead), handler.ListSystems)
 		rbac.GET("/systems/:clientId", middleware.RequirePermission(authz.PermissionRBACRead), handler.GetSystem)
 		rbac.PUT("/systems/:clientId", middleware.RequirePermission(authz.PermissionRBACWrite), sensitiveWriteLimit, handler.UpdateSystem)

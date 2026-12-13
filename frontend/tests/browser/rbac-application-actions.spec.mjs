@@ -204,3 +204,73 @@ test("Identity sync is removed with a reason; one with run history is refused", 
   ]);
   expect(errors).toEqual([]);
 });
+
+test("An application is duplicated under a new client ID and opened", async ({ page }) => {
+  const systems = [alerts];
+  const { errors, requests, main } = await rbacPage(page, ({ request, path }) => {
+    if (path === "/admin/rbac/systems") return { data: systems };
+    if (path === "/admin/rbac/systems/alerts-staging")
+      return {
+        data: {
+          ...alerts,
+          clientId: "alerts-staging",
+          displayName: "Alerts (staging)",
+          enabled: false,
+          lifecycleStatus: "registered",
+        },
+      };
+    if (path === "/admin/rbac/systems/alerts/duplicate" && request.method() === "POST") {
+      const body = request.postDataJSON();
+      if (body.clientId === "alerts-copy")
+        return {
+          status: 409,
+          json: {
+            success: false,
+            error: {
+              code: "SYSTEM_EXISTS",
+              message: "An application with this client ID is already registered.",
+            },
+          },
+        };
+      const copy = { ...alerts, ...body, enabled: false, lifecycleStatus: "registered" };
+      systems.push(copy);
+      return { status: 201, json: { success: true, data: copy } };
+    }
+    return undefined;
+  });
+
+  await main.getByRole("button", { name: "Application actions" }).click();
+  await page.getByRole("menuitem", { name: "Duplicate application" }).click();
+  const dialog = page.getByRole("dialog", { name: "Duplicate Alerts Manager" });
+  const clientId = dialog.getByRole("textbox", { name: "Client ID of the copy" });
+  await expect(clientId).toHaveValue("alerts-copy");
+  await expect(dialog.getByRole("textbox", { name: "Display name" })).toHaveValue(
+    "Alerts Manager (copy)",
+  );
+  await dialog.getByRole("button", { name: "Duplicate", exact: true }).click();
+  await expect(dialog.getByText("already registered")).toBeVisible();
+
+  await clientId.fill("alerts-staging");
+  await dialog.getByRole("textbox", { name: "Display name" }).fill("Alerts (staging)");
+  await dialog.getByRole("button", { name: "Duplicate", exact: true }).click();
+  await expect(page.getByText("Application duplicated")).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await expect(main.getByRole("combobox", { name: "Selected application" })).toHaveValue(
+    "Alerts (staging) (alerts-staging)",
+  );
+  await expect(main.getByText("Status: Registered")).toBeVisible();
+
+  expect(requests).toEqual([
+    {
+      method: "POST",
+      path: "/admin/rbac/systems/alerts/duplicate",
+      body: { clientId: "alerts-copy", displayName: "Alerts Manager (copy)" },
+    },
+    {
+      method: "POST",
+      path: "/admin/rbac/systems/alerts/duplicate",
+      body: { clientId: "alerts-staging", displayName: "Alerts (staging)" },
+    },
+  ]);
+  expect(errors).toEqual([]);
+});

@@ -125,6 +125,24 @@ export const rbacApi = baseApi.injectEndpoints({
           ? []
           : [{ type: "RbacSystem", id: "LIST" }, { type: "RbacAudit", id: "LIST" }, "Auth"],
     }),
+    duplicateRbacSystem: builder.mutation<
+      RbacSystemDetail,
+      { sourceClientId: string; clientId: string; displayName: string }
+    >({
+      query: ({ sourceClientId, ...body }) => ({
+        url: `${base}/systems/${encodeURIComponent(sourceClientId)}/duplicate`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: (res: ApiEnvelope<RbacSystemDetail>) => res.data,
+      invalidatesTags: (_result, error) =>
+        error
+          ? []
+          : [
+              { type: "RbacSystem", id: "LIST" },
+              { type: "RbacAudit", id: "LIST" },
+            ],
+    }),
     listRbacPermissions: builder.query<RbacPermission[], void>({
       query: () => `${base}/permissions`,
       transformResponse: (res: ApiEnvelope<RbacPermission[]>) => res.data,
@@ -678,6 +696,7 @@ export const {
   useRegisterRbacSystemMutation,
   useTransitionRbacSystemMutation,
   useDeleteRbacSystemMutation,
+  useDuplicateRbacSystemMutation,
   useUpdateSystemRoleMutation,
   useUpsertRbacGroupMutation,
   useReplaceRbacGroupMembersMutation,

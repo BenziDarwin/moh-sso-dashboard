@@ -4,6 +4,8 @@ import {
   ComboBox,
   InlineLoading,
   InlineNotification,
+  OverflowMenu,
+  OverflowMenuItem,
   Tab,
   TabList,
   TabPanel,
@@ -18,7 +20,7 @@ import {
   useListRbacPermissionsQuery,
   useListRbacSystemsQuery,
 } from "../api";
-import { PageShell, PERMISSIONS, useAuthorization } from "@moh-sso/framework";
+import { PageShell, PERMISSIONS, useAuthorization, useToast } from "@moh-sso/framework";
 
 import { EffectiveAccessPanel } from "../components/EffectiveAccessPanel";
 import { GovernanceToolsPanel } from "../components/GovernanceToolsPanel";
@@ -27,6 +29,7 @@ import { ServiceIdentitiesPanel } from "../components/ServiceIdentitiesPanel";
 import { SyncDriftPanel } from "../components/SyncDriftPanel";
 import { AccessRolesPanel } from "../components/workspace/AccessRolesPanel";
 import { ApplicationSettingsPanel } from "../components/workspace/ApplicationSettingsPanel";
+import { DuplicateSystemModal } from "../components/workspace/DuplicateSystemModal";
 import { UnsavedChangesProvider, useUnsavedGuard } from "../components/workspace/feedback";
 import { GroupsPanel } from "../components/workspace/GroupsPanel";
 import { LifecyclePanel } from "../components/workspace/LifecyclePanel";
@@ -107,6 +110,8 @@ function RbacWorkspace() {
   const [opened, setOpened] = useState<Set<string>>(() => new Set(["settings"]));
   const [selectedClientId, setSelectedClientId] = useState("");
   const [registering, setRegistering] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
+  const toast = useToast();
   const needsPermissions =
     opened.has("system-roles") || opened.has("realm-roles") || opened.has("groups");
   const { data: permissions = [], isLoading: permissionsLoading } = useListRbacPermissionsQuery(
@@ -367,6 +372,19 @@ function RbacWorkspace() {
                   </Button>
                 )
               )}
+              {!registering && selectedSystem && canWriteSystems && canWriteRoles && (
+                <OverflowMenu
+                  aria-label="Application actions"
+                  iconDescription="Application actions"
+                  flipped
+                  size="md"
+                >
+                  <OverflowMenuItem
+                    itemText="Duplicate application"
+                    onClick={() => void guard(() => setDuplicating(true))}
+                  />
+                </OverflowMenu>
+              )}
             </div>
           </div>
           <Tabs
@@ -417,6 +435,19 @@ function RbacWorkspace() {
           </Tabs>
         </div>
       </PageShell>
+      <DuplicateSystemModal
+        system={duplicating ? selectedSystem : null}
+        onClose={() => setDuplicating(false)}
+        onDuplicated={(clientId, displayName) => {
+          setDuplicating(false);
+          setSelectedClientId(clientId);
+          showApplicationSection("settings");
+          toast.success({
+            title: "Application duplicated",
+            subtitle: `${displayName} is registered and disabled. Review its settings and take it through onboarding.`,
+          });
+        }}
+      />
     </div>
   );
 }
