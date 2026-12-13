@@ -75,6 +75,16 @@ export function UserActionsMenu({
         />
       )}
 
+      {extensionActions.map((action, index) => (
+        <OverflowMenuItem
+          key={action.instanceId}
+          itemText={action.title}
+          hasDivider={index === 0}
+          onClick={() => onExtensionAction?.(action.instanceId)}
+        />
+      ))}
+
+      {/* Destructive, so last. */}
       {onDelete && (
         <OverflowMenuItem
           itemText={isCurrentUser ? "Cannot delete your own account" : "Delete user"}
@@ -84,15 +94,6 @@ export function UserActionsMenu({
           onClick={onDelete}
         />
       )}
-
-      {extensionActions.map((action, index) => (
-        <OverflowMenuItem
-          key={action.instanceId}
-          itemText={action.title}
-          hasDivider={index === 0}
-          onClick={() => onExtensionAction?.(action.instanceId)}
-        />
-      ))}
     </OverflowMenu>
   );
 }

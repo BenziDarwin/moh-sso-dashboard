@@ -126,8 +126,12 @@ test("the row menu has only the app's own actions unless extension slots are on"
   expect(await menuItems(page)).toEqual([
     "Edit user",
     "Manage roles",
+    "Sessions",
     "Disable user",
     "Reset password",
+    "Resend onboarding email",
+    "Send verification email",
+    "Delete user",
   ]);
   const registered = await page.evaluate(
     ([key, slot]) => Boolean(globalThis[Symbol.for(key)]?.getSlot(slot)),
@@ -156,9 +160,13 @@ test("a contributed action is a menu item that opens in a panel with the row's u
   expect(await menuItems(page)).toEqual([
     "Edit user",
     "Manage roles",
+    "Sessions",
     "Disable user",
     "Reset password",
+    "Resend onboarding email",
+    "Send verification email",
     "Recent activity",
+    "Delete user",
   ]);
   // Listing the action loads nothing.
   expect(await slotLoads(page)).toEqual({});
@@ -207,7 +215,7 @@ test("configuration hides actions, and the menu offers at most five", async ({ p
   );
   await openMenu(page, "other-user");
   await expect(page.getByRole("menuitem", { name: "Action 6" })).toBeVisible();
-  expect((await menuItems(page)).slice(4)).toEqual([
+  expect((await menuItems(page)).filter((item) => item.startsWith("Action "))).toEqual([
     "Action 2",
     "Action 3",
     "Action 4",
