@@ -1,3 +1,6 @@
+# Where the portal's application rail shows this application is not set here:
+# choose it on Admin → Systems → Application rail after import (Automatic, Main
+# applications, Extensions section, Under More apps or Hidden). Re-imports keep it.
 apiVersion: portal.moh.go.ug/v1alpha1
 kind: Application
 metadata:
@@ -25,3 +28,13 @@ spec:
       label: Portal metrics
       path: /admin/home
       requiredPermissions: [metrics:read]
+    # The side panel shows these entries while the application is open. An
+    # entry with children and no path is a folder; folders nest up to four
+    # levels, 200 entries in all. For example:
+    # - id: metrics-reports
+    #   label: Reports
+    #   children:
+    #     - id: metrics-usage
+    #       label: Usage report
+    #       path: /admin/home/usage
+    #       requiredPermissions: [metrics:read]
