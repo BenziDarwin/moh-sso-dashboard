@@ -18,6 +18,28 @@ import { useMemo, useState } from "react";
 import { useListRbacAuditEventsQuery } from "../api";
 import type { RbacAuditEvent } from "../types";
 import { DataTableShell } from "@moh-sso/framework";
+import { getApiErrorMessage } from "./workspace/workspace-helpers";
+
+// A date, or a date and time with a time zone: what the server accepts.
+const auditTimePattern = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2}))?$/;
+const auditTimeHelp = "Use a date (2026-06-01) or a date and time (2026-06-01T00:00:00Z).";
+
+/** A time filter is sent only once it is complete, never half typed. */
+function auditTime(value: string): { value: string; invalid: boolean } {
+  const trimmed = value.trim();
+  if (!trimmed) return { value: "", invalid: false };
+  const valid = auditTimePattern.test(trimmed) && !Number.isNaN(Date.parse(trimmed));
+  return { value: valid ? trimmed : "", invalid: !valid };
+}
+
+function auditErrorMessage(error: unknown): string {
+  const message = getApiErrorMessage(error, "");
+  if (!message) return "The server did not answer. Check your connection and try again.";
+  if (message === "request failed") {
+    return "The server could not read the audit trail. Try again; if it keeps failing, ask an administrator to check the backend logs.";
+  }
+  return `${message.charAt(0).toUpperCase()}${message.slice(1)}.`;
+}
 
 const headers = [
   { key: "createdAt", header: "Date" },
@@ -41,14 +63,17 @@ export function AuditTrailPanel() {
   const [to, setTo] = useState("");
   const [selectedEvent, setSelectedEvent] = useState<RbacAuditEvent | null>(null);
 
-  const { data, isFetching, isError, refetch } = useListRbacAuditEventsQuery({
+  const fromTime = auditTime(from);
+  const toTime = auditTime(to);
+
+  const { data, isFetching, isError, error, refetch } = useListRbacAuditEventsQuery({
     actor,
     systemClientId,
     roleName,
     permissionKey,
     action,
-    from,
-    to,
+    from: fromTime.value,
+    to: toTime.value,
     limit: 100,
   });
 
@@ -84,17 +109,62 @@ export function AuditTrailPanel() {
         getRowId={(row) => row.id}
         isLoading={isFetching}
         loadingDescription="Loading RBAC audit events..."
-        emptyTitle="No RBAC audit events found"
-        emptyDescription="Try changing the filters or perform an RBAC governance action."
+        emptyTitle={isError ? "Audit events did not load" : "No RBAC audit events found"}
+        emptyDescription={
+          isError
+            ? "Nothing is shown because the audit trail could not be read."
+            : "Try changing the filters or perform an RBAC governance action."
+        }
         filters={
           <div className="rbac-audit-filters">
-            <TextInput id="rbac-audit-actor" labelText="Actor user ID" value={actor} onChange={(event) => setActor(event.target.value)} />
-            <TextInput id="rbac-audit-system" labelText="System client ID" value={systemClientId} onChange={(event) => setSystemClientId(event.target.value)} />
-            <TextInput id="rbac-audit-role" labelText="Role" value={roleName} onChange={(event) => setRoleName(event.target.value)} />
-            <TextInput id="rbac-audit-permission" labelText="Permission" value={permissionKey} onChange={(event) => setPermissionKey(event.target.value)} />
-            <TextInput id="rbac-audit-action" labelText="Action" value={action} onChange={(event) => setAction(event.target.value)} />
-            <TextInput id="rbac-audit-from" labelText="From" placeholder="2026-06-01T00:00:00Z" value={from} onChange={(event) => setFrom(event.target.value)} />
-            <TextInput id="rbac-audit-to" labelText="To" placeholder="2026-06-30T23:59:59Z" value={to} onChange={(event) => setTo(event.target.value)} />
+            <TextInput
+              id="rbac-audit-actor"
+              labelText="Actor user ID"
+              value={actor}
+              onChange={(event) => setActor(event.target.value)}
+            />
+            <TextInput
+              id="rbac-audit-system"
+              labelText="System client ID"
+              value={systemClientId}
+              onChange={(event) => setSystemClientId(event.target.value)}
+            />
+            <TextInput
+              id="rbac-audit-role"
+              labelText="Role"
+              value={roleName}
+              onChange={(event) => setRoleName(event.target.value)}
+            />
+            <TextInput
+              id="rbac-audit-permission"
+              labelText="Permission"
+              value={permissionKey}
+              onChange={(event) => setPermissionKey(event.target.value)}
+            />
+            <TextInput
+              id="rbac-audit-action"
+              labelText="Action"
+              value={action}
+              onChange={(event) => setAction(event.target.value)}
+            />
+            <TextInput
+              id="rbac-audit-from"
+              labelText="From"
+              placeholder="2026-06-01T00:00:00Z"
+              value={from}
+              invalid={fromTime.invalid}
+              invalidText={auditTimeHelp}
+              onChange={(event) => setFrom(event.target.value)}
+            />
+            <TextInput
+              id="rbac-audit-to"
+              labelText="To"
+              placeholder="2026-06-30T23:59:59Z"
+              value={to}
+              invalid={toTime.invalid}
+              invalidText={auditTimeHelp}
+              onChange={(event) => setTo(event.target.value)}
+            />
             <div className="rbac-audit-actions">
               <Button kind="secondary" size="sm" onClick={clearFilters}>
                 Clear
@@ -112,7 +182,7 @@ export function AuditTrailPanel() {
                 kind="error"
                 lowContrast
                 title="Unable to load RBAC audit trail"
-                subtitle="Check your connection and try again."
+                subtitle={auditErrorMessage(error)}
               />
             )}
             {selectedEvent && (
@@ -141,7 +211,8 @@ export function AuditTrailPanel() {
                 </TableHead>
                 <TableBody>
                   {rows.map((row) => {
-                    const raw = row.cells.find((cell) => cell.info.header === "raw")?.value as RbacAuditEvent;
+                    const raw = row.cells.find((cell) => cell.info.header === "raw")
+                      ?.value as RbacAuditEvent;
                     const { key, ...rowProps } = getRowProps({ row });
 
                     return (
@@ -151,7 +222,9 @@ export function AuditTrailPanel() {
                           if (cell.info.header === "action") {
                             return (
                               <TableCell key={cell.id}>
-                                <Tag type={tagForAction(String(cell.value))}>{cell.value || "unknown"}</Tag>
+                                <Tag type={tagForAction(String(cell.value))}>
+                                  {cell.value || "unknown"}
+                                </Tag>
                               </TableCell>
                             );
                           }
@@ -233,7 +306,8 @@ function formatCellValue(value: unknown) {
 
 function tagForAction(action: string) {
   if (action.includes("removed") || action.includes("deleted")) return "red";
-  if (action.includes("assigned") || action.includes("created") || action.includes("added")) return "green";
+  if (action.includes("assigned") || action.includes("created") || action.includes("added"))
+    return "green";
   if (action.includes("updated") || action.includes("sync")) return "blue";
   return "gray";
 }

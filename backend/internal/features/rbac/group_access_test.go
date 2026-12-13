@@ -579,3 +579,29 @@ func containsString(values []string, expected string) bool {
 	}
 	return false
 }
+
+func TestListAuditEventsChecksTimeFilters(t *testing.T) {
+	service := NewService(&testRBACRepository{}, &testUserLookup{})
+	ctx := context.Background()
+
+	for _, value := range []string{"2026-0", "June 2026", "2026-06-01T00:00"} {
+		_, err := service.ListAuditEvents(ctx, AuditFilter{From: value})
+		if !errors.Is(err, ErrInvalidInput) || !strings.Contains(err.Error(), "from must be a date") {
+			t.Fatalf("from %q: want a readable invalid input error, got %v", value, err)
+		}
+	}
+	if _, err := service.ListAuditEvents(ctx, AuditFilter{To: "tomorrow"}); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("to: want invalid input, got %v", err)
+	}
+	for _, value := range []string{"", "2026-06-01", "2026-06-01T00:00:00Z", "2026-06-01T03:00:00+03:00"} {
+		if _, err := service.ListAuditEvents(ctx, AuditFilter{From: value, To: value}); err != nil {
+			t.Fatalf("%q: unexpected error %v", value, err)
+		}
+	}
+	if got, _ := auditFilterTime("from", " 2026-06-01T03:00:00+03:00 "); got != "2026-06-01T00:00:00Z" {
+		t.Fatalf("offset time normalised to %q", got)
+	}
+	if got, _ := auditFilterTime("from", "2026-06-01"); got != "2026-06-01T00:00:00Z" {
+		t.Fatalf("date normalised to %q", got)
+	}
+}
