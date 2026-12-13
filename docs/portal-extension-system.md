@@ -644,7 +644,8 @@ builds its applications from the registry systems the user may open, so most
 applications need no slot:
 
 - A portal application with pages (`navigation`) appears with a short label under its
-  icon, and opens its pages in the application panel beside the rail. External
+  icon, and opens its pages in the application panel beside the rail: only that
+  application's pages, as a folder tree where entries with `children` are folders. External
   systems appear too and open as their `launchMode` says. The first six in registry
   order fit; the rest are under **More apps**.
 - A **hosted module imported from a manifest** (route `/apps/extensions/<id>`, such

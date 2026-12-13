@@ -174,16 +174,19 @@ func previewManifestTx(ctx context.Context, tx *sql.Tx, manifest ApplicationMani
 			result.RolesToCreate = append(result.RolesToCreate, role)
 		}
 	}
-	for _, item := range manifest.Spec.Navigation {
+	if err := walkManifestNavigation(manifest.Spec.Navigation, 0, func(item *ManifestNavigation, _ int) error {
 		for _, permission := range item.RequiredPermissions {
 			var exists bool
 			if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM ihp_permissions WHERE permission_key=$1 AND status='active')`, permission).Scan(&exists); err != nil {
-				return result, err
+				return err
 			}
 			if !exists {
-				return result, fmt.Errorf("%w: unknown navigation permission %q", ErrInvalidInput, permission)
+				return fmt.Errorf("%w: unknown navigation permission %q", ErrInvalidInput, permission)
 			}
 		}
+		return nil
+	}); err != nil {
+		return result, err
 	}
 	if manifest.Spec.Launch.Mode == "microfrontend" {
 		var duplicate bool

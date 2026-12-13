@@ -74,6 +74,55 @@ func TestApplicationManifestExamplesAndValidation(t *testing.T) {
 	}
 }
 
+func TestApplicationManifestNavigationFolders(t *testing.T) {
+	microfrontend := manifestFixture(t, "microfrontend")
+	manifest, input, err := parseApplicationManifest(microfrontend, "development", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder := manifest.Spec.Navigation[1]
+	if folder.Path != "" || len(folder.Children) != 2 || !strings.Contains(input.Navigation, `"children":[`) {
+		t.Fatalf("the folder and its pages should reach the registry: %+v %s", folder, input.Navigation)
+	}
+
+	base := strings.SplitN(microfrontend, "  navigation:\n", 2)[0] + "  navigation:\n"
+	route := "/apps/extensions/example-reports"
+	nested := func(levels int) string {
+		var doc strings.Builder
+		doc.WriteString(base)
+		indent := "    "
+		for level := 1; level <= levels; level++ {
+			fmt.Fprintf(&doc, "%s- id: folder-%d\n%s  label: Folder %d\n%s  children:\n", indent, level, indent, level, indent)
+			indent += "    "
+		}
+		fmt.Fprintf(&doc, "%s- id: page\n%s  label: Page\n%s  path: %s/page\n", indent, indent, indent, route)
+		return doc.String()
+	}
+	if _, _, err := parseApplicationManifest(nested(4), "development", nil); err != nil {
+		t.Fatalf("four levels of folders should be accepted: %v", err)
+	}
+	many := base
+	for index := 0; index < 200; index++ {
+		many += fmt.Sprintf("    - id: page-%d\n      label: Page %d\n      path: %s/page-%d\n", index, index, route, index)
+	}
+	if _, _, err := parseApplicationManifest(many, "development", nil); err != nil {
+		t.Fatalf("200 entries should be accepted: %v", err)
+	}
+	for name, document := range map[string]string{
+		"five levels of folders": nested(5),
+		"folder with a path":     base + "    - id: folder\n      label: Folder\n      path: " + route + "\n      children:\n        - id: page\n          label: Page\n          path: " + route + "/page\n",
+		"empty folder":           base + "    - id: folder\n      label: Folder\n      children: []\n",
+		"page without a path":    base + "    - id: page\n      label: Page\n",
+		"page outside the route": base + "    - id: folder\n      label: Folder\n      children:\n        - id: page\n          label: Page\n          path: /apps/other\n",
+		"duplicate id in folder": base + "    - id: page\n      label: Page\n      path: " + route + "\n    - id: folder\n      label: Folder\n      children:\n        - id: page\n          label: Page\n          path: " + route + "/page\n",
+		"201 entries":            many + "    - id: one-more\n      label: One more\n      path: " + route + "/one-more\n",
+	} {
+		if _, _, err := parseApplicationManifest(document, "development", nil); err == nil {
+			t.Errorf("accepted %s", name)
+		}
+	}
+}
+
 func TestHostedMicrofrontendTemplateManifest(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "examples", "hosted-microfrontend", "manifest.yaml"))
 	if err != nil {

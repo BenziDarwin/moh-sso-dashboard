@@ -76,6 +76,29 @@ type ManifestNavigation struct {
 	Path                string   `json:"path" yaml:"path"`
 	Icon                string   `json:"icon,omitempty" yaml:"icon,omitempty"`
 	RequiredPermissions []string `json:"requiredPermissions,omitempty" yaml:"requiredPermissions,omitempty"`
+	// Children makes the entry a folder in the side panel: it has entries and no path.
+	Children []ManifestNavigation `json:"children,omitempty" yaml:"children,omitempty"`
+}
+
+const (
+	// manifestNavigationMax counts every entry, pages and folders, at every level.
+	manifestNavigationMax = 200
+	// manifestFolderDepth is how deep folders nest: a top-level folder is level one.
+	manifestFolderDepth = 4
+)
+
+// walkManifestNavigation visits every entry, parents before their children;
+// depth is 0 for top-level entries.
+func walkManifestNavigation(items []ManifestNavigation, depth int, visit func(item *ManifestNavigation, depth int) error) error {
+	for index := range items {
+		if err := visit(&items[index], depth); err != nil {
+			return err
+		}
+		if err := walkManifestNavigation(items[index].Children, depth+1, visit); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 type ManifestRequest struct {
@@ -175,9 +198,12 @@ func parseApplicationManifest(document, environment string, modules []module.Inf
 	sort.Strings(manifest.Spec.Access.Roles)
 	// Portal routes moved from /portal/ to the host root; accept legacy manifests.
 	manifest.Spec.Launch.Route = systemrbac.NormalizePortalPath(manifest.Spec.Launch.Route)
-	for index := range manifest.Spec.Navigation {
-		manifest.Spec.Navigation[index].Path = systemrbac.NormalizePortalPath(manifest.Spec.Navigation[index].Path)
-	}
+	_ = walkManifestNavigation(manifest.Spec.Navigation, 0, func(item *ManifestNavigation, _ int) error {
+		if item.Path != "" {
+			item.Path = systemrbac.NormalizePortalPath(item.Path)
+		}
+		return nil
+	})
 	if len(manifest.Spec.Launch.Config) == 0 {
 		manifest.Spec.Launch.Config = nil
 	}
@@ -227,24 +253,39 @@ func parseApplicationManifest(document, environment string, modules []module.Inf
 	default:
 		return invalid("launch.mode must be external, internal or microfrontend")
 	}
-	if len(manifest.Spec.Navigation) > 50 {
-		return invalid("navigation is limited to 50 entries")
-	}
 	if len(manifest.Spec.Navigation) == 0 {
 		manifest.Spec.Navigation = nil
 	}
-	for index := range manifest.Spec.Navigation {
-		if len(manifest.Spec.Navigation[index].RequiredPermissions) == 0 {
-			manifest.Spec.Navigation[index].RequiredPermissions = nil
+	navigationError := func(message string) error { return fmt.Errorf("%w: %s", ErrInvalidInput, message) }
+	entries := 0
+	err = walkManifestNavigation(manifest.Spec.Navigation, 0, func(item *ManifestNavigation, depth int) error {
+		if entries++; entries > manifestNavigationMax {
+			return navigationError("navigation is limited to 200 entries, counting folders and their entries")
 		}
-	}
-	for _, item := range manifest.Spec.Navigation {
+		if len(item.RequiredPermissions) == 0 {
+			item.RequiredPermissions = nil
+		}
+		if item.Children != nil {
+			switch {
+			case len(item.Children) == 0:
+				return navigationError(fmt.Sprintf("navigation folder %q has no entries", item.ID))
+			case item.Path != "":
+				return navigationError(fmt.Sprintf("navigation folder %q has a path; a folder has children and no path", item.ID))
+			case depth >= manifestFolderDepth:
+				return navigationError("navigation folders nest at most four levels deep")
+			}
+			return nil
+		}
 		if !manifestPortalPath(item.Path) {
-			return invalid("navigation paths must be canonical portal paths")
+			return navigationError("navigation paths must be canonical portal paths")
 		}
 		if launch.Mode == "microfrontend" && item.Path != launch.Route && !strings.HasPrefix(item.Path, launch.Route+"/") {
-			return invalid("microfrontend navigation must remain within its application route")
+			return navigationError("microfrontend navigation must remain within its application route")
 		}
+		return nil
+	})
+	if err != nil {
+		return manifest, UpsertSystemInput{}, err
 	}
 	if sideNav {
 		raw, _ := json.Marshal(manifest.Spec.Navigation)

@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 
@@ -121,6 +122,26 @@ func TestApplicationManifestPostgres(t *testing.T) {
 	}
 	if _, err := repo.ReviewManifest(ctx, manifest, input, preview.ReviewToken, true, "admin"); !errors.Is(err, ErrManifestReview) {
 		t.Fatalf("stale metadata preview accepted: %v", err)
+	}
+}
+
+func TestApplicationManifestFolderPermissionsPostgres(t *testing.T) {
+	repo, db := manifestTestRepository(t)
+	ctx := context.Background()
+	manifest, input, err := parseApplicationManifest(manifestFixture(t, "microfrontend"), "development", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A page inside a folder needs a known permission, like a top-level page.
+	manifest.Spec.Navigation[1].Children[0].RequiredPermissions = []string{"malaria_reports:read"}
+	if _, err := repo.ReviewManifest(ctx, manifest, input, "", false, ""); err == nil || !strings.Contains(err.Error(), `unknown navigation permission "malaria_reports:read"`) {
+		t.Fatalf("preview accepted an unknown permission inside a folder: %v", err)
+	}
+	if _, err := db.Exec(`INSERT INTO ihp_permissions(permission_key) VALUES('malaria_reports:read')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.ReviewManifest(ctx, manifest, input, "", false, ""); err != nil {
+		t.Fatalf("preview refused a known permission inside a folder: %v", err)
 	}
 }
 

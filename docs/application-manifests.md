@@ -94,7 +94,7 @@ valid YAML. The document must be 1 to 131,072 bytes (128 KiB).
 | `category` | string | No | Portal category label. |
 | `launch` | object | Yes | See [Launch modes](#launch-modes). |
 | `access.roles` | list of strings | Yes | 1–50 unique client role names of the `metadata.id` client. Each matches `^[a-z0-9][a-z0-9_.:-]{0,99}$`. A user needs any one of them. The list is sorted on import. |
-| `navigation` | list | No | Up to 50 entries. Not allowed with `external` launch. See [Navigation entries](#navigation-entries). |
+| `navigation` | list | No | The side panel's pages and folders: up to 200 entries in all, folders nested up to four levels deep. Not allowed with `external` launch. See [Navigation entries](#navigation-entries). |
 
 ### URL rules
 
@@ -175,13 +175,56 @@ application, import the new manifest and take it back through review.
 
 ### Navigation entries
 
+`spec.navigation` declares what the side panel shows while the application is open,
+so an application gets its menu from the manifest with no code. Each entry is a
+**page** (it has a `path`) or a **folder** (it has `children` and no `path`). A
+folder holds pages and further folders, up to four levels of folders.
+
 | Field | Type | Required | Rule |
 | --- | --- | --- | --- |
-| `id` | string | Yes | Non-blank and unique within the manifest. |
-| `label` | string | Yes | Non-blank. |
-| `path` | string | Yes | Canonical portal path (same rule as `route`). For `microfrontend`, it must equal the route or sit below it (`<route>/...`). |
+| `id` | string | Yes | Non-blank and unique across the whole list, folders' entries included. |
+| `label` | string | Yes | Non-blank. The text in the side panel. |
+| `path` | string | Pages only | Canonical portal path (same rule as `route`). For `microfrontend`, it must equal the route or sit below it (`<route>/...`). A folder has no `path`. |
+| `children` | list | Folders only | The folder's entries, with these same fields. At least one. |
 | `icon` | string | No | Portal icon name. |
-| `requiredPermissions` | list of strings | No | Each value non-blank, and an existing `active` permission key (checked at preview, not by `/validate`). Controls the entry's visibility in addition to the access-role gate. |
+| `requiredPermissions` | list of strings | No | Each value non-blank, and an existing `active` permission key (checked at preview, not by `/validate`). Controls the entry's visibility in addition to the access-role gate. On a folder it hides the whole folder. |
+
+The list counts every entry, folders and their entries alike, toward the limit of 200.
+
+```yaml
+navigation:
+  - id: overview
+    label: Overview
+    path: /apps/extensions/health-reports
+  - id: programmes
+    label: Programmes
+    children:
+      - id: clinical-services
+        label: Clinical Services
+        children:
+          - id: cataracts
+            label: Cataracts Monthly Report
+            path: /apps/extensions/health-reports/cataracts
+          - id: dental
+            label: Dental Care Monthly Report
+            path: /apps/extensions/health-reports/dental
+            requiredPermissions: [dental_reports:read]
+      - id: disability
+        label: Disability
+        children:
+          - id: disability-monthly
+            label: Disability Monthly Report
+            path: /apps/extensions/health-reports/disability
+```
+
+**How the side panel shows it.** When someone opens the application from the rail,
+the panel beside the rail lists only that application's entries, as a tree: folders
+have a +/− toggle and pages a page icon, joined by dotted guides. Top-level folders
+and the folders that lead to the current page start open; the others start closed.
+Entries the person lacks a permission for are hidden, and so is a folder left with
+nothing in it. Entries appear in the order written. A hosted module can replace this
+list at run time for menus that depend on its own roles; see
+[Side panel pages](hosted-modules.md#side-panel-pages).
 
 ### Values the manifest sets for you
 
@@ -197,6 +240,7 @@ These registry fields are not manifest fields. Import sets them as follows.
 | `navigation` | The `spec.navigation` list as JSON, or empty when absent. |
 | `authenticatedLaunchUrl`, `sortOrder` | Kept from the existing entry on update; empty/zero on create. |
 | `documentationUrl`, `criticality` | Not settable from a manifest. An update writes them empty, clearing any value set on Admin → RBAC. |
+| `railPlacement` | Not a manifest field. A new application starts as `auto`, and an administrator chooses the rail section on Admin → Systems. Re-imports keep the choice. See [Where the application appears](platform-onboarding.md#64-choose-where-it-appears-rail-and-side-panel). |
 
 The whole manifest is also stored in the entry's metadata under
 `applicationManifest`.
@@ -298,6 +342,7 @@ roles created by import satisfy this.
 - Removing a role from `spec.access.roles` removes it from the access gate. The
   local system role and its permissions remain.
 - Removing `spec.navigation` clears the navigation and turns off side navigation.
+- The rail placement chosen on Admin → Systems is kept.
 - Existing role-to-permission mappings are never changed by import.
 
 ### Audit records
@@ -513,8 +558,11 @@ prefixed by `invalid input: `.
 | `launch.config key "x" must be camelCase ...`, `... looks like a secret ...`, `launch.config value for "x" must be one line ...`, `launch.config is limited to 32 keys` | Follow the [runtime settings](#runtime-settings-launchconfig) rules; move secrets to the module's backend. |
 | `launch.config.apiBaseUrl: ...` | Use an absolute HTTPS URL without credentials, query or fragment. |
 | `launch.mode must be external, internal or microfrontend` | Fix `launch.mode`. |
-| `navigation is limited to 50 entries` | Reduce `spec.navigation`. |
-| `navigation paths must be canonical portal paths` | Use root-relative paths such as `/apps/...` without `..`, trailing `/`, `%`, `?` or `#`. |
+| `navigation is limited to 200 entries, counting folders and their entries` | Reduce `spec.navigation`. |
+| `navigation folder "x" has no entries` | Give the folder at least one entry in `children`, or remove it. |
+| `navigation folder "x" has a path; a folder has children and no path` | Remove the folder's `path`, or move that page into its `children`. |
+| `navigation folders nest at most four levels deep` | Flatten the deepest folders. |
+| `navigation paths must be canonical portal paths` | Give every page a root-relative path such as `/apps/...`, without `..`, trailing `/`, `%`, `?` or `#`. An entry with neither `path` nor `children` also gets this message. |
 | `microfrontend navigation must remain within its application route` | Keep each path at or below `/apps/extensions/<metadata.id>`. |
 | `navigation item N has an empty id`, `navigation item id "x" is duplicated`, `navigation item "x" has an empty label`, `navigation item "x" has an empty requiredPermissions value` | Give every entry a unique `id`, a `label` and non-blank permissions. |
 | `access role "x" is disabled` (preview) | Re-enable the system role on Admin → RBAC or remove it from the manifest. |
