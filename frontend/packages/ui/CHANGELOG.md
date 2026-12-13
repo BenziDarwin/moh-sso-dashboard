@@ -1,5 +1,21 @@
 # @moh-sso/ui
 
+## 1.27.1
+
+### Patch Changes
+
+- Automatic patch release of all frontend apps and shared packages.
+- 14ed5ae: The "new portal version" toast appears once and stays until acted on, with a working Refresh button. A toast with `timeout: 0` now stays until dismissed, a toast's action is shown as a button, and `useToast()` returns the same object on every render.
+- Updated dependencies
+  - @moh-sso/types@1.27.1
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.26.0`.
+
+- Stop the new-version toast from blinking (`14ed5aea`)
+
 ## 1.27.0
 
 ### Minor Changes
@@ -12,6 +28,7 @@
   - @moh-sso/types@1.27.0
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.25.0`.

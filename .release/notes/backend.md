@@ -1,11 +1,10 @@
-# Backend 1.26.0
+# Backend 1.26.1
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `backend/v1.25.0`.
+Changes since `backend/v1.26.0`.
 
-- Regenerate the OpenAPI contract for manifest navigation folders (`c4a303fa`)
-- Let manifests declare side panel folders, and document where applications appear (`3b259d93`)
-- Accept a hosted module's declared browser client in the platform access check (`0cfc236c`)
-- Let each system choose where the application rail shows it (`a6e0425e`)
+- Read RBAC audit details and change request payloads as JSON (`29acbd5e`)
+- Make the RBAC audit trail usable and its failures traceable (`48f32e8a`)
+- Let Effective access find users by username or email (`edcef4a0`)
