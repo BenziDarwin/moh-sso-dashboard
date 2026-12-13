@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import react from "@vitejs/plugin-react";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import { fileURLToPath, URL } from "node:url";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
@@ -27,6 +28,82 @@ function devtoolsPanelPlugin(): Plugin {
     },
     generateBundle() {
       this.emitFile({ type: "asset", fileName: devtoolsPanelFile, source: source() });
+    },
+  };
+}
+
+// Dev server only. A built portal inlines its import map into index.html
+// (scripts/inline-import-map.mjs), and hosted modules get React and the other
+// shared libraries from it. The dev server serves the page without one, so a
+// hosted module failed with "Failed to resolve module specifier". This maps each
+// shared library to the copy Vite pre-bundled for the shell (optimizeDeps), so a
+// module on a local portal shares the shell's React, as it does in production.
+// Vite gives the shell's own code the named exports of a CommonJS package (React,
+// React DOM) by rewriting its imports; a hosted module is not rewritten, so those
+// packages are mapped to a small ES module that re-exports them from the same copy.
+// The map goes first in <head>: a map added after a module script starts loading
+// is ignored by browsers that allow only one.
+const devSharedPrefix = "/@portal-shared/";
+function devImportMapPlugin(): Plugin {
+  const requireFromFrontend = createRequire(pathFromRoot("./package.json"));
+  const commonJsWrappers = new Map<string, string>();
+  return {
+    name: "portal-dev-import-map",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use(devSharedPrefix, (request, response, next) => {
+        const name = decodeURIComponent((request.url ?? "").replace(/^\//, "").replace(/\.js(\?.*)?$/, ""));
+        const source = commonJsWrappers.get(name);
+        if (!source) return next();
+        response.setHeader("Content-Type", "text/javascript");
+        response.setHeader("Cache-Control", "no-cache");
+        response.end(source);
+      });
+    },
+    transformIndexHtml: {
+      order: "pre",
+      async handler(html, { server }) {
+        if (!server) return html;
+        const { root } = server.config;
+        const environment = server.environments.client;
+        const optimized = environment.depsOptimizer?.metadata.optimized ?? {};
+        const imports: Record<string, string> = {};
+        for (const name of Object.keys(sharedImportMap)) {
+          if (name.startsWith("@moh-sso/")) continue;
+          const resolved = await environment.pluginContainer.resolveId(name);
+          if (!resolved || resolved.external) continue;
+          const url = resolved.id.startsWith(`${root}/`)
+            ? resolved.id.slice(root.length)
+            : `/@fs${resolved.id}`;
+          if (!optimized[name]?.needsInterop) {
+            imports[name] = url;
+            continue;
+          }
+          const names = Object.keys(requireFromFrontend(name)).filter(
+            (key) => key !== "default" && /^[A-Za-z_$][\w$]*$/.test(key),
+          );
+          commonJsWrappers.set(
+            name,
+            [
+              `import cjs from ${JSON.stringify(url)};`,
+              "export default cjs;",
+              names.length > 0 ? `export const { ${names.join(", ")} } = cjs;` : "",
+            ].join("\n"),
+          );
+          imports[name] = `${devSharedPrefix}${encodeURIComponent(name)}.js`;
+        }
+        return {
+          html,
+          tags: [
+            {
+              tag: "script",
+              attrs: { type: "importmap" },
+              children: JSON.stringify({ imports }),
+              injectTo: "head-prepend",
+            },
+          ],
+        };
+      },
     },
   };
 }
@@ -313,6 +390,7 @@ export default defineConfig(({ mode }) => {
   plugins: [
     ...(modules.source === "npm" ? [npmModulePlugin(modules)] : []),
     devtoolsPanelPlugin(),
+    devImportMapPlugin(),
     {
       name: "portal-base-redirect",
       configureServer(server) {
