@@ -14,9 +14,7 @@ import {
   TableSelectRow,
 } from "@carbon/react";
 import { DataTablePagination, TableStatusTag } from "@moh-sso/framework";
-import IssueDetail, {
-  mapIssueStatusToTagKind,
-} from "../pages/issue-detail/issue-detail.component";
+import IssueDetail, { mapIssueStatusToTagKind } from "../pages/issue-detail/issue-detail.component";
 import type { Issue } from "../types";
 
 export type IssueTableColumn = {
@@ -27,7 +25,6 @@ export type IssueTableColumn = {
 export interface IssuesDataTableProps {
   columns: IssueTableColumn[];
   data: Issue[];
-  closeView: () => void;
   handleIssueClick: (row: { id?: string }) => void;
   totalItems?: number;
   currentPage?: number;
@@ -42,7 +39,6 @@ export const IssuesDataTable: React.FC<IssuesDataTableProps> = ({
   columns,
   data,
   handleIssueClick,
-  closeView,
   totalItems,
   currentPage,
   currentPageSize,
@@ -81,9 +77,7 @@ export const IssuesDataTable: React.FC<IssuesDataTableProps> = ({
   const isAllSelected =
     Boolean(onSelectAll) &&
     paginatedData.length > 0 &&
-    paginatedData.every((item) =>
-      selectedRowIds?.includes(String(item.id ?? item.issue_id)),
-    );
+    paginatedData.every((item) => selectedRowIds?.includes(String(item.id ?? item.issue_id)));
 
   const tableRows = useMemo(
     () =>
@@ -97,14 +91,7 @@ export const IssuesDataTable: React.FC<IssuesDataTableProps> = ({
   return (
     <>
       <DataTable rows={tableRows} headers={columns}>
-        {({
-          rows,
-          headers,
-          getTableProps,
-          getHeaderProps,
-          getRowProps,
-          getExpandHeaderProps,
-        }) => (
+        {({ rows, headers, getTableProps, getHeaderProps, getRowProps, getExpandHeaderProps }) => (
           <Table {...getTableProps()}>
             <TableHead>
               <TableRow>
@@ -182,11 +169,7 @@ export const IssuesDataTable: React.FC<IssuesDataTableProps> = ({
                     <TableExpandedRow colSpan={headers.length + (onSelectRow ? 2 : 1)}>
                       {row.isExpanded && issue && (
                         <section aria-label={`Details for issue ${issue.issue_code}`}>
-                          <IssueDetail
-                            selectedIssue={issue}
-                            goToBack={closeView}
-                            showBack={false}
-                          />
+                          <IssueDetail selectedIssue={issue} inline />
                         </section>
                       )}
                     </TableExpandedRow>

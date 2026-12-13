@@ -82,8 +82,20 @@ function toTitleCase(segment: string): string {
     .join(" ");
 }
 
+function decodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 function getLabel(segment: string): string {
-  return LABEL_MAP[segment] ?? toTitleCase(segment);
+  const mapped = LABEL_MAP[segment];
+  if (mapped) return mapped;
+  // A record ID such as HMIS-123 is shown as written, not title-cased.
+  if (/[A-Z]/.test(segment) && /\d/.test(segment)) return decodeSegment(segment);
+  return toTitleCase(segment);
 }
 
 export function buildBreadcrumbs(pathname: string): AppBreadcrumbItem[] {
