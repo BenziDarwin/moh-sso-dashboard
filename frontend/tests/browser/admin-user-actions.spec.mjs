@@ -102,3 +102,36 @@ test("A user is deleted after typing their username; your own account cannot be"
   expect(requests).toEqual([{ method: "DELETE", path: `/admin/users/${nurse.id}` }]);
   expect(errors).toEqual([]);
 });
+
+test("Onboarding and verification emails are sent from the row menu", async ({ page }) => {
+  const { errors, requests, openMenu } = await usersPage(page, ({ request, path }) => {
+    if (request.method() !== "POST") return undefined;
+    if (path === `/admin/users/${nurse.id}/onboarding-email`) return { status: 204 };
+    if (path === `/admin/users/${nurse.id}/verification-email`)
+      return {
+        status: 429,
+        json: { success: false, error: { message: "Too many emails. Try again in a minute." } },
+      };
+    return undefined;
+  });
+
+  // A verified account is offered only the onboarding email.
+  await openMenu(admin.username);
+  await expect(page.getByRole("menuitem", { name: "Resend onboarding email" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Send verification email" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  await openMenu(nurse.username);
+  await page.getByRole("menuitem", { name: "Resend onboarding email" }).click();
+  await expect(page.getByText(`Sent to ${nurse.email}.`)).toBeVisible();
+
+  await openMenu(nurse.username);
+  await page.getByRole("menuitem", { name: "Send verification email" }).click();
+  await expect(page.getByText("Too many emails. Try again in a minute.")).toBeVisible();
+
+  expect(requests).toEqual([
+    { method: "POST", path: `/admin/users/${nurse.id}/onboarding-email` },
+    { method: "POST", path: `/admin/users/${nurse.id}/verification-email` },
+  ]);
+  expect(errors).toEqual([]);
+});

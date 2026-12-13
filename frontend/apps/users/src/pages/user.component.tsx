@@ -34,7 +34,12 @@ import { UserFormPanel } from "../components/create-user-panel";
 import { useEnableUserModal } from "../components/useEnableUserModal";
 import { useResetPasswordModal } from "../components/useResetPasswordModal";
 import { UserFilters } from "../components/UserFilters";
-import { useListUsersQuery, useResetUserPasswordMutation, useToggleUserMutation } from "../api";
+import {
+  useListUsersQuery,
+  useResetUserPasswordMutation,
+  useSendUserEmailMutation,
+  useToggleUserMutation,
+} from "../api";
 import type { User } from "../types";
 
 import { UserActionsMenu } from "./user-actions-menu.component";
@@ -103,6 +108,20 @@ export default function UsersPage() {
   const [toggleUser] = useToggleUserMutation();
   const [resetUserPassword] = useResetUserPasswordMutation();
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
+  const [sendUserEmail] = useSendUserEmailMutation();
+
+  const handleSendEmail = async (user: User, kind: "onboarding" | "verification") => {
+    const what = kind === "onboarding" ? "Onboarding email" : "Verification email";
+    try {
+      await sendUserEmail({ id: user.id, kind }).unwrap();
+      toast.success({ title: `${what} sent`, subtitle: `Sent to ${user.email}.` });
+    } catch (err) {
+      toast.error({
+        title: `${what} not sent`,
+        subtitle: getApiErrorMessage(err, `Could not email ${user.username}. Try again later.`),
+      });
+    }
+  };
 
   useEffect(() => {
     setPage(1);
@@ -423,6 +442,11 @@ export default function UsersPage() {
                                         },
                                       });
                                     }}
+                                    onSendEmail={
+                                      canWriteUsers
+                                        ? (kind) => void handleSendEmail(user, kind)
+                                        : undefined
+                                    }
                                     onDelete={
                                       canWriteUsers ? () => setUserToDelete(user) : undefined
                                     }

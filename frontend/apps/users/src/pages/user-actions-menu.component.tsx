@@ -15,6 +15,8 @@ type Props = {
   onResetPassword: () => void;
   /** Shown only to administrators who may delete users. */
   onDelete?: () => void;
+  /** Sends an account email; offered only to administrators with users:write. */
+  onSendEmail?: (kind: "onboarding" | "verification") => void;
   extensionActions?: readonly UserExtensionAction[];
   onExtensionAction?: (instanceId: string) => void;
 };
@@ -27,6 +29,7 @@ export function UserActionsMenu({
   onToggleStatus,
   onResetPassword,
   onDelete,
+  onSendEmail,
   extensionActions = [],
   onExtensionAction,
 }: Props) {
@@ -54,6 +57,19 @@ export function UserActionsMenu({
       />
 
       <OverflowMenuItem itemText="Reset password" hasDivider onClick={onResetPassword} />
+
+      {onSendEmail && user.email && (
+        <OverflowMenuItem
+          itemText="Resend onboarding email"
+          onClick={() => onSendEmail("onboarding")}
+        />
+      )}
+      {onSendEmail && user.email && !user.emailVerified && (
+        <OverflowMenuItem
+          itemText="Send verification email"
+          onClick={() => onSendEmail("verification")}
+        />
+      )}
 
       {onDelete && (
         <OverflowMenuItem
