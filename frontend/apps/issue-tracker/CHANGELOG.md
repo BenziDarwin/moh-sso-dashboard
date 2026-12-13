@@ -1,5 +1,25 @@
 # @moh-sso/issue-tracker
 
+## 1.27.0
+
+### Minor Changes
+
+- Automatic minor release of all frontend apps and shared packages.
+
+### Patch Changes
+
+- bdb5fa5: An issue opens on its own page (`issues/<code>`) without a Back to Issues button: the Issues breadcrumb and the browser's back button return to the list. Breadcrumbs show record codes such as HMIS-7 as written.
+- Updated dependencies
+  - @moh-sso/data-visualizer@1.27.0
+  - @moh-sso/framework@1.28.0
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.26.1`.
+
+- Issue tracker: go back with the breadcrumbs instead of a Back button (`bdb5fa58`)
+
 ## 1.26.1
 
 ### Patch Changes
@@ -10,6 +30,7 @@
   - @moh-sso/framework@1.27.1
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.26.0`.
