@@ -652,6 +652,24 @@ applications need no slot:
   it is active and the user has its access role. A module whose only page is the
   application itself opens without the panel.
 
+**Choosing where a system goes.** Each system has a **rail placement**, set in
+Admin → Systems next to "Show in the launcher" (`railPlacement` in the systems API
+and in RBAC seed and export files):
+
+| Placement    | Where the rail shows the system                                             |
+| ------------ | --------------------------------------------------------------------------- |
+| `auto`       | As above. This is the default.                                              |
+| `main`       | With the main applications, even a hosted module or a launcher-off system   |
+| `extensions` | In the extension section                                                    |
+| `more`       | Only under **More apps**                                                    |
+| `hidden`     | Not in the rail. The launcher, routes and access are unchanged.             |
+
+Systems placed `main` or `extensions` take that section's places before `auto`
+ones; past six (or four) they move to **More apps**. Each section lists its systems
+in registry sort order. The placement is kept in the system's metadata, so Keycloak
+sync and manifest re-imports leave it unchanged. It is not an access control: who
+can open a system still comes from its access roles.
+
 **`shell.app-rail`** adds entries that are not registry systems, after those hosted
 modules:
 

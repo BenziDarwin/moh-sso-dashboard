@@ -149,6 +149,7 @@ func (r *DBResolver) listRealmAccessibleSystems(ctx context.Context, realmRoles 
 			s.display_in_launcher,
 			s.display_in_sidenav,
 			s.launch_mode,
+			COALESCE(s.metadata->>'railPlacement', '') AS rail_placement,
 			ARRAY_AGG(DISTINCT sr.role_name ORDER BY sr.role_name)::text[] AS roles
 		FROM ihp_realm_role_system_roles rrsr
 		JOIN ihp_system_roles sr ON sr.id = rrsr.system_role_id
@@ -182,6 +183,7 @@ func (r *DBResolver) listRealmAccessibleSystems(ctx context.Context, realmRoles 
 			&system.DisplayInLauncher,
 			&system.DisplayInSideNav,
 			&system.LaunchMode,
+			&system.RailPlacement,
 			pq.Array(&system.Roles),
 		); err != nil {
 			return nil, err
@@ -264,6 +266,7 @@ func (r *DBResolver) listAccessibleSystems(
 			s.display_in_launcher,
 			s.display_in_sidenav,
 			s.launch_mode,
+			COALESCE(s.metadata->>'railPlacement', '') AS rail_placement,
 			ARRAY(
 				SELECT DISTINCT ar.role_name
 				FROM ihp_system_access_roles ar
@@ -298,6 +301,7 @@ func (r *DBResolver) listAccessibleSystems(
 			&system.DisplayInLauncher,
 			&system.DisplayInSideNav,
 			&system.LaunchMode,
+			&system.RailPlacement,
 			pq.Array(&system.Roles),
 		); err != nil {
 			return nil, err

@@ -319,10 +319,7 @@ func upsertSystem(ctx context.Context, tx *sql.Tx, system SeedSystem) (string, e
 		enabled = *system.Enabled
 	}
 
-	metadata, err := json.Marshal(map[string]string{
-		"navigation":             strings.TrimSpace(system.Navigation),
-		"authenticatedLaunchUrl": strings.TrimSpace(system.AuthenticatedLaunchURL),
-	})
+	metadata, err := SystemMetadata(system.Navigation, system.AuthenticatedLaunchURL, system.RailPlacement)
 	if err != nil {
 		return "", err
 	}
@@ -357,11 +354,7 @@ func upsertSystem(ctx context.Context, tx *sql.Tx, system SeedSystem) (string, e
 			launch_mode = EXCLUDED.launch_mode,
 			enabled = $18,
 			sort_order = EXCLUDED.sort_order,
-			metadata = CASE
-				WHEN NULLIF(EXCLUDED.metadata->>'navigation', '') IS NULL
-				 AND NULLIF(EXCLUDED.metadata->>'authenticatedLaunchUrl', '') IS NULL THEN ihp_systems.metadata
-				ELSE COALESCE(ihp_systems.metadata, '{}'::jsonb) || EXCLUDED.metadata
-			END,
+			metadata = `+MetadataMergeSQL+`,
 			updated_at = now()
         WHERE NOT $21::boolean
 		RETURNING id::text

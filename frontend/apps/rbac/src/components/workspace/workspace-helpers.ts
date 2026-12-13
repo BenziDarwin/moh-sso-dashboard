@@ -1,6 +1,11 @@
 import type { SystemNavigationItem } from "@moh-sso/framework";
 
-import type { ApplicationLifecycleStatus, RbacPermission, RbacSystem } from "../../types";
+import type {
+  ApplicationLifecycleStatus,
+  RbacPermission,
+  RbacRailPlacement,
+  RbacSystem,
+} from "../../types";
 
 /** Reads the backend's error envelope, falling back to a readable message. */
 export function getApiErrorMessage(error: unknown, fallback: string): string {
@@ -140,6 +145,7 @@ export type SystemDraft = {
   displayInLauncher: boolean;
   displayInSideNav: boolean;
   launchMode: "internal" | "new_tab" | "same_tab";
+  railPlacement: RbacRailPlacement;
   enabled: boolean;
   sortOrder: number;
 };
@@ -166,6 +172,7 @@ export function toDraft(system?: RbacSystem): SystemDraft {
     displayInLauncher: system?.displayInLauncher ?? true,
     displayInSideNav: system?.displayInSideNav ?? true,
     launchMode: system?.launchMode ?? "internal",
+    railPlacement: system?.railPlacement || "auto",
     enabled: system?.enabled ?? true,
     sortOrder: system?.sortOrder ?? 0,
   };

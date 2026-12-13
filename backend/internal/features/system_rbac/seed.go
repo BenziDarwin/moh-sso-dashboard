@@ -62,29 +62,32 @@ type SeedGroupContextMapping struct {
 }
 
 type SeedSystem struct {
-	ClientID               string     `json:"clientId" yaml:"clientId"`
-	DisplayName            string     `json:"displayName" yaml:"displayName"`
-	Description            string     `json:"description,omitempty" yaml:"description,omitempty"`
-	Icon                   string     `json:"icon,omitempty" yaml:"icon,omitempty"`
-	LaunchURL              string     `json:"launchUrl,omitempty" yaml:"launchUrl,omitempty"`
-	AuthenticatedLaunchURL string     `json:"authenticatedLaunchUrl,omitempty" yaml:"authenticatedLaunchUrl,omitempty"`
-	Category               string     `json:"category,omitempty" yaml:"category,omitempty"`
-	OwnerTeam              string     `json:"ownerTeam,omitempty" yaml:"ownerTeam,omitempty"`
-	OwnerName              string     `json:"ownerName,omitempty" yaml:"ownerName,omitempty"`
-	OwnerEmail             string     `json:"ownerEmail,omitempty" yaml:"ownerEmail,omitempty"`
-	SupportURL             string     `json:"supportUrl,omitempty" yaml:"supportUrl,omitempty"`
-	DocumentationURL       string     `json:"documentationUrl,omitempty" yaml:"documentationUrl,omitempty"`
-	Environment            string     `json:"environment,omitempty" yaml:"environment,omitempty"`
-	Criticality            string     `json:"criticality,omitempty" yaml:"criticality,omitempty"`
-	Navigation             string     `json:"navigation,omitempty" yaml:"navigation,omitempty"`
-	SystemType             string     `json:"systemType,omitempty" yaml:"systemType,omitempty"`
-	DisplayInLauncher      *bool      `json:"displayInLauncher,omitempty" yaml:"displayInLauncher,omitempty"`
-	DisplayInSideNav       *bool      `json:"displayInSideNav,omitempty" yaml:"displayInSideNav,omitempty"`
-	LaunchMode             string     `json:"launchMode,omitempty" yaml:"launchMode,omitempty"`
-	Enabled                *bool      `json:"enabled,omitempty" yaml:"enabled,omitempty"`
-	SortOrder              int32      `json:"sortOrder,omitempty" yaml:"sortOrder,omitempty"`
-	AccessRoles            []string   `json:"accessRoles,omitempty" yaml:"accessRoles,omitempty"`
-	Roles                  []SeedRole `json:"roles,omitempty" yaml:"roles,omitempty"`
+	ClientID               string `json:"clientId" yaml:"clientId"`
+	DisplayName            string `json:"displayName" yaml:"displayName"`
+	Description            string `json:"description,omitempty" yaml:"description,omitempty"`
+	Icon                   string `json:"icon,omitempty" yaml:"icon,omitempty"`
+	LaunchURL              string `json:"launchUrl,omitempty" yaml:"launchUrl,omitempty"`
+	AuthenticatedLaunchURL string `json:"authenticatedLaunchUrl,omitempty" yaml:"authenticatedLaunchUrl,omitempty"`
+	Category               string `json:"category,omitempty" yaml:"category,omitempty"`
+	OwnerTeam              string `json:"ownerTeam,omitempty" yaml:"ownerTeam,omitempty"`
+	OwnerName              string `json:"ownerName,omitempty" yaml:"ownerName,omitempty"`
+	OwnerEmail             string `json:"ownerEmail,omitempty" yaml:"ownerEmail,omitempty"`
+	SupportURL             string `json:"supportUrl,omitempty" yaml:"supportUrl,omitempty"`
+	DocumentationURL       string `json:"documentationUrl,omitempty" yaml:"documentationUrl,omitempty"`
+	Environment            string `json:"environment,omitempty" yaml:"environment,omitempty"`
+	Criticality            string `json:"criticality,omitempty" yaml:"criticality,omitempty"`
+	Navigation             string `json:"navigation,omitempty" yaml:"navigation,omitempty"`
+	SystemType             string `json:"systemType,omitempty" yaml:"systemType,omitempty"`
+	DisplayInLauncher      *bool  `json:"displayInLauncher,omitempty" yaml:"displayInLauncher,omitempty"`
+	DisplayInSideNav       *bool  `json:"displayInSideNav,omitempty" yaml:"displayInSideNav,omitempty"`
+	LaunchMode             string `json:"launchMode,omitempty" yaml:"launchMode,omitempty"`
+	// RailPlacement says where the portal's application rail shows the system:
+	// auto, main, extensions, more or hidden. Empty keeps the stored value.
+	RailPlacement string     `json:"railPlacement,omitempty" yaml:"railPlacement,omitempty"`
+	Enabled       *bool      `json:"enabled,omitempty" yaml:"enabled,omitempty"`
+	SortOrder     int32      `json:"sortOrder,omitempty" yaml:"sortOrder,omitempty"`
+	AccessRoles   []string   `json:"accessRoles,omitempty" yaml:"accessRoles,omitempty"`
+	Roles         []SeedRole `json:"roles,omitempty" yaml:"roles,omitempty"`
 }
 
 type NavigationItem struct {
@@ -557,6 +560,7 @@ func NormalizeSystemBehavior(system SeedSystem) SeedSystem {
 	system.LaunchURL = NormalizePortalPath(strings.TrimSpace(system.LaunchURL))
 	system.AuthenticatedLaunchURL = NormalizeAuthenticatedLaunchURL(strings.TrimSpace(system.AuthenticatedLaunchURL))
 	system.Navigation = strings.TrimSpace(system.Navigation)
+	system.RailPlacement = strings.ToLower(strings.TrimSpace(system.RailPlacement))
 
 	if system.SystemType == "" {
 		if isHTTPURL(system.LaunchURL) && system.Navigation == "" {
@@ -583,6 +587,47 @@ func NormalizeSystemBehavior(system SeedSystem) SeedSystem {
 	return system
 }
 
+// RailPlacements are the places the application rail can show a system. "auto"
+// lets the rail decide from the system's type, pages and launcher setting.
+var RailPlacements = []string{"auto", "main", "extensions", "more", "hidden"}
+
+// IsRailPlacement reports whether value is a rail placement; empty means unset.
+func IsRailPlacement(value string) bool {
+	if value == "" {
+		return true
+	}
+	for _, placement := range RailPlacements {
+		if value == placement {
+			return true
+		}
+	}
+	return false
+}
+
+// SystemMetadata is the JSON stored in ihp_systems.metadata for a system. Rail
+// placement is written only when set, so callers that do not know it (Keycloak
+// sync, manifest import) keep the stored value.
+func SystemMetadata(navigation, authenticatedLaunchURL, railPlacement string) ([]byte, error) {
+	values := map[string]string{
+		"navigation":             strings.TrimSpace(navigation),
+		"authenticatedLaunchUrl": strings.TrimSpace(authenticatedLaunchURL),
+	}
+	if placement := strings.ToLower(strings.TrimSpace(railPlacement)); placement != "" {
+		values["railPlacement"] = placement
+	}
+	return json.Marshal(values)
+}
+
+// MetadataMergeSQL merges EXCLUDED.metadata into a system's stored metadata on
+// upsert. Navigation and authenticated launch URL replace the stored ones only
+// when one of them is given; other keys (rail placement) always merge.
+const MetadataMergeSQL = `CASE
+				WHEN NULLIF(EXCLUDED.metadata->>'navigation', '') IS NULL
+				 AND NULLIF(EXCLUDED.metadata->>'authenticatedLaunchUrl', '') IS NULL
+				THEN COALESCE(ihp_systems.metadata, '{}'::jsonb) || (EXCLUDED.metadata - 'navigation' - 'authenticatedLaunchUrl')
+				ELSE COALESCE(ihp_systems.metadata, '{}'::jsonb) || EXCLUDED.metadata
+			END`
+
 func ValidateSystemBehavior(system SeedSystem) error {
 	system = NormalizeSystemBehavior(system)
 	if system.SystemType != "platform" && system.SystemType != "external" {
@@ -590,6 +635,9 @@ func ValidateSystemBehavior(system SeedSystem) error {
 	}
 	if system.LaunchMode != "internal" && system.LaunchMode != "new_tab" && system.LaunchMode != "same_tab" {
 		return fmt.Errorf("launchMode must be internal, new_tab, or same_tab")
+	}
+	if !IsRailPlacement(system.RailPlacement) {
+		return fmt.Errorf("railPlacement must be auto, main, extensions, more, or hidden")
 	}
 	if system.SystemType == "platform" {
 		if system.LaunchMode != "internal" {

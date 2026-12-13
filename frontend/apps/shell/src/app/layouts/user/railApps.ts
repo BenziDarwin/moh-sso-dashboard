@@ -14,6 +14,23 @@ export const MAX_RAIL_EXTENSIONS = 4;
 
 export type RailLaunchMode = "internal" | "new_tab" | "same_tab";
 
+/**
+ * Where the rail shows a system, from the registry's rail placement setting.
+ * "auto" decides from the system: hosted extensions in the extensions section,
+ * portal applications with pages and launcher systems with the main applications.
+ */
+export type RailPlacement = "auto" | "main" | "extensions" | "more" | "hidden";
+
+const RAIL_PLACEMENTS: readonly RailPlacement[] = ["auto", "main", "extensions", "more", "hidden"];
+
+// Read loosely: the published @moh-sso/auth SystemAccess may predate the field.
+export function railPlacementOf(system: SystemAccess): RailPlacement {
+  const value = String((system as { railPlacement?: unknown }).railPlacement ?? "")
+    .trim()
+    .toLowerCase();
+  return (RAIL_PLACEMENTS as readonly string[]).includes(value) ? (value as RailPlacement) : "auto";
+}
+
 export type RailApp = {
   id: string;
   /** Short label under the icon. */
@@ -26,8 +43,10 @@ export type RailApp = {
   launchMode: RailLaunchMode;
   /** Pages for the application panel, already filtered by permission. */
   navigation: SystemNavigationItem[];
-  /** Registered by manifest import: shown in the rail's extension section. */
+  /** Shown in the rail's extension section (manifest imports, or placed there). */
   extension: boolean;
+  /** The registry's rail placement for the system. */
+  placement: RailPlacement;
 };
 
 export type RailApps = {
@@ -113,10 +132,17 @@ function launchModeOf(system: SystemAccess, href: string): RailLaunchMode {
   return isExternalUrl(href) ? "new_tab" : "internal";
 }
 
-function isRailCandidate(system: SystemAccess, navigation: SystemNavigationItem[]): boolean {
+function isRailCandidate(
+  system: SystemAccess,
+  navigation: SystemNavigationItem[],
+  placement: RailPlacement,
+): boolean {
   const href = normalizePath(system.launchUrl);
   // The portal's own entry ("/" or the legacy "/portal") is the Home item.
   if (!system.clientId || !href || href === "/portal") return false;
+  if (placement === "hidden") return false;
+  // An explicit placement shows the system even where "auto" would not.
+  if (placement !== "auto") return true;
   if (href.startsWith(EXTENSION_ROUTE_PREFIX)) return true;
   const external = system.systemType === "external" || isExternalUrl(href);
   if (external) return system.displayInLauncher ?? true;
@@ -124,9 +150,14 @@ function isRailCandidate(system: SystemAccess, navigation: SystemNavigationItem[
   return (system.displayInSideNav ?? navigation.length > 0) && navigation.length > 0;
 }
 
-function toRailApp(system: SystemAccess, navigation: SystemNavigationItem[]): RailApp {
+function toRailApp(
+  system: SystemAccess,
+  navigation: SystemNavigationItem[],
+  placement: RailPlacement,
+): RailApp {
   const href = (system.launchUrl ?? "").trim();
   const name = system.displayName || system.clientId;
+  const hosted = normalizePath(href).startsWith(EXTENSION_ROUTE_PREFIX);
   return {
     id: system.clientId,
     label: railLabel(name),
@@ -136,7 +167,23 @@ function toRailApp(system: SystemAccess, navigation: SystemNavigationItem[]): Ra
     authenticatedLaunchUrl: system.authenticatedLaunchUrl,
     launchMode: launchModeOf(system, href),
     navigation,
-    extension: normalizePath(href).startsWith(EXTENSION_ROUTE_PREFIX),
+    extension: placement === "extensions" || (hosted && placement !== "main"),
+    placement,
+  };
+}
+
+/**
+ * The first `limit` apps for a rail section, in their registry order. Apps
+ * placed there explicitly take the places before automatic ones.
+ */
+function fillSection(apps: RailApp[], limit: number): { shown: RailApp[]; rest: RailApp[] } {
+  const explicit = apps.filter((app) => app.placement !== "auto");
+  const chosen = new Set(
+    [...explicit, ...apps.filter((app) => app.placement === "auto")].slice(0, limit),
+  );
+  return {
+    shown: apps.filter((app) => chosen.has(app)),
+    rest: apps.filter((app) => !chosen.has(app)),
   };
 }
 
@@ -144,7 +191,9 @@ function toRailApp(system: SystemAccess, navigation: SystemNavigationItem[]): Ra
  * The rail's applications from the registry systems the user may open: portal
  * applications with pages and external systems in registry order, then hosted
  * extensions (manifest imports) in a section of their own, so a newly imported
- * module appears without any shell change.
+ * module appears without any shell change. A system's rail placement overrides
+ * this: main or extensions puts it in that section (taking a place before
+ * automatic apps), more lists it only under More apps, hidden leaves it out.
  */
 export function buildRailApps(
   systems: SystemAccess[],
@@ -154,19 +203,27 @@ export function buildRailApps(
   const all: RailApp[] = [];
   for (const system of [...systems].sort(compareAccessibleSystems)) {
     const navigation = filterRailNavigation(parseSystemNavigation(system.navigation), can);
-    if (!isRailCandidate(system, navigation)) continue;
+    const placement = railPlacementOf(system);
+    if (!isRailCandidate(system, navigation, placement)) continue;
     const key = normalizePath(system.launchUrl);
     if (seen.has(key)) continue;
     seen.add(key);
-    all.push(toRailApp(system, navigation));
+    all.push(toRailApp(system, navigation, placement));
   }
 
-  const portalApps = all.filter((app) => !app.extension);
-  const extensionApps = all.filter((app) => app.extension);
+  const listed = all.filter((app) => app.placement !== "more");
+  const main = fillSection(
+    listed.filter((app) => !app.extension),
+    MAX_RAIL_APPS,
+  );
+  const extensions = fillSection(
+    listed.filter((app) => app.extension),
+    MAX_RAIL_EXTENSIONS,
+  );
   return {
-    apps: portalApps.slice(0, MAX_RAIL_APPS),
-    extensions: extensionApps.slice(0, MAX_RAIL_EXTENSIONS),
-    more: [...portalApps.slice(MAX_RAIL_APPS), ...extensionApps.slice(MAX_RAIL_EXTENSIONS)],
+    apps: main.shown,
+    extensions: extensions.shown,
+    more: [...main.rest, ...extensions.rest, ...all.filter((app) => app.placement === "more")],
   };
 }
 

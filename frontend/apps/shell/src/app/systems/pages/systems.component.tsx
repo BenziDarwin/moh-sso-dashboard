@@ -81,9 +81,49 @@ const TYPE_FILTER_OPTIONS: { id: TypeFilter; label: string }[] = [
   { id: "external", label: "External" },
 ];
 
+// Rail placement is declared here, not taken from @moh-sso/rbac/types, so the
+// shell builds against the published package as well as the workspace.
+type RailPlacement = "auto" | "main" | "extensions" | "more" | "hidden";
+
+const RAIL_PLACEMENTS: Array<{ value: RailPlacement; text: string }> = [
+  { value: "auto", text: "Automatic" },
+  { value: "main", text: "Main applications" },
+  { value: "extensions", text: "Extensions section" },
+  { value: "more", text: "Under More apps" },
+  { value: "hidden", text: "Hidden from the rail" },
+];
+
+const RAIL_PLACEMENT_HELP =
+  "Automatic: portal applications with pages and external systems go with the main applications, manifest imports in the extensions section.";
+
 type SystemDraft = UpsertRbacSystemPayload & {
   enabled: boolean;
+  railPlacement: RailPlacement;
 };
+
+function RailPlacementSelect({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: RailPlacement;
+  onChange: (value: RailPlacement) => void;
+}) {
+  return (
+    <Select
+      id={id}
+      labelText="Application rail"
+      helperText={RAIL_PLACEMENT_HELP}
+      value={value}
+      onChange={(event) => onChange(event.target.value as RailPlacement)}
+    >
+      {RAIL_PLACEMENTS.map((placement) => (
+        <SelectItem key={placement.value} value={placement.value} text={placement.text} />
+      ))}
+    </Select>
+  );
+}
 
 function toDraft(system: RbacSystem): SystemDraft {
   return {
@@ -105,6 +145,8 @@ function toDraft(system: RbacSystem): SystemDraft {
     displayInLauncher: system.displayInLauncher ?? true,
     displayInSideNav: system.displayInSideNav ?? false,
     launchMode: system.launchMode || "internal",
+    railPlacement:
+      (system as RbacSystem & { railPlacement?: RailPlacement }).railPlacement || "auto",
     enabled: system.enabled,
     sortOrder: system.sortOrder ?? 0,
   };
@@ -598,6 +640,11 @@ function SystemPanel({ clientId, onClose }: { clientId: string; onClose: () => v
                 onChange={(event) => updateField("icon", event.target.value)}
               />
             </Stack>
+            <RailPlacementSelect
+              id="system-rail-placement"
+              value={currentDraft.railPlacement}
+              onChange={(value) => updateField("railPlacement", value)}
+            />
             <Toggle
               id="system-display-launcher"
               labelText="Display in application launcher"
@@ -730,6 +777,7 @@ function CreateSystemPanel({ onClose }: { onClose: () => void }) {
     displayInLauncher: true,
     displayInSideNav: false,
     launchMode: "internal",
+    railPlacement: "auto",
     enabled: true,
     sortOrder: 0,
   });
@@ -818,6 +866,11 @@ function CreateSystemPanel({ onClose }: { onClose: () => void }) {
             <SelectItem value="same_tab" text="Open in the current tab" />
           </Select>
         )}
+        <RailPlacementSelect
+          id="new-system-rail-placement"
+          value={draft.railPlacement}
+          onChange={(value) => setDraft({ ...draft, railPlacement: value })}
+        />
         <Toggle
           id="new-system-display-launcher"
           labelText="Display in application launcher"

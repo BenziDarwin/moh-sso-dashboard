@@ -71,9 +71,14 @@ export interface SystemAccess {
   displayInLauncher?: boolean;
   displayInSideNav?: boolean;
   launchMode?: "internal" | "new_tab" | "same_tab";
+  /** Where the application rail shows the system; empty or "auto" lets the rail decide. */
+  railPlacement?: RailPlacement;
   sortOrder?: number;
   roles: string[];
 }
+
+/** Places the portal's application rail can show a system. */
+export type RailPlacement = "auto" | "main" | "extensions" | "more" | "hidden";
 
 export type Role = string;
 

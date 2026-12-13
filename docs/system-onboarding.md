@@ -28,6 +28,8 @@ Migration 48 (`000048_application_registry_lifecycle`) added the lifecycle and l
 
 Portal systems explicitly declare `systemType` (`platform` or `external`), `displayInLauncher`, `displayInSideNav`, and `launchMode` (`internal`, `new_tab`, or `same_tab`). Platform systems use an internal root-relative path such as `/` or `/apps/...` and may provide navigation. External systems require an absolute HTTP or HTTPS URL and never provide portal side navigation.
 
+An optional `railPlacement` (`auto`, `main`, `extensions`, `more` or `hidden`) says where the signed-in application rail shows the system; omitted, it is `auto` and the rail decides. See [Rail applications](./portal-extension-system.md#rail-applications).
+
 ### Module launcher cards
 
 A single platform system may also expose selected navigation modules as individual application-launcher cards. These entries remain modules of the parent Keycloak client: do not create a Keycloak client or duplicate roles for each module. The user's access to the parent system still comes from `accessibleSystems`; module visibility is then filtered by the module's permission metadata.

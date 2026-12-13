@@ -27,6 +27,7 @@ type System struct {
 	DisplayInLauncher      bool   `json:"displayInLauncher"`
 	DisplayInSideNav       bool   `json:"displayInSideNav"`
 	LaunchMode             string `json:"launchMode"`
+	RailPlacement          string `json:"railPlacement,omitempty"`
 	Enabled                bool   `json:"enabled"`
 	SortOrder              int32  `json:"sortOrder"`
 	LifecycleStatus        string `json:"lifecycleStatus"`
@@ -176,8 +177,10 @@ type UpsertSystemInput struct {
 	DisplayInLauncher      *bool  `json:"displayInLauncher"`
 	DisplayInSideNav       *bool  `json:"displayInSideNav"`
 	LaunchMode             string `json:"launchMode"`
-	Enabled                *bool  `json:"enabled"`
-	SortOrder              int32  `json:"sortOrder"`
+	// RailPlacement is auto, main, extensions, more or hidden; empty keeps the stored value.
+	RailPlacement string `json:"railPlacement"`
+	Enabled       *bool  `json:"enabled"`
+	SortOrder     int32  `json:"sortOrder"`
 }
 
 type RoleInput struct {
