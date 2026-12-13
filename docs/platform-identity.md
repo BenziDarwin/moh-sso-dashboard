@@ -29,7 +29,9 @@ Supply the user's access token as a Bearer header. The token must:
 - be active at Keycloak;
 - have the configured issuer and platform API audience;
 - contain `identity:read` in its scope;
-- have been issued to this application's interactive client.
+- have been issued to this application's interactive client or, for a hosted module, to
+  the browser client its active manifest declares as `launch.config.keycloakClientId`
+  (never another registered application's client).
 
 Configure the application's Keycloak scope mappers to include a nonempty `sub` plus its resource roles/realm roles in introspection. Retain the default `basic` scope on current Keycloak realms, or add an explicit subject mapper when integrating an older/custom realm that lacks it. A valid issuer/audience alone is insufficient without the user subject.
 

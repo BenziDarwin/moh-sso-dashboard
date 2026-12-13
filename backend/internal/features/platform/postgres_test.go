@@ -244,6 +244,30 @@ func TestPlatformPostgres(t *testing.T) {
 	if _, err := repo.UserAccess(ctx, "other", user); !errors.Is(err, ErrForbidden) {
 		t.Fatal("cross-application user decision accepted", err)
 	}
+	// A hosted module's browser client counts only when the active manifest declares it,
+	// and never when it is another registered application's client.
+	module := user
+	module.ClientID = "pilot-portal"
+	if _, err := repo.UserAccess(ctx, "pilot", module); !errors.Is(err, ErrForbidden) {
+		t.Fatal("undeclared module client accepted", err)
+	}
+	if _, err := db.ExecContext(ctx, `UPDATE ihp_systems SET metadata = jsonb_build_object('applicationManifest', '{"spec":{"launch":{"mode":"microfrontend","config":{"keycloakClientId":"pilot-portal"}}}}'::jsonb) WHERE client_id='pilot'; UPDATE ihp_systems SET lifecycle_status='active', enabled=true WHERE client_id='pilot'`); err != nil {
+		t.Fatal(err)
+	}
+	if access, err := repo.UserAccess(ctx, "pilot", module); err != nil || access.Subject != module.Subject || len(access.Roles) != 1 {
+		t.Fatal("declared module client refused", access, err)
+	}
+	if _, err := repo.UserAccess(ctx, "other", module); !errors.Is(err, ErrForbidden) {
+		t.Fatal("module client accepted for another application", err)
+	}
+	if _, err := db.ExecContext(ctx, `UPDATE ihp_systems SET metadata = jsonb_set(metadata, '{applicationManifest,spec,launch,config,keycloakClientId}', '"other"') WHERE client_id='pilot'; UPDATE ihp_systems SET lifecycle_status='active', enabled=true WHERE client_id='pilot'`); err != nil {
+		t.Fatal(err)
+	}
+	impostor := user
+	impostor.ClientID = "other"
+	if _, err := repo.UserAccess(ctx, "pilot", impostor); !errors.Is(err, ErrForbidden) {
+		t.Fatal("another application's client accepted as a module client", err)
+	}
 	if _, err := db.ExecContext(ctx, `UPDATE ihp_systems SET lifecycle_status='suspended' WHERE client_id='pilot'`); err != nil {
 		t.Fatal(err)
 	}
