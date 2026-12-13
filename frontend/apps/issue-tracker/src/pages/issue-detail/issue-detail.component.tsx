@@ -1,5 +1,4 @@
 import { Button, Modal, Tag, TextArea, Tile } from "@carbon/react";
-import { ArrowLeft } from "@carbon/react/icons";
 import React, { useState } from "react";
 import { useSelector } from "react-redux";
 import { PermissionGuard, PERMISSIONS, selectUser, TableStatusTag } from "@moh-sso/framework";
@@ -20,8 +19,8 @@ type ModalMode = "resolve" | "close" | "comment" | null;
 
 type IssueDetailProps = {
   selectedIssue: Issue;
-  goToBack: () => void;
-  showBack?: boolean;
+  /** Shown inside an expanded table row rather than as its own page. */
+  inline?: boolean;
 };
 
 export function mapIssueStatusToTagKind(status?: string | null) {
@@ -47,11 +46,7 @@ export function mapSeverityToTagKind(level?: string | null) {
   return "gray" as const;
 }
 
-const IssueDetail = ({
-  selectedIssue: initialIssue,
-  goToBack,
-  showBack = true,
-}: IssueDetailProps) => {
+const IssueDetail = ({ selectedIssue: initialIssue, inline = false }: IssueDetailProps) => {
   const issueCode = initialIssue?.issue_code ?? "";
   const { data: fetchedIssue } = useGetIssueByCodeQuery(issueCode, {
     skip: !issueCode,
@@ -65,10 +60,12 @@ const IssueDetail = ({
   const [modalMode, setModalMode] = useState<ModalMode>(null);
   const [isViewModalResolution, setIsViewModalResolution] = useState(false);
 
-  const { data: transactions = [], isLoading: isLoadingTransactions } =
-    useGetTransactionsQuery(issueCode, {
+  const { data: transactions = [], isLoading: isLoadingTransactions } = useGetTransactionsQuery(
+    issueCode,
+    {
       skip: !issueCode,
-    });
+    },
+  );
 
   const [createTransaction, { isLoading: isResolving }] = useCreateTransactionMutation();
   const user = useSelector(selectUser);
@@ -224,15 +221,8 @@ const IssueDetail = ({
 
   return (
     <PermissionGuard permission={PERMISSIONS.issueTrackerRead}>
-      <div className={`issue-detail-wrapper ${showBack ? "" : "issue-detail-wrapper--inline"}`}>
-        {showBack && (
-          <div className="issue-detail-back-bar">
-            <Button kind="tertiary" size="md" renderIcon={ArrowLeft} onClick={goToBack}>
-              Back to Issues
-            </Button>
-          </div>
-        )}
-
+      {/* The page's breadcrumbs lead back to the issue list. */}
+      <div className={`issue-detail-wrapper ${inline ? "issue-detail-wrapper--inline" : ""}`}>
         <div className="issue-detail-container">
           <div className="issue-detail-main">
             <Tile className="issue-tile">

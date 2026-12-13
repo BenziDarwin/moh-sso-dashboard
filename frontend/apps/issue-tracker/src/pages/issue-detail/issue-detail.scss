@@ -13,11 +13,6 @@
   background-color: #f8f9fa;
 }
 
-.issue-detail-back-bar {
-  display: flex;
-  align-items: center;
-}
-
 .issue-detail-container {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
@@ -243,7 +238,9 @@
 
   &:focus {
     border-color: #0f62fe;
-    box-shadow: inset 0 0 0 1px #0f62fe, inset 0 0 0 2px #ffffff;
+    box-shadow:
+      inset 0 0 0 1px #0f62fe,
+      inset 0 0 0 2px #ffffff;
   }
 }
 

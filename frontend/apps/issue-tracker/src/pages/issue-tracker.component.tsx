@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Button,
   ComboBox,
@@ -19,18 +12,10 @@ import {
   Tabs,
   TreeView,
 } from "@carbon/react";
-import {
-  Add,
-  ChevronDown,
-  Download,
-  Filter,
-  List,
-  Upload,
-  User,
-} from "@carbon/react/icons";
+import { Add, ChevronDown, Download, Filter, List, Upload, User } from "@carbon/react/icons";
 import * as XLSX from "xlsx";
 import { useSelector } from "react-redux";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   PageLoading,
   PageShell,
@@ -72,17 +57,9 @@ import {
   safeString,
   type OrgHierarchyMaps,
 } from "../lib/issueAggregation";
-import {
-  fetchAvailablePeriods,
-  formatReportingPeriod,
-} from "../lib/periodUtils";
+import { fetchAvailablePeriods, formatReportingPeriod } from "../lib/periodUtils";
 import IssueDetail from "./issue-detail/issue-detail.component";
-import type {
-  Issue,
-  PeriodOption,
-  SelectEvent,
-  ThemeElement,
-} from "../types";
+import type { Issue, PeriodOption, SelectEvent, ThemeElement } from "../types";
 
 export {
   formatReportingPeriod,
@@ -92,8 +69,13 @@ export type { Issue } from "../types";
 
 import "./issue-tracker.scss";
 
+// An issue's page is issues/<code>; older links end in a bare HMIS-<n>.
 function extractIssueCodeFromPath(pathname: string): string {
   const parts = pathname.split("/").filter(Boolean);
+  const issuesIndex = parts.lastIndexOf("issues");
+  if (issuesIndex >= 0 && parts[issuesIndex + 1]) {
+    return decodeURIComponent(parts[issuesIndex + 1]).trim();
+  }
   const lastPart = parts[parts.length - 1];
   if (lastPart && /^HMIS-\d+$/i.test(lastPart)) {
     return lastPart.trim();
@@ -160,24 +142,24 @@ function parseAssignmentFromSearchParams(params: URLSearchParams): string {
 function hasUrlFilterParams(params: URLSearchParams): boolean {
   return Boolean(
     params.get("region") ||
-      params.get("district") ||
-      params.get("orgUnit") ||
-      params.get("program") ||
-      params.get("dataset") ||
-      params.get("dataElement") ||
-      params.get("period") ||
-      params.get("year") ||
-      params.get("status") ||
-      params.get("unresolved") ||
-      params.get("unassigned") ||
-      params.get("assigned") ||
-      params.get("assignment") ||
-      params.get("assignedTo") ||
-      params.get("assigned_to") ||
-      params.get("search") ||
-      params.get("view") === "issues" ||
-      params.get("view") === "registered-issues" ||
-      params.get("tab") === "issues",
+    params.get("district") ||
+    params.get("orgUnit") ||
+    params.get("program") ||
+    params.get("dataset") ||
+    params.get("dataElement") ||
+    params.get("period") ||
+    params.get("year") ||
+    params.get("status") ||
+    params.get("unresolved") ||
+    params.get("unassigned") ||
+    params.get("assigned") ||
+    params.get("assignment") ||
+    params.get("assignedTo") ||
+    params.get("assigned_to") ||
+    params.get("search") ||
+    params.get("view") === "issues" ||
+    params.get("view") === "registered-issues" ||
+    params.get("tab") === "issues",
   );
 }
 
@@ -189,15 +171,10 @@ function getFilterQuerySignature(params: URLSearchParams): string {
   return clone.toString();
 }
 
-function normalizeIssueRows(
-  rows: Issue[] | undefined,
-  hierarchyMaps?: OrgHierarchyMaps,
-): Issue[] {
+function normalizeIssueRows(rows: Issue[] | undefined, hierarchyMaps?: OrgHierarchyMaps): Issue[] {
   return (
     rows?.map((item) => {
-      const formattedPeriod = formatReportingPeriod(
-        item.time_Period ?? item.time_period,
-      );
+      const formattedPeriod = formatReportingPeriod(item.time_Period ?? item.time_period);
       const geo = hierarchyMaps ? resolveIssueGeography(item, hierarchyMaps) : null;
       return {
         ...item,
@@ -229,6 +206,7 @@ const EXPORT_COLUMNS: { key: string; header: string }[] = [
 const IssueTracker = () => {
   const user = useSelector(selectUser);
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const currentYear = new Date().getFullYear();
 
@@ -246,9 +224,7 @@ const IssueTracker = () => {
 
   const [urlIssueCode, setUrlIssueCode] = useState<string>(() => {
     const codeParam =
-      searchParams.get("issueCode") ||
-      searchParams.get("issue") ||
-      searchParams.get("code");
+      searchParams.get("issueCode") || searchParams.get("issue") || searchParams.get("code");
     if (codeParam && codeParam.trim()) return codeParam.trim();
     return extractIssueCodeFromPath(location.pathname);
   });
@@ -319,9 +295,7 @@ const IssueTracker = () => {
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const lastFilterSignatureRef = useRef<string>(
-    getFilterQuerySignature(searchParams),
-  );
+  const lastFilterSignatureRef = useRef<string>(getFilterQuerySignature(searchParams));
 
   /* Sync URL Search Params on Navigation (e.g. from Issue Summary Dashboard) */
   useEffect(() => {
@@ -352,9 +326,7 @@ const IssueTracker = () => {
     const yearParamRaw = searchParams.get("year")?.trim();
     const parsedYear = yearParamRaw ? Number(yearParamRaw) : NaN;
     const effectiveYear =
-      Number.isInteger(parsedYear) && parsedYear > 1900
-        ? parsedYear
-        : currentYear;
+      Number.isInteger(parsedYear) && parsedYear > 1900 ? parsedYear : currentYear;
     const statusParam = parseStatusFromSearchParams(searchParams);
     const assignmentParam = parseAssignmentFromSearchParams(searchParams);
     const searchParam = searchParams.get("search")?.trim() ?? "";
@@ -369,9 +341,7 @@ const IssueTracker = () => {
     setSelectedPeriodType(periodTypeParam);
     setSelectedYear(effectiveYear);
     setIsYearFilterApplied(Boolean(yearParamRaw));
-    setAvailablePeriods(
-      fetchAvailablePeriods(periodTypeParam, effectiveYear.toString()),
-    );
+    setAvailablePeriods(fetchAvailablePeriods(periodTypeParam, effectiveYear.toString()));
     setSelectedPeriod(periodParam);
     setSelectedStatus(statusParam);
     setSelectedAssignment(assignmentParam);
@@ -390,8 +360,10 @@ const IssueTracker = () => {
   /*
    * API Hooks
    */
-  const { data: directIssueData, isLoading: isLoadingDirectIssue } =
-    useGetIssueByCodeQuery(urlIssueCode, { skip: !urlIssueCode });
+  const { data: directIssueData, isLoading: isLoadingDirectIssue } = useGetIssueByCodeQuery(
+    urlIssueCode,
+    { skip: !urlIssueCode },
+  );
 
   useEffect(() => {
     if (directIssueData && urlIssueCode) {
@@ -405,15 +377,10 @@ const IssueTracker = () => {
   const [triggerGetDataSetElements] = useLazyGetIssueDataSetElementsQuery();
   const { data: hierarchyData = [] } = useGetIssueOrgHierarchyQuery();
 
-  const hierarchyMaps = useMemo(
-    () => buildOrgHierarchyMaps(hierarchyData),
-    [hierarchyData],
-  );
+  const hierarchyMaps = useMemo(() => buildOrgHierarchyMaps(hierarchyData), [hierarchyData]);
 
   const programOptions = useMemo(() => {
-    const names = summaryData
-      .map((item) => item.program || "Unspecified")
-      .filter(Boolean);
+    const names = summaryData.map((item) => item.program || "Unspecified").filter(Boolean);
     return Array.from(new Set(names));
   }, [summaryData]);
 
@@ -428,10 +395,7 @@ const IssueTracker = () => {
   );
 
   const dataElementNames = useMemo(
-    () =>
-      dataElements
-        .map((element) => element.data_element_short_name ?? "")
-        .filter(Boolean),
+    () => dataElements.map((element) => element.data_element_short_name ?? "").filter(Boolean),
     [dataElements],
   );
 
@@ -491,8 +455,7 @@ const IssueTracker = () => {
     { skip: !selectedProgram },
   );
 
-  const isLoading =
-    isLoadingAllIssues || (Boolean(selectedProgram) && isFetchingProgramIssues);
+  const isLoading = isLoadingAllIssues || (Boolean(selectedProgram) && isFetchingProgramIssues);
   const error = allIssuesError || programIssuesError;
 
   const baseIssues = useMemo(() => {
@@ -505,9 +468,8 @@ const IssueTracker = () => {
   const assignedToMeCount = useMemo(() => {
     if (!userIdentifier) return 0;
     const allItems = allIssuesData?.items ?? [];
-    return allItems.filter(
-      (item) => safeLower(item.assigned_to) === safeLower(userIdentifier),
-    ).length;
+    return allItems.filter((item) => safeLower(item.assigned_to) === safeLower(userIdentifier))
+      .length;
   }, [allIssuesData?.items, userIdentifier]);
 
   const allIssuesCount = useMemo(() => {
@@ -559,10 +521,7 @@ const IssueTracker = () => {
 
     const matching = baseIssues.filter((issue) => {
       if (activeTab === "assigned_to_me") {
-        if (
-          !userIdentifier ||
-          safeLower(issue.assigned_to) !== safeLower(userIdentifier)
-        ) {
+        if (!userIdentifier || safeLower(issue.assigned_to) !== safeLower(userIdentifier)) {
           return false;
         }
       }
@@ -575,28 +534,15 @@ const IssueTracker = () => {
         }
       }
 
-      if (
-        selectedDataset &&
-        safeLower(issue.dataset) !== safeLower(selectedDataset)
-      ) {
+      if (selectedDataset && safeLower(issue.dataset) !== safeLower(selectedDataset)) {
         return false;
       }
 
-      if (
-        selectedDataElement &&
-        safeLower(issue.data_element) !== safeLower(selectedDataElement)
-      ) {
+      if (selectedDataElement && safeLower(issue.data_element) !== safeLower(selectedDataElement)) {
         return false;
       }
 
-      if (
-        !doesIssueMatchReportingPeriod(
-          issue,
-          selectedPeriod,
-          selectedYear,
-          isYearActive,
-        )
-      ) {
+      if (!doesIssueMatchReportingPeriod(issue, selectedPeriod, selectedYear, isYearActive)) {
         return false;
       }
 
@@ -608,8 +554,7 @@ const IssueTracker = () => {
         } else {
           const regMatches =
             safeLower(geo.regionName) === safeLower(selectedRegion) ||
-            normalizeRegionKey(geo.regionName) ===
-              normalizeRegionKey(selectedRegion) ||
+            normalizeRegionKey(geo.regionName) === normalizeRegionKey(selectedRegion) ||
             safeLower(issue.region) === safeLower(selectedRegion);
           if (!regMatches) return false;
         }
@@ -621,8 +566,7 @@ const IssueTracker = () => {
         } else {
           const distMatches =
             safeLower(geo.districtName) === safeLower(selectedDistrict) ||
-            normalizeDistrictKey(geo.districtName) ===
-              normalizeDistrictKey(selectedDistrict) ||
+            normalizeDistrictKey(geo.districtName) === normalizeDistrictKey(selectedDistrict) ||
             safeLower(issue.district) === safeLower(selectedDistrict);
           if (!distMatches) return false;
         }
@@ -643,11 +587,9 @@ const IssueTracker = () => {
             safeLower(geo.facilityName) === safeLower(selectedOrgUnit) ||
             safeLower(issue.org_unit) === safeLower(selectedOrgUnit) ||
             safeLower(geo.districtName) === safeLower(selectedOrgUnit) ||
-            normalizeDistrictKey(geo.districtName) ===
-              normalizeDistrictKey(selectedOrgUnit) ||
+            normalizeDistrictKey(geo.districtName) === normalizeDistrictKey(selectedOrgUnit) ||
             safeLower(geo.regionName) === safeLower(selectedOrgUnit) ||
-            normalizeRegionKey(geo.regionName) ===
-              normalizeRegionKey(selectedOrgUnit);
+            normalizeRegionKey(geo.regionName) === normalizeRegionKey(selectedOrgUnit);
           if (!orgMatches) return false;
         }
       }
@@ -674,9 +616,7 @@ const IssueTracker = () => {
       }
 
       if (searchTerm) {
-        const formattedPeriod = formatReportingPeriod(
-          issue.time_Period ?? issue.time_period,
-        );
+        const formattedPeriod = formatReportingPeriod(issue.time_Period ?? issue.time_period);
         const matchesSearch =
           safeLower(issue.issue_code).includes(searchTerm) ||
           safeLower(issue.dataset).includes(searchTerm) ||
@@ -764,10 +704,7 @@ const IssueTracker = () => {
       const worksheet = XLSX.utils.aoa_to_sheet([headerRow, ...dataRows]);
       worksheet["!cols"] = EXPORT_COLUMNS.map(() => ({ wch: 22 }));
       XLSX.utils.book_append_sheet(workbook, worksheet, "Issues");
-      XLSX.writeFile(
-        workbook,
-        `issues-${new Date().toISOString().slice(0, 10)}.xlsx`,
-      );
+      XLSX.writeFile(workbook, `issues-${new Date().toISOString().slice(0, 10)}.xlsx`);
     } catch (err) {
       console.error("Failed to download issues:", err);
     }
@@ -799,9 +736,7 @@ const IssueTracker = () => {
 
   const selectedIssueObjects = useMemo(
     () =>
-      filteredIssues.filter((item) =>
-        selectedRowIds.includes(String(item.id ?? item.issue_id)),
-      ),
+      filteredIssues.filter((item) => selectedRowIds.includes(String(item.id ?? item.issue_id))),
     [filteredIssues, selectedRowIds],
   );
 
@@ -827,22 +762,33 @@ const IssueTracker = () => {
     setIsViewIssueDetail(true);
 
     if (selectedItem.issue_code) {
+      // The issue gets its own page, so the breadcrumbs and the browser's back
+      // button return to the list.
       const next = new URLSearchParams(searchParams);
-      next.set("issueCode", selectedItem.issue_code);
-      setSearchParams(next, { replace: true });
+      next.delete("issueCode");
+      next.delete("issue");
+      next.delete("code");
+      const search = next.toString();
+      navigate({
+        pathname: `/issues/${encodeURIComponent(selectedItem.issue_code)}`,
+        search: search ? `?${search}` : "",
+      });
     }
   };
 
-  const handleBackFromDetail = () => {
+  // Leaving the issue's page (a breadcrumb, or back) shows the list again.
+  const routeIssueCode = (
+    searchParams.get("issueCode") ||
+    searchParams.get("issue") ||
+    searchParams.get("code") ||
+    extractIssueCodeFromPath(location.pathname)
+  ).trim();
+  useEffect(() => {
+    if (routeIssueCode) return;
     setSelectedIssue(undefined);
     setIsViewIssueDetail(false);
     setUrlIssueCode("");
-    const next = new URLSearchParams(searchParams);
-    next.delete("issueCode");
-    next.delete("issue");
-    next.delete("code");
-    setSearchParams(next, { replace: true });
-  };
+  }, [routeIssueCode]);
 
   /* -----------------------------
    * Filter Control Handlers
@@ -851,9 +797,7 @@ const IssueTracker = () => {
     if (selectedItem == null) return;
     setSelectedYear(selectedItem);
     setIsYearFilterApplied(true);
-    setAvailablePeriods(
-      fetchAvailablePeriods(selectedPeriodType, selectedItem.toString()),
-    );
+    setAvailablePeriods(fetchAvailablePeriods(selectedPeriodType, selectedItem.toString()));
     setSelectedPeriod("");
   };
 
@@ -862,9 +806,7 @@ const IssueTracker = () => {
   }: SelectEvent<{ label: string; value: string }>) => {
     if (!selectedItem) return;
     setSelectedPeriodType(selectedItem.value);
-    setAvailablePeriods(
-      fetchAvailablePeriods(selectedItem.value, selectedYear.toString()),
-    );
+    setAvailablePeriods(fetchAvailablePeriods(selectedItem.value, selectedYear.toString()));
     setSelectedPeriod("");
   };
 
@@ -897,17 +839,12 @@ const IssueTracker = () => {
     }
   };
 
-  const nodeMatchesSearch = useCallback(
-    (node: OrgUnitNodeData, term: string): boolean => {
-      if (node.name.toLowerCase().includes(term.toLowerCase())) {
-        return true;
-      }
-      return Boolean(
-        node.children?.some((child) => nodeMatchesSearch(child, term)),
-      );
-    },
-    [],
-  );
+  const nodeMatchesSearch = useCallback((node: OrgUnitNodeData, term: string): boolean => {
+    if (node.name.toLowerCase().includes(term.toLowerCase())) {
+      return true;
+    }
+    return Boolean(node.children?.some((child) => nodeMatchesSearch(child, term)));
+  }, []);
 
   const handleOrgSelect = (name: string) => {
     setSelectedOrgUnit((prev) => (prev === name ? "" : name));
@@ -927,10 +864,7 @@ const IssueTracker = () => {
     });
   }, []);
 
-  const renderRecursive = (
-    nodes: OrgUnitNodeData[],
-    idPrefix = "filter-org",
-  ): ReactNode[] => {
+  const renderRecursive = (nodes: OrgUnitNodeData[], idPrefix = "filter-org"): ReactNode[] => {
     if (!Array.isArray(nodes)) return [];
 
     return nodes
@@ -1038,26 +972,23 @@ const IssueTracker = () => {
   if (isViewIssueDetail && selectedIssue) {
     return (
       <PermissionGuard permission={PERMISSIONS.issueTrackerRead}>
-        <IssueDetail selectedIssue={selectedIssue} goToBack={handleBackFromDetail} />
+        <IssueDetail selectedIssue={selectedIssue} />
       </PermissionGuard>
     );
   }
 
   if (isLoading) return <PageLoading description="Loading issues…" />;
 
-  const activeLocationLabel =
-    selectedOrgUnit || selectedDistrict || selectedRegion || "";
+  const activeLocationLabel = selectedOrgUnit || selectedDistrict || selectedRegion || "";
 
   const selectedStatusLabel =
-    STATUS_FILTER_OPTIONS.find((opt) => opt.value === selectedStatus)?.label ||
-    selectedStatus;
+    STATUS_FILTER_OPTIONS.find((opt) => opt.value === selectedStatus)?.label || selectedStatus;
   const selectedAssignmentLabel =
-    ASSIGNMENT_FILTER_OPTIONS.find((opt) => opt.value === selectedAssignment)
-      ?.label || selectedAssignment;
+    ASSIGNMENT_FILTER_OPTIONS.find((opt) => opt.value === selectedAssignment)?.label ||
+    selectedAssignment;
 
   const activeFilterSummary = [
-    selectedProgram !== undefined &&
-      `Program: ${selectedProgram || "Unspecified"}`,
+    selectedProgram !== undefined && `Program: ${selectedProgram || "Unspecified"}`,
     selectedPeriod && `Period: ${selectedPeriod}`,
     (isYearFilterApplied || selectedYear !== currentYear) &&
       !selectedPeriod &&
@@ -1087,22 +1018,13 @@ const IssueTracker = () => {
                 disabled={selectedIssueCodes.length === 0}
                 onClick={() => setShowAssignModal(true)}
               >
-                {areAllSelectedAssigned
-                  ? "Re-assign Selected"
-                  : "Assign Selected"}{" "}
-                {selectedIssueCodes.length > 0
-                  ? `(${selectedIssueCodes.length})`
-                  : ""}
+                {areAllSelectedAssigned ? "Re-assign Selected" : "Assign Selected"}{" "}
+                {selectedIssueCodes.length > 0 ? `(${selectedIssueCodes.length})` : ""}
               </Button>
             </PermissionGuard>
 
             <PermissionGuard permission={PERMISSIONS.issueTrackerWrite}>
-              <Button
-                size="sm"
-                kind="ghost"
-                renderIcon={Download}
-                onClick={downloadTemplate}
-              >
+              <Button size="sm" kind="ghost" renderIcon={Download} onClick={downloadTemplate}>
                 Template
               </Button>
             </PermissionGuard>
@@ -1137,16 +1059,12 @@ const IssueTracker = () => {
             <Tabs
               selectedIndex={activeTab === "assigned_to_me" ? 0 : 1}
               onChange={({ selectedIndex }) => {
-                setActiveTab(
-                  selectedIndex === 0 ? "assigned_to_me" : "all_issues",
-                );
+                setActiveTab(selectedIndex === 0 ? "assigned_to_me" : "all_issues");
                 setSelectedRowIds([]);
               }}
             >
               <TabList aria-label="Issue tracker view options" contained>
-                <Tab renderIcon={User}>
-                  Assigned to me ({assignedToMeCount})
-                </Tab>
+                <Tab renderIcon={User}>Assigned to me ({assignedToMeCount})</Tab>
                 <Tab renderIcon={List}>All Issues ({allIssuesCount})</Tab>
               </TabList>
             </Tabs>
@@ -1163,9 +1081,7 @@ const IssueTracker = () => {
                   placeholder="Filter by Program"
                   items={programOptions}
                   selectedItem={
-                    selectedProgram === undefined
-                      ? null
-                      : selectedProgram || "Unspecified"
+                    selectedProgram === undefined ? null : selectedProgram || "Unspecified"
                   }
                   shouldFilterItem={({ item, inputValue }) =>
                     !inputValue ||
@@ -1213,9 +1129,7 @@ const IssueTracker = () => {
                       label="Select year"
                       items={years}
                       selectedItem={selectedYear}
-                      itemToString={(item) =>
-                        item == null ? "" : String(item)
-                      }
+                      itemToString={(item) => (item == null ? "" : String(item))}
                       onChange={handleYearChange}
                     />
 
@@ -1224,9 +1138,7 @@ const IssueTracker = () => {
                       titleText="Period type"
                       label="Select period type"
                       items={periodType}
-                      selectedItem={periodType.find(
-                        (item) => item.value === selectedPeriodType,
-                      )}
+                      selectedItem={periodType.find((item) => item.value === selectedPeriodType)}
                       itemToString={(item) => item?.label ?? ""}
                       onChange={handlePeriodTypeChange}
                     />
@@ -1237,9 +1149,7 @@ const IssueTracker = () => {
                       placeholder="Select period"
                       items={availablePeriods}
                       selectedItem={
-                        availablePeriods.find(
-                          (item) => item.label === selectedPeriod,
-                        ) ?? null
+                        availablePeriods.find((item) => item.label === selectedPeriod) ?? null
                       }
                       itemToString={(item) => item?.label ?? ""}
                       onChange={handlePeriodChange}
@@ -1349,9 +1259,7 @@ const IssueTracker = () => {
                     setIsDataPopoverOpen(false);
                   }}
                 >
-                  {activeLocationLabel
-                    ? `Location: ${activeLocationLabel}`
-                    : "Organisation Unit"}
+                  {activeLocationLabel ? `Location: ${activeLocationLabel}` : "Organisation Unit"}
                 </Button>
 
                 <PopoverContent className="filter-popover-content">
@@ -1403,9 +1311,8 @@ const IssueTracker = () => {
                 aria-label="Filter by Status"
                 items={STATUS_FILTER_OPTIONS}
                 selectedItem={
-                  STATUS_FILTER_OPTIONS.find(
-                    (opt) => opt.value === selectedStatus,
-                  ) ?? STATUS_FILTER_OPTIONS[0]
+                  STATUS_FILTER_OPTIONS.find((opt) => opt.value === selectedStatus) ??
+                  STATUS_FILTER_OPTIONS[0]
                 }
                 itemToString={(item) => item?.label ?? ""}
                 onChange={({ selectedItem }: SelectEvent<FilterOption>) =>
@@ -1424,9 +1331,8 @@ const IssueTracker = () => {
                   aria-label="Filter by Assignment"
                   items={ASSIGNMENT_FILTER_OPTIONS}
                   selectedItem={
-                    ASSIGNMENT_FILTER_OPTIONS.find(
-                      (opt) => opt.value === selectedAssignment,
-                    ) ?? ASSIGNMENT_FILTER_OPTIONS[0]
+                    ASSIGNMENT_FILTER_OPTIONS.find((opt) => opt.value === selectedAssignment) ??
+                    ASSIGNMENT_FILTER_OPTIONS[0]
                   }
                   itemToString={(item) => item?.label ?? ""}
                   onChange={({ selectedItem }: SelectEvent<FilterOption>) =>
@@ -1447,9 +1353,7 @@ const IssueTracker = () => {
             </Button>
 
             {hasActiveFilters && activeFilterSummary && (
-              <span className="issue-active-filters-badge">
-                {activeFilterSummary}
-              </span>
+              <span className="issue-active-filters-badge">{activeFilterSummary}</span>
             )}
           </div>
 
@@ -1464,12 +1368,7 @@ const IssueTracker = () => {
                 closeButtonLabelText="Clear search"
               />
               <PermissionGuard permission={PERMISSIONS.issueTrackerWrite}>
-                <Button
-                  size="md"
-                  kind="ghost"
-                  renderIcon={Download}
-                  onClick={downloadIssues}
-                >
+                <Button size="md" kind="ghost" renderIcon={Download} onClick={downloadIssues}>
                   Download
                 </Button>
               </PermissionGuard>
@@ -1534,10 +1433,6 @@ const IssueTracker = () => {
                   setPageSize(newPageSize);
                 }}
                 handleIssueClick={handleIssueClick}
-                closeView={() => {
-                  setSelectedIssue(undefined);
-                  setIsViewIssueDetail(false);
-                }}
                 selectedRowIds={selectedRowIds}
                 onSelectRow={handleSelectRow}
                 onSelectAll={handleSelectAll}
