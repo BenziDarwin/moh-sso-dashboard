@@ -1,5 +1,27 @@
 # @moh-sso/users
 
+## 1.26.0
+
+### Minor Changes
+
+- Automatic minor release of all frontend apps and shared packages.
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies [9796fd3]
+- Updated dependencies [a6e0425]
+  - @moh-sso/clients@1.26.0
+  - @moh-sso/rbac@1.26.0
+  - @moh-sso/framework@1.27.0
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.25.0`.
+
+- No direct source changes; this release updates version or dependency metadata.
+
 ## 1.25.0
 
 ### Minor Changes
@@ -14,6 +36,7 @@
   - @moh-sso/framework@1.26.0
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.24.0`.
