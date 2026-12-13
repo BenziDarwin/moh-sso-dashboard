@@ -1,4 +1,4 @@
-/* global window, PopStateEvent, process */
+/* global window, PopStateEvent, process, getComputedStyle, CSSImportRule */
 import { test, expect } from "@playwright/test";
 import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
@@ -281,4 +281,112 @@ export async function unmount(props) { props.domElement.textContent = ""; }`,
   await expect(panel.getByRole("link", { name: "Reports home" })).toBeVisible();
   await expect(panel.getByRole("link", { name: "Orders" })).toHaveCount(0);
   expect(failures).toEqual([]);
+});
+
+test("portal styles leave a hosted module's common class names alone", async ({ page }) => {
+  // Bootstrap's !important utilities, once loaded for every page, painted these
+  // class names (shared with Tailwind and others) inside hosted modules.
+  const classes = [
+    "bg-secondary",
+    "bg-muted",
+    "text-muted",
+    "badge",
+    "p-3",
+    "mb-3",
+    "border",
+    "rounded",
+    "row",
+    "col-md-6",
+    "d-none",
+    "btn",
+    "card",
+    "table",
+    "small",
+    "container",
+  ];
+  await page.route("https://probe.example.org/single-spa.js", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      headers: { "access-control-allow-origin": "*" },
+      body: `export async function bootstrap() {}
+export async function mount(props) {
+  const classes = ${JSON.stringify(classes)};
+  props.domElement.innerHTML = '<div id="probe-control">Probe</div>' +
+    classes.map((name) => '<div class="' + name + '" data-probe="' + name + '">Probe</div>').join("");
+}
+export async function unmount(props) { props.domElement.innerHTML = ""; }`,
+    }),
+  );
+  const probe = {
+    clientId: "style-probe",
+    displayName: "Style probe",
+    roles: [],
+    displayInLauncher: true,
+    launchUrl: "/apps/extensions/style-probe",
+    systemType: "platform",
+    launchMode: "internal",
+    displayInSideNav: false,
+    navigation: "",
+  };
+  await page.route("http://127.0.0.1:5417/ssobackend/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    let data = [];
+    if (path.endsWith("/auth/me")) data = { user: { ...admin, accessibleSystems: [probe] } };
+    else if (path.endsWith("/applications/style-probe/manifest"))
+      data = {
+        id: "style-probe",
+        name: "Style probe",
+        version: "1.0.0",
+        launch: {
+          mode: "microfrontend",
+          appName: "@moh-extensions/style-probe",
+          entryUrl: "https://probe.example.org/single-spa.js",
+          route: "/apps/extensions/style-probe",
+        },
+      };
+    else if (path.includes("unread")) data = { count: 0 };
+    await route.fulfill({ json: { success: true, data } });
+  });
+  await page.goto("/apps/extensions/style-probe");
+  await expect(page.locator("#probe-control")).toBeVisible();
+
+  const styled = await page.evaluate((names) => {
+    const keys = [
+      "display",
+      "backgroundColor",
+      "color",
+      "padding",
+      "margin",
+      "borderTopWidth",
+      "borderRadius",
+      "fontSize",
+      "width",
+    ];
+    const read = (element) => {
+      const style = getComputedStyle(element);
+      return Object.fromEntries(keys.map((key) => [key, style[key]]));
+    };
+    const control = read(document.getElementById("probe-control"));
+    const differences = [];
+    for (const name of names) {
+      const own = read(document.querySelector(`[data-probe="${name}"]`));
+      for (const key of keys)
+        if (own[key] !== control[key]) differences.push(`${name} ${key}: ${own[key]}`);
+    }
+    return differences;
+  }, classes);
+  expect(styled).toEqual([]);
+  // No CSS framework is pulled in from a CDN for every page.
+  const imported = await page.evaluate(() =>
+    [...document.styleSheets].flatMap((sheet) => {
+      try {
+        return [...sheet.cssRules]
+          .filter((rule) => rule instanceof CSSImportRule)
+          .map((rule) => rule.href);
+      } catch {
+        return [];
+      }
+    }),
+  );
+  expect(imported).toEqual([]);
 });

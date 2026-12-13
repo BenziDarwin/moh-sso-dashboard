@@ -4,6 +4,8 @@ import DataModal from "./modals/data-model/DataModal.tsx";
 import PeriodModal from "./modals/period/PeriodModal.tsx";
 import OrgUnitModal from "./modals/orgunit/OrgUnitModal.tsx";
 
+import "./font-awesome.css";
+import "./bootstrap-compat.scss";
 import "./data-visualizer.scss";
 import { Button } from "@carbon/react";
 import { Download, FilterRemove, UpdateNow } from "@carbon/react/icons";
@@ -45,10 +47,17 @@ const DataVisualizer = () => {
 
     const savedData = localStorage.getItem("selectedData");
     const savedPeriods = localStorage.getItem("selectedPeriods");
-    const savedOrgUnits = ouParam ? ouParam.split(",").filter(Boolean) : JSON.parse(localStorage.getItem("selectedOrgUnits") || "[]");
-    const savedLevelOfCare = levelOfCareParam ? levelOfCareParam.split(",").filter(Boolean) : JSON.parse(localStorage.getItem("selectedLevelOfCare") || "[]");
-    const savedOwnership = ownershipParam ? ownershipParam.split(",").filter(Boolean) : JSON.parse(localStorage.getItem("selectedOwnership") || "[]");
-    const savedAggregationLevel = aggregationLevelParam || localStorage.getItem("aggregationLevel") || "";
+    const savedOrgUnits = ouParam
+      ? ouParam.split(",").filter(Boolean)
+      : JSON.parse(localStorage.getItem("selectedOrgUnits") || "[]");
+    const savedLevelOfCare = levelOfCareParam
+      ? levelOfCareParam.split(",").filter(Boolean)
+      : JSON.parse(localStorage.getItem("selectedLevelOfCare") || "[]");
+    const savedOwnership = ownershipParam
+      ? ownershipParam.split(",").filter(Boolean)
+      : JSON.parse(localStorage.getItem("selectedOwnership") || "[]");
+    const savedAggregationLevel =
+      aggregationLevelParam || localStorage.getItem("aggregationLevel") || "";
     const savedLoadedData = localStorage.getItem("loadedChartData");
     const savedPivotData = localStorage.getItem("pivotChartData");
 
@@ -140,7 +149,15 @@ const DataVisualizer = () => {
       baseQuery.aggregationLevel = aggregationLevel;
     }
     return baseQuery;
-  }, [selectedData, selectedPeriods, selectedOrgUnits, selectedLevelOfCare, selectedOwnership, aggregationLevel, isDataReady]);
+  }, [
+    selectedData,
+    selectedPeriods,
+    selectedOrgUnits,
+    selectedLevelOfCare,
+    selectedOwnership,
+    aggregationLevel,
+    isDataReady,
+  ]);
 
   React.useEffect(() => {
     setAppliedQuery(query);
@@ -247,18 +264,18 @@ const DataVisualizer = () => {
           </Button>
 
           {loadedChartData?.length > 0 && (
-              <Button
-                size="sm"
-                kind="primary"
-                renderIcon={Download}
-                className={`dwh-btn-width`}
-                onClick={exportDataToCSV}
-              >
-                Download
-              </Button>
+            <Button
+              size="sm"
+              kind="primary"
+              renderIcon={Download}
+              className={`dwh-btn-width`}
+              onClick={exportDataToCSV}
+            >
+              Download
+            </Button>
           )}
 
-         <Button
+          <Button
             size="sm"
             kind="danger--tertiary"
             renderIcon={FilterRemove}
