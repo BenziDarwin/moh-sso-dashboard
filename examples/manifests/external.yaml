@@ -1,3 +1,8 @@
+# An external application opens in a new tab: it has no portal side panel, so
+# it declares no navigation.
+# Where the portal's application rail shows this application is not set here:
+# choose it on Admin → Systems → Application rail after import (Automatic, Main
+# applications, Extensions section, Under More apps or Hidden). Re-imports keep it.
 apiVersion: portal.moh.go.ug/v1alpha1
 kind: Application
 metadata:

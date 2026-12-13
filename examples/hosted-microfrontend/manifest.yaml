@@ -1,5 +1,8 @@
 # Register this module with the portal: Admin → Systems → Import manifest.
 # Import one manifest per environment; change environment, URLs and config.
+# Where the portal's application rail shows this application is not set here:
+# choose it on Admin → Systems → Application rail after import (Automatic, Main
+# applications, Extensions section, Under More apps or Hidden). Re-imports keep it.
 apiVersion: portal.moh.go.ug/v1alpha1
 kind: Application
 metadata:
@@ -32,3 +35,14 @@ spec:
     - id: hosted-example
       label: Hosted example
       path: /apps/extensions/hosted-example
+    # The side panel shows these entries while the module is open. An entry
+    # with children and no path is a folder; folders nest up to four levels,
+    # 200 entries in all. Add pages under the route as the module grows:
+    # - id: reports
+    #   label: Reports
+    #   children:
+    #     - id: monthly
+    #       label: Monthly report
+    #       path: /apps/extensions/hosted-example/reports/monthly
+    # A module whose pages depend on its own roles can also set them at run
+    # time with props.navigation (docs/hosted-modules.md#side-panel-pages).

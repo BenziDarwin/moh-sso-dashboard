@@ -26,7 +26,7 @@ previewing. The internal example requires the compiled metrics module.
 | `spec.icon`, `spec.category` | Optional portal display metadata |
 | `spec.launch` | One of the launch configurations below |
 | `spec.access.roles` | Any-of access gate using normalized lowercase client role names belonging to `metadata.id` |
-| `spec.navigation` | Optional list of internal navigation entries, each with a unique ID, label and path |
+| `spec.navigation` | Optional side panel entries, each with a unique ID and label: a page has a `path`; a folder has `children` and no path. Folders nest up to four levels, 200 entries in all. `microfrontend.yaml` has a folder. |
 
 Unknown fields, duplicate YAML/JSON keys, multiple documents and duplicate role
 or navigation IDs are rejected. URLs require HTTPS. Loopback HTTP is accepted
@@ -113,3 +113,7 @@ All paths below are relative to `/api/v1`.
 Responses use the portal's standard success and error envelopes. Import records
 `application.manifest.imported` in the existing RBAC audit log in the same
 transaction as the registry change.
+
+The application rail placement is not a manifest field. After import, choose
+it on **Admin → Systems → Application rail**; re-imports keep it. See
+[Choose where it appears](../../docs/platform-onboarding.md#64-choose-where-it-appears-rail-and-side-panel).
