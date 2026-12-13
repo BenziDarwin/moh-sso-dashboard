@@ -276,6 +276,11 @@ func (h *Handler) DeleteClient(c *gin.Context) {
 		clientID,
 		adminID,
 	); err != nil {
+		if errors.Is(err, ErrClientRegisteredAsSystem) {
+			response.Fail(c, http.StatusConflict, "CLIENT_REGISTERED_AS_SYSTEM",
+				"This client is registered as a portal system. Retire and delete the system first.")
+			return
+		}
 		response.Fail(
 			c,
 			http.StatusInternalServerError,

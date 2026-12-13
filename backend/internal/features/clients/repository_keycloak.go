@@ -273,15 +273,10 @@ func (r *sqlcClientRepository) UpdateClient(client *models.Client) error {
 func (r *sqlcClientRepository) DeleteClient(id uuid.UUID) error {
 	ctx := context.Background()
 
-	dbClient, err := r.db.GetClientByID(ctx, id)
-	if err != nil && err != sql.ErrNoRows {
+	// The route's id is the Keycloak client's internal UUID, which Keycloak's
+	// DELETE /clients/{id} takes; the local row, when present, shares that id.
+	if err := r.keycloakClient.DeleteClient(id.String()); err != nil {
 		return err
-	}
-
-	if dbClient.ClientID != "" {
-		if err := r.keycloakClient.DeleteClient(dbClient.ClientID); err != nil {
-			return err
-		}
 	}
 
 	return r.db.DeleteClient(ctx, id)

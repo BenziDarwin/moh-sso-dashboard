@@ -527,3 +527,10 @@ export type RbacSimulationResult = {
   grantSources: RbacPermissionGrantSource[];
   warnings: string[];
 };
+
+/** What a system delete removed. keycloakClientError: the registry entry is gone but the Keycloak client is not. */
+export type RbacDeleteSystemResult = {
+  clientId: string;
+  keycloakClientDeleted: boolean;
+  keycloakClientError?: string;
+};

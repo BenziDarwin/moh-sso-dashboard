@@ -4934,6 +4934,24 @@ components:
         sourceRoleId:
           type: string
       type: object
+    rbac.DeleteSystemInput:
+      properties:
+        confirmClientId:
+          type: string
+        deleteKeycloakClient:
+          type: boolean
+        reason:
+          type: string
+      type: object
+    rbac.DeleteSystemResult:
+      properties:
+        clientId:
+          type: string
+        keycloakClientDeleted:
+          type: boolean
+        keycloakClientError:
+          type: string
+      type: object
     rbac.DirectUserAccessResponse:
       properties:
         clientRoles:
@@ -22845,6 +22863,94 @@ paths:
       x-route-permissions:
         - rbac:write
   /api/v1/admin/rbac/systems/{clientId}:
+    delete:
+      operationId: delete_api_v1_admin_rbac_systems_clientId
+      parameters:
+        - in: path
+          name: clientId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/rbac.DeleteSystemInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/rbac.DeleteSystemResult'
+                  meta:
+                    properties:
+                      requestId:
+                        type: string
+                    type: object
+                  success:
+                    enum:
+                      - true
+                    type: boolean
+                required:
+                  - success
+                  - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: Delete System
+      tags:
+        - admin-rbac
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/rbac.(*Handler).DeleteSystem
     get:
       description: 'Explicit route permission: rbac:read. Additional group/system access checks may apply.'
       operationId: get_api_v1_admin_rbac_systems_clientId
@@ -26810,6 +26916,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Forbidden
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
         "429":
           content:
             application/json:

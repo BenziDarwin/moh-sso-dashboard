@@ -222,6 +222,7 @@ function RbacWorkspace() {
             system={system}
             canWriteSystems={canWriteSystems}
             canWriteRoles={canWriteRoles}
+            onDeleted={() => setSelectedClientId("")}
           />
         ),
       ),

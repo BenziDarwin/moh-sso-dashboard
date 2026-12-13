@@ -7,9 +7,11 @@ type Props = {
   client: Client;
   onEdit: () => void;
   onToggleStatus: () => void;
+  /** Shown only to administrators who may delete clients. */
+  onDelete?: () => void;
 };
 
-export function ClientActionsMenu({ client, onEdit, onToggleStatus }: Props) {
+export function ClientActionsMenu({ client, onEdit, onToggleStatus, onDelete }: Props) {
   const handleEdit = (event: MouseEvent<HTMLElement>) => {
     event.stopPropagation();
     onEdit();
@@ -35,6 +37,18 @@ export function ClientActionsMenu({ client, onEdit, onToggleStatus }: Props) {
         isDelete={client.enabled}
         onClick={handleToggleStatus}
       />
+
+      {onDelete && (
+        <OverflowMenuItem
+          itemText="Delete client"
+          hasDivider
+          isDelete
+          onClick={(event: MouseEvent<HTMLElement>) => {
+            event.stopPropagation();
+            onDelete();
+          }}
+        />
+      )}
     </OverflowMenu>
   );
 }

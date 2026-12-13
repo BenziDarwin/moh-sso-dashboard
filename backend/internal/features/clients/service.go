@@ -48,6 +48,21 @@ type Service struct {
 	repo          Repository
 	notifications sharedservice.NotificationsService
 	cfg           *config.Config
+	systems       SystemRegistry
+}
+
+// SystemRegistry says whether a client ID still has a portal registry entry.
+type SystemRegistry interface {
+	IsSystemRegistered(ctx context.Context, clientID string) (bool, error)
+}
+
+// ErrClientRegisteredAsSystem: the portal still uses this client as a system;
+// delete the system first, so no registry entry outlives its client.
+var ErrClientRegisteredAsSystem = errors.New("client is registered as a portal system")
+
+// SetSystemRegistry lets DeleteClient refuse clients the portal still uses.
+func (s *Service) SetSystemRegistry(registry SystemRegistry) {
+	s.systems = registry
 }
 
 func NewService(
@@ -292,6 +307,16 @@ func (s *Service) DeleteClient(
 	client, err := s.repo.GetClientByID(id)
 	if err != nil {
 		return fmt.Errorf("get client before delete: %w", err)
+	}
+
+	if s.systems != nil && client != nil && client.ClientID != "" {
+		registered, err := s.systems.IsSystemRegistered(ctx, client.ClientID)
+		if err != nil {
+			return fmt.Errorf("check portal registry before delete: %w", err)
+		}
+		if registered {
+			return ErrClientRegisteredAsSystem
+		}
 	}
 
 	if err := s.repo.DeleteClient(id); err != nil {

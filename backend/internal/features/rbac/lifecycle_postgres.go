@@ -55,3 +55,51 @@ func (r *postgresRepository) TransitionSystem(ctx context.Context, clientID stri
 	}
 	return system, nil
 }
+
+// DeleteSystem removes a retired system in one transaction. Roles, access roles
+// and group grants cascade from ihp_systems; machine identities and the
+// application notification log are removed first. The audit trail stays.
+func (r *postgresRepository) DeleteSystem(ctx context.Context, clientID string, actor string, reason string, deleteKeycloakClient bool) error {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	system, err := loadSystem(ctx, tx, clientID, true)
+	if err != nil {
+		return err
+	}
+	if system.LifecycleStatus != "retired" {
+		return ErrSystemNotRetired
+	}
+	var hasIdentitySync bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM ihp_identity_sync_integrations WHERE application_client_id = $1)`, clientID).Scan(&hasIdentitySync); err != nil {
+		return err
+	}
+	if hasIdentitySync {
+		return ErrSystemHasIdentitySync
+	}
+	for _, statement := range []string{
+		`DELETE FROM ihp_application_notifications WHERE application_client_id = $1`,
+		`DELETE FROM ihp_application_identities WHERE application_client_id = $1`,
+		`DELETE FROM ihp_systems WHERE client_id = $1`,
+	} {
+		if _, err := tx.ExecContext(ctx, statement, clientID); err != nil {
+			return err
+		}
+	}
+	details, err := json.Marshal(map[string]any{
+		"reason":               reason,
+		"displayName":          system.DisplayName,
+		"deleteKeycloakClient": deleteKeycloakClient,
+	})
+	if err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO ihp_rbac_audit_events
+ (actor_user_id, action, resource_type, resource_id, system_client_id, details)
+ VALUES (NULLIF($1, ''), 'system.deleted', 'system', $2, $3, $4::jsonb)`, actor, system.ID, clientID, string(details)); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
