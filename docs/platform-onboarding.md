@@ -402,6 +402,53 @@ After activation, check **Enabled (active applications only)**. If an active
 system remains disabled, enable it and save, then verify effective access. Do not
 attempt to bypass the lifecycle by toggling enabled on an inactive system.
 
+### 6.4 Choose where it appears: rail and side panel
+
+Once active and enabled, the application appears for everyone with one of its
+access roles, with no code or deployment. Two things decide how it shows up: the
+**rail** on the left of every signed-in page, and the **side panel** beside it.
+
+**The rail.** It lists Home, then the main applications, an extensions section,
+**More apps**, then Admin and Help. Choose the application's section with
+**Application rail**, on Admin → Systems or in the application's settings on
+Admin → RBAC (`railPlacement` in the systems API, RBAC seed and export files):
+
+| Application rail     | Value        | Where the application shows                                                    |
+| -------------------- | ------------ | ------------------------------------------------------------------------------ |
+| Automatic            | `auto`       | Default. Portal applications with pages and external systems with the main applications; manifest imports (`/apps/extensions/<id>`) in the extensions section |
+| Main applications    | `main`       | With the main applications                                                     |
+| Extensions section   | `extensions` | In the extensions section                                                      |
+| Under More apps      | `more`       | Only under **More apps**                                                       |
+| Hidden from the rail | `hidden`     | Not in the rail; the launcher, its address and access are unchanged             |
+
+The main section shows six applications and the extensions section four; the rest
+move under **More apps**. Applications placed on purpose take a section's places
+before automatic ones, and each section follows the registry sort order. The choice
+is kept through Keycloak sync and manifest re-imports. It is not an access control:
+who can open the application still comes from its access roles. More detail:
+[Rail applications](portal-extension-system.md#rail-applications).
+
+**The side panel.** Clicking an application in the rail opens it, and the panel
+beside the rail shows **that application's pages only**, as a folder tree under its
+name. Other applications stay in the rail. The pages come from the application's
+navigation:
+
+- for a manifest import, `spec.navigation` in the manifest, which can declare
+  folders ([Navigation entries](application-manifests.md#navigation-entries));
+- for a registered system, its **Navigation JSON**, where `children` makes a folder
+  (section 9.1).
+
+Entries with `children` are folders with a +/− toggle, the others are pages, and
+folders nest up to four levels deep in a manifest. Top-level folders and the folders
+leading to the current page start open. Entries need the person's permissions to
+appear, and a folder left empty is hidden. An application whose only page is itself,
+or an external system, opens without the panel.
+
+**Check it as a pilot user** (section 5.3): the application is in the intended rail
+section; opening it shows only its own pages; folders open and close; each page
+opens the right screen and is highlighted in the panel; a user without a page's
+permission does not see that page.
+
 ## 7. Verify an external application
 
 An external application may use any supported language/framework. It retains its
@@ -594,6 +641,22 @@ implemented route and its actual backend permission:
     "displayInLauncher": true,
     "displayInSideNav": true,
     "launchMode": "internal"
+  }
+]
+```
+
+To group pages into a folder in the side panel, give an entry `children` and no
+`path`; folders can hold further folders:
+
+```json
+[
+  {
+    "id": "issue-tracking",
+    "label": "Issue tracking",
+    "children": [
+      { "id": "issue-summary", "label": "Issue Summary", "path": "/apps/dwh/issue-tracker/dashboard" },
+      { "id": "registered-issues", "label": "Registered Issues", "path": "/apps/dwh/issue-tracker/issues" }
+    ]
   }
 ]
 ```

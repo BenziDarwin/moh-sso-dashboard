@@ -12,7 +12,7 @@ export type ModuleNavigationItem = {
   label: string;
   /** Under the module's route; omitted for a group. */
   path?: string;
-  /** A labelled group of pages, one level deep. */
+  /** A folder of pages and further folders, up to four levels of folders. */
   children?: ModuleNavigationItem[];
 };
 
@@ -26,6 +26,8 @@ export type ModuleNavigation = {
 
 const MAX_ITEMS = 200;
 const MAX_TEXT = 100;
+/** Folders nest at most this deep; deeper folders are dropped. */
+const MAX_FOLDER_DEPTH = 4;
 
 const menus = new Map<string, SystemNavigationItem[]>();
 const listeners = new Set<() => void>();
@@ -49,7 +51,7 @@ function underRoute(path: unknown, route: string): path is string {
   );
 }
 
-/** Keeps the items the panel can show safely: in-route paths, one level of groups. */
+/** Keeps the items the panel can show safely: in-route paths, folders up to four levels deep. */
 export function sanitizeModuleNavigation(
   items: readonly ModuleNavigationItem[],
   route: string,
@@ -61,7 +63,7 @@ export function sanitizeModuleNavigation(
     for (const raw of list as ModuleNavigationItem[]) {
       if (count >= MAX_ITEMS || !raw || !text(raw.id) || !text(raw.label)) continue;
       if (Array.isArray(raw.children) && raw.children.length > 0) {
-        if (depth > 0) continue;
+        if (depth >= MAX_FOLDER_DEPTH) continue;
         count += 1;
         const children = visit(raw.children, depth + 1);
         if (children.length > 0) result.push({ id: raw.id, label: raw.label, children });

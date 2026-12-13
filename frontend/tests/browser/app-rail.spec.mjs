@@ -144,12 +144,22 @@ test("the rail lists the user's applications and the open one's pages", async ({
   );
   // Only the open application's pages: other applications stay in the rail.
   await expect(panel(page)).toContainText("Data & Statistics");
-  await expect(panel(page).getByRole("button")).toHaveCount(0);
+  // Groups are folders: top-level ones start open.
+  await expect(panel(page).getByRole("button", { name: "Issue tracking" })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
   await expect(panel(page).getByRole("link", { name: "Signals & Alerts" })).toHaveCount(0);
   await expect(panel(page).getByRole("link", { name: "Partners Portal" })).toHaveCount(0);
   // Sub-pages sit under their group's label.
-  await expect(panel(page).getByText("Issue tracking", { exact: true })).toBeVisible();
   await expect(panel(page).getByRole("link", { name: "Registered Issues" })).toBeVisible();
+  await panel(page).getByRole("button", { name: "Issue tracking" }).click();
+  await expect(panel(page).getByRole("button", { name: "Issue tracking" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await expect(panel(page).getByRole("link", { name: "Registered Issues" })).toHaveCount(0);
+  await panel(page).getByRole("button", { name: "Issue tracking" }).click();
 
   // The page starts after the rail and the panel.
   const main = await page.locator("#main-content").boundingBox();

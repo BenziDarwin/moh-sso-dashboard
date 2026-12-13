@@ -14,12 +14,12 @@ already follows every rule here.
 
 ## Choose the right kind of integration
 
-| You are building | Use | Portal change |
-| --- | --- | --- |
-| A web application with its own pages and sign-in, opened from the launcher | An `external` manifest ([onboarding handbook](platform-onboarding.md)) | None |
-| UI that should render **inside** the portal, built and hosted by your team | A hosted module (this guide): a `microfrontend` manifest | None |
-| A module owned and released with the portal itself | A workspace app ([module development](module-development.md)) | A portal PR and release |
-| A widget in an existing portal screen | An extension ([writing portal extensions](portal-extension-authoring.md)) | Built-in modules only (see [limits](#limits)) |
+| You are building                                                           | Use                                                                       | Portal change                                 |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------- |
+| A web application with its own pages and sign-in, opened from the launcher | An `external` manifest ([onboarding handbook](platform-onboarding.md))    | None                                          |
+| UI that should render **inside** the portal, built and hosted by your team | A hosted module (this guide): a `microfrontend` manifest                  | None                                          |
+| A module owned and released with the portal itself                         | A workspace app ([module development](module-development.md))             | A portal PR and release                       |
+| A widget in an existing portal screen                                      | An extension ([writing portal extensions](portal-extension-authoring.md)) | Built-in modules only (see [limits](#limits)) |
 
 ## How the portal loads a hosted module
 
@@ -133,47 +133,58 @@ spec:
 The full field rules are in the [manifest field reference](application-manifests.md#field-reference).
 The microfrontend-specific ones:
 
-| Field | Rule |
-| --- | --- |
-| `metadata.id` | `^[a-z][a-z0-9-]{1,99}$`; equals the Keycloak client ID. |
-| `launch.route` | Exactly `/apps/extensions/<metadata.id>`. |
-| `launch.appName` | `@scope/name` in lowercase, outside `@moh-sso/`, unique across manifests. |
-| `launch.entryUrl` | Absolute HTTPS without credentials, query or fragment; loopback HTTP in development and test. |
-| `launch.config` | Optional; at most 32 camelCase keys with one-line string values. Keys that look like secrets are rejected. See [runtime settings](application-manifests.md#runtime-settings-launchconfig). |
-| `spec.navigation[].path` | Under `launch.route`. |
+| Field                    | Rule                                                                                                                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `metadata.id`            | `^[a-z][a-z0-9-]{1,99}$`; equals the Keycloak client ID.                                                                                                                                   |
+| `launch.route`           | Exactly `/apps/extensions/<metadata.id>`.                                                                                                                                                  |
+| `launch.appName`         | `@scope/name` in lowercase, outside `@moh-sso/`, unique across manifests.                                                                                                                  |
+| `launch.entryUrl`        | Absolute HTTPS without credentials, query or fragment; loopback HTTP in development and test.                                                                                              |
+| `launch.config`          | Optional; at most 32 camelCase keys with one-line string values. Keys that look like secrets are rejected. See [runtime settings](application-manifests.md#runtime-settings-launchconfig). |
+| `spec.navigation[].path` | Under `launch.route`.                                                                                                                                                                      |
 
 ## What the shell passes to the module
 
 `bootstrap`, `mount` and `unmount` each receive these props. The types are in
 `@moh-sso/framework` (`MicrofrontendRuntimeProps`).
 
-| Prop | Type | Contents |
-| --- | --- | --- |
-| `domElement` | `HTMLElement` | The container to render into. Render nothing outside it. |
-| `basename` | `string` | `/apps/extensions/<id>`; root your router here. |
-| `config` | `Record<string, string>` | The manifest's `launch.config`. Each entry is also passed as a top-level prop (`props.keycloakUrl`), as single-spa does with customProps, unless it names a prop in this table. |
-| `apiBaseUrl` | `string \| undefined` | `config.apiBaseUrl`, if set. |
-| `auth` | `{ isAuthenticated, user? }` | The signed-in portal user. Display only: it is not a credential (see [calling your backend](#call-your-own-backend)). |
+| Prop            | Type                                           | Contents                                                                                                                                                                                             |
+| --------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domElement`    | `HTMLElement`                                  | The container to render into. Render nothing outside it.                                                                                                                                             |
+| `basename`      | `string`                                       | `/apps/extensions/<id>`; root your router here.                                                                                                                                                      |
+| `config`        | `Record<string, string>`                       | The manifest's `launch.config`. Each entry is also passed as a top-level prop (`props.keycloakUrl`), as single-spa does with customProps, unless it names a prop in this table.                      |
+| `apiBaseUrl`    | `string \| undefined`                          | `config.apiBaseUrl`, if set.                                                                                                                                                                         |
+| `auth`          | `{ isAuthenticated, user? }`                   | The signed-in portal user. Display only: it is not a credential (see [calling your backend](#call-your-own-backend)).                                                                                |
 | `healthContext` | `{ activeContext?, contexts, selectContext? }` | The user's selected health context (national, region, district) and the ones they can choose. When the user switches context, the shell also fires a `moh:health-context-changed` event on `window`. |
-| `eventBus` | `{ publish, subscribe }` | The portal's application event bus, for events between modules. |
-| `navigation` | `{ set(items), clear() }` | Sets the module's pages in the portal's side panel. See [side panel pages](#side-panel-pages). |
+| `eventBus`      | `{ publish, subscribe }`                       | The portal's application event bus, for events between modules.                                                                                                                                      |
+| `navigation`    | `{ set(items), clear() }`                      | Sets the module's pages in the portal's side panel. See [side panel pages](#side-panel-pages).                                                                                                       |
 
 ### Side panel pages
 
-While the module is open, the side panel lists the manifest's `navigation`. A module
-whose pages depend on who is signed in to it (roles of its own) can replace them at
-run time with `props.navigation.set(items)`: each item has an `id`, a `label`, and a
-`path` under `basename`, or `children` for a labelled group of pages (one level).
-The shell drops items outside `basename` and keeps at most 200. Call
+While the module is open, the side panel shows the manifest's `navigation` as a tree:
+items with `children` are folders with a +/− toggle, and the others are pages. Top-level
+folders and the folders that lead to the current page start open. A module whose pages
+depend on who is signed in to it (roles of its own) can replace them at run time with
+`props.navigation.set(items)`: each item has an `id`, a `label`, and a `path` under
+`basename`, or `children` for a folder of pages and further folders. The shell drops
+items outside `basename` and folders more than four levels deep, and keeps at most 200
+items. Call
 `props.navigation.clear()` to show the manifest's pages again, for example when the
 person signs out of the module. The menu stays while the person moves to other
 portal pages and is gone on reload until the module sets it again.
 
 ```ts
 props.navigation?.set([
-  { id: "overview", label: "Overview", children: [
-    { id: "analytics", label: "Analytics", path: `${props.basename}/analytics` },
-  ] },
+  {
+    id: "overview",
+    label: "Overview",
+    children: [
+      {
+        id: "analytics",
+        label: "Analytics",
+        path: `${props.basename}/analytics`,
+      },
+    ],
+  },
   { id: "orders", label: "Orders", path: `${props.basename}/orders` },
 ]);
 ```
@@ -206,14 +217,27 @@ next to it.
 
   ```ts
   // vite.config.ts (excerpt; the starter has the full file)
-  const shared = ["react", "react-dom", "react-redux", "react-router-dom",
-    "@reduxjs/toolkit", "@carbon/react", "single-spa", "single-spa-react"];
+  const shared = [
+    "react",
+    "react-dom",
+    "react-redux",
+    "react-router-dom",
+    "@reduxjs/toolkit",
+    "@carbon/react",
+    "single-spa",
+    "single-spa-react",
+  ];
   export default defineConfig({
     base: "./",
     build: {
-      lib: { entry: "src/single-spa.tsx", formats: ["es"], fileName: () => "single-spa.js" },
+      lib: {
+        entry: "src/single-spa.tsx",
+        formats: ["es"],
+        fileName: () => "single-spa.js",
+      },
       rollupOptions: {
-        external: (id) => id.startsWith("@moh-sso/") ||
+        external: (id) =>
+          id.startsWith("@moh-sso/") ||
           shared.some((name) => id === name || id.startsWith(`${name}/`)),
       },
     },
@@ -369,6 +393,7 @@ one import map on a page, such as current Chrome or Edge (133 or later).
    portal does not provide, CSS that would restyle the portal, and missing
    lifecycle exports. With `MOUNT=1` it also
    mounts and unmounts the module.
+
 3. In the portal: **Admin → Systems → Import manifest**. Review the preview, import,
    then move the application through configured → validated → approved → active.
 4. Assign the access roles to users or groups.
@@ -389,16 +414,16 @@ and take it through review again. Releasing new module code at the same
 
 ## Troubleshooting
 
-| Symptom | Cause and fix |
-| --- | --- |
-| "Application unavailable" in the portal | The application is not active, the user lacks every `access.roles` role, or the manifest's `route` does not match. Check its lifecycle status and the user's roles in Admin → RBAC. |
-| "Unable to load @scope/name. Failed to fetch dynamically imported module" | The entry is unreachable or CORS blocks it. Run `make module-check`; the browser console shows the blocked URL. |
-| "The application must export bootstrap, mount and unmount functions." | The entry does not export all three as named functions. |
-| "Invalid hook call" or two Reacts in the console | React was bundled into the module. Mark it external. `make module-check` reports `contains a bundled copy of React`. |
-| `Failed to resolve module specifier "x"` | The module imports a library the portal's import map does not provide. Bundle it. |
-| Data or CSS 404s on the portal's host | A path was resolved against the page. Use `new URL(path, import.meta.url)`. |
-| `check-sso` never authenticates | The redirect URI or web origin is missing on the Keycloak client, or third-party cookies are blocked (see [calling your backend](#call-your-own-backend)). |
-| Import rejects `launch.config` | See the [manifest errors](application-manifests.md#errors-and-fixes). |
+| Symptom                                                                   | Cause and fix                                                                                                                                                                       |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "Application unavailable" in the portal                                   | The application is not active, the user lacks every `access.roles` role, or the manifest's `route` does not match. Check its lifecycle status and the user's roles in Admin → RBAC. |
+| "Unable to load @scope/name. Failed to fetch dynamically imported module" | The entry is unreachable or CORS blocks it. Run `make module-check`; the browser console shows the blocked URL.                                                                     |
+| "The application must export bootstrap, mount and unmount functions."     | The entry does not export all three as named functions.                                                                                                                             |
+| "Invalid hook call" or two Reacts in the console                          | React was bundled into the module. Mark it external. `make module-check` reports `contains a bundled copy of React`.                                                                |
+| `Failed to resolve module specifier "x"`                                  | The module imports a library the portal's import map does not provide. Bundle it.                                                                                                   |
+| Data or CSS 404s on the portal's host                                     | A path was resolved against the page. Use `new URL(path, import.meta.url)`.                                                                                                         |
+| `check-sso` never authenticates                                           | The redirect URI or web origin is missing on the Keycloak client, or third-party cookies are blocked (see [calling your backend](#call-your-own-backend)).                          |
+| Import rejects `launch.config`                                            | See the [manifest errors](application-manifests.md#errors-and-fixes).                                                                                                               |
 
 ## Worked example
 

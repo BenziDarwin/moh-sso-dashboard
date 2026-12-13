@@ -1,4 +1,4 @@
-/* global window, PopStateEvent */
+/* global window, PopStateEvent, process */
 import { test, expect } from "@playwright/test";
 import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
@@ -193,6 +193,20 @@ export async function mount(props) {
     ] },
     { id: "orders", label: "Orders", path: props.basename + "/orders" },
     { id: "outside", label: "Outside", path: "https://example.org/" },
+    { id: "programs", label: "Programs", children: [
+      { id: "clinical", label: "Clinical Services", children: [
+        { id: "cataracts", label: "Cataracts Monthly Report", path: props.basename + "/cataracts" },
+        { id: "dental", label: "Dental Care Monthly Report", path: props.basename + "/dental" },
+      ] },
+      { id: "disability", label: "Disability", children: [
+        { id: "disability-monthly", label: "Disability Monthly Report", path: props.basename + "/disability" },
+      ] },
+    ] },
+    { id: "l1", label: "Level 1", children: [{ id: "l2", label: "Level 2", children: [
+      { id: "l3", label: "Level 3", children: [{ id: "l4", label: "Level 4", children: [
+        { id: "l5", label: "Level 5", children: [{ id: "deep", label: "Too deep", path: props.basename + "/deep" }] },
+      ] }] },
+    ] }] },
   ]);
   props.domElement.textContent = "Reports module";
 }
@@ -245,6 +259,23 @@ export async function unmount(props) { props.domElement.textContent = ""; }`,
   await expect(panel.getByRole("link", { name: "Elsewhere" })).toHaveCount(0);
   await expect(panel.getByRole("link", { name: "Outside" })).toHaveCount(0);
   await expect(panel.getByRole("link", { name: "Reports home" })).toHaveCount(0);
+  // Folders nest: top-level ones start open, deeper ones closed until opened.
+  const folder = (name) => panel.getByRole("button", { name, exact: true });
+  await expect(folder("Programs")).toHaveAttribute("aria-expanded", "true");
+  await expect(folder("Clinical Services")).toHaveAttribute("aria-expanded", "false");
+  await expect(panel.getByRole("link", { name: "Cataracts Monthly Report" })).toHaveCount(0);
+  await folder("Clinical Services").click();
+  await panel.getByRole("link", { name: "Cataracts Monthly Report" }).click();
+  await expect(page).toHaveURL(/\/example-reports\/cataracts$/);
+  await expect(panel.getByRole("link", { name: "Cataracts Monthly Report" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await folder("Disability").click();
+  if (process.env.RAIL_SCREENSHOTS)
+    await panel.screenshot({ path: `${process.env.RAIL_SCREENSHOTS}/panel-tree.png` });
+  // Folders more than four levels deep are dropped, and with them the empty folders above.
+  await expect(folder("Level 1")).toHaveCount(0);
 
   await page.evaluate(() => window.__moduleNavigation.clear());
   await expect(panel.getByRole("link", { name: "Reports home" })).toBeVisible();
