@@ -47,7 +47,7 @@ func buildCoreHandlers(deps handlerDependencies) handlers {
 		Health: health,
 		Router: router.HandlerSet{
 			Auth:           auth,
-			Sessions:       sessionfeature.NewHandler(deps.Services.Sessions),
+			Sessions:       sessionfeature.NewHandler(deps.Services.Sessions).WithAudit(deps.Services.Audit),
 			RBAC:           rbacfeature.NewHandler(deps.Services.RBAC),
 			HealthContexts: healthcontextfeature.NewHandler(deps.Services.HealthContexts, deps.Services.Audit),
 			Platform: &platformfeature.Handler{

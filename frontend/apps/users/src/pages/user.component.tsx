@@ -47,6 +47,7 @@ import { USER_ACTIONS_SLOT, UserExtensionActionPanel } from "../components/user-
 import { UserBulkActions } from "./user-bulk-actions.component";
 import { getApiErrorMessage } from "../components/api-error";
 import { DeleteUserModal } from "../components/DeleteUserModal";
+import { UserSessionsPanel } from "../components/UserSessionsPanel";
 
 /* -----------------------------
  * Table headers
@@ -407,6 +408,19 @@ export default function UsersPage() {
                                           <UserAccessPanel
                                             key={`user-access-${user.id}`}
                                             userId={user.id}
+                                          />
+                                        ),
+                                      });
+                                    }}
+                                    onViewSessions={() => {
+                                      openPanel({
+                                        title: `Sessions: ${user.username}`,
+                                        size: "md",
+                                        content: (
+                                          <UserSessionsPanel
+                                            key={`user-sessions-${user.id}`}
+                                            user={user}
+                                            canWrite={canWriteUsers}
                                           />
                                         ),
                                       });

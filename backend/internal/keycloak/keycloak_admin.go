@@ -2917,3 +2917,20 @@ func parseIDFromLocation(location string) (string, error) {
 
 	return id, nil
 }
+
+// LogoutUser ends every session of a user, in every client.
+func (c *KeyAdminClient) LogoutUser(userID string) error {
+	userID = strings.TrimSpace(userID)
+	if userID == "" {
+		return fmt.Errorf("userID is required")
+	}
+	res, err := c.Post(fmt.Sprintf("users/%s/logout", url.PathEscape(userID)), nil)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusNoContent {
+		return fmt.Errorf("logout user failed [%d]", res.StatusCode)
+	}
+	return nil
+}

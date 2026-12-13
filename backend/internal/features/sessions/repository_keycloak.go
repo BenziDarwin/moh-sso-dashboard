@@ -35,6 +35,13 @@ func (r *sessionRepository) GetUserSessions(userId string) ([]keycloak.Session, 
 	return sessions, nil
 }
 
+func (r *sessionRepository) LogoutUser(userID string) error {
+	if userID == "" {
+		return errors.New("userId not provided")
+	}
+	return r.keycloakClient.LogoutUser(userID)
+}
+
 func (r *sessionRepository) LogoutSession(sessionId string) error {
 	if sessionId == "" {
 		return errors.New("userId not provided")

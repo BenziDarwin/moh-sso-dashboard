@@ -11,6 +11,7 @@ type Props = {
   isCurrentUser?: boolean;
   onEdit: () => void;
   onManageRoles: () => void;
+  onViewSessions: () => void;
   onToggleStatus: () => void;
   onResetPassword: () => void;
   /** Shown only to administrators who may delete users. */
@@ -26,6 +27,7 @@ export function UserActionsMenu({
   isCurrentUser = false,
   onEdit,
   onManageRoles,
+  onViewSessions,
   onToggleStatus,
   onResetPassword,
   onDelete,
@@ -42,6 +44,8 @@ export function UserActionsMenu({
       <OverflowMenuItem itemText="Edit user" hasDivider onClick={onEdit} />
 
       <OverflowMenuItem itemText="Manage roles" hasDivider onClick={onManageRoles} />
+
+      <OverflowMenuItem itemText="Sessions" onClick={onViewSessions} />
 
       <OverflowMenuItem
         itemText={

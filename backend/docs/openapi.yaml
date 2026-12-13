@@ -24925,6 +24925,61 @@ paths:
       tags:
         - admin-health-context
       x-go-handler: github.com/moh-sso-dashboard/internal/features/health_context.(*Handler).ReplaceUserAssignments
+  /api/v1/admin/users/{id}/logout:
+    post:
+      description: 'Explicit route permission: users:write. Additional group/system access checks may apply.'
+      operationId: post_api_v1_admin_users_id_logout
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: Admin Logout User
+      tags:
+        - admin-sessions
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/sessions.(*Handler).AdminLogoutUser
+      x-route-permissions:
+        - users:write
   /api/v1/admin/users/{id}/onboarding-email:
     post:
       description: 'Explicit route permission: users:write. Additional group/system access checks may apply.'
@@ -25088,6 +25143,148 @@ paths:
       tags:
         - admin-users
       x-go-handler: github.com/moh-sso-dashboard/internal/features/users.(*Handler).ResetUserPassword
+      x-route-permissions:
+        - users:write
+  /api/v1/admin/users/{id}/sessions:
+    get:
+      description: 'Explicit route permission: users:read. Additional group/system access checks may apply.'
+      operationId: get_api_v1_admin_users_id_sessions
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    items:
+                      $ref: '#/components/schemas/sessions.SessionResponse'
+                    type: array
+                  meta:
+                    properties:
+                      requestId:
+                        type: string
+                    type: object
+                  success:
+                    enum:
+                      - true
+                    type: boolean
+                required:
+                  - success
+                  - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: Admin Get User Sessions
+      tags:
+        - admin-sessions
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/sessions.(*Handler).AdminGetUserSessions
+      x-route-permissions:
+        - users:read
+  /api/v1/admin/users/{id}/sessions/{sessionId}:
+    delete:
+      description: 'Explicit route permission: users:write. Additional group/system access checks may apply.'
+      operationId: delete_api_v1_admin_users_id_sessions_sessionId
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: sessionId
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: Admin Logout User Session
+      tags:
+        - admin-sessions
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/sessions.(*Handler).AdminLogoutUserSession
       x-route-permissions:
         - users:write
   /api/v1/admin/users/{id}/toggle:
@@ -37554,6 +37751,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
           description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
         "429":
           content:
             application/json:
@@ -42097,6 +42300,7 @@ tags:
   - name: admin-notifications
   - name: admin-platform
   - name: admin-rbac
+  - name: admin-sessions
   - name: admin-units
   - name: admin-users
   - name: announcements

@@ -135,3 +135,66 @@ test("Onboarding and verification emails are sent from the row menu", async ({ p
   ]);
   expect(errors).toEqual([]);
 });
+
+test("An administrator ends one of a user's sessions, then signs them out everywhere", async ({
+  page,
+}) => {
+  const sessions = [
+    {
+      id: "session-laptop",
+      ipAddress: "10.0.0.5",
+      start: 1765600000000,
+      lastAccess: 1765610000000,
+      clients: { "uuid-portal": "moh-portal", "uuid-clims": "clims" },
+    },
+    {
+      id: "session-phone",
+      ipAddress: "10.0.0.9",
+      start: 1765601000000,
+      lastAccess: 1765611000000,
+      clients: { "uuid-portal": "moh-portal" },
+    },
+  ];
+  const { errors, requests, openMenu } = await usersPage(page, ({ request, path }) => {
+    const base = `/admin/users/${nurse.id}`;
+    if (path === `${base}/sessions` && request.method() === "GET") return { data: sessions };
+    if (request.method() === "DELETE" && path.startsWith(`${base}/sessions/`)) {
+      sessions.splice(
+        sessions.findIndex((session) => path.endsWith(session.id)),
+        1,
+      );
+      return { status: 204 };
+    }
+    if (request.method() === "POST" && path === `${base}/logout`) {
+      sessions.length = 0;
+      return { status: 204 };
+    }
+    return undefined;
+  });
+
+  await openMenu(nurse.username);
+  await page.getByRole("menuitem", { name: "Sessions" }).click();
+  const table = page.getByRole("table", { name: `Sessions of ${nurse.username}` });
+  await expect(table.getByRole("row")).toHaveCount(3);
+  await expect(table.getByText("clims")).toBeVisible();
+
+  await table
+    .getByRole("row")
+    .filter({ hasText: "10.0.0.9" })
+    .getByRole("button", { name: "End" })
+    .click();
+  await expect(table.getByRole("row")).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Sign out everywhere" }).click();
+  await page
+    .getByRole("dialog", { name: `Sign ${nurse.username} out everywhere?` })
+    .getByRole("button", { name: "Sign out everywhere" })
+    .click();
+  await expect(page.getByText(`${nurse.username} is not signed in anywhere.`)).toBeVisible();
+
+  expect(requests).toEqual([
+    { method: "DELETE", path: `/admin/users/${nurse.id}/sessions/session-phone` },
+    { method: "POST", path: `/admin/users/${nurse.id}/logout` },
+  ]);
+  expect(errors).toEqual([]);
+});

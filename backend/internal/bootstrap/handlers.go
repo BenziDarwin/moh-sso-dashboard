@@ -119,7 +119,7 @@ func buildHandlers(deps handlerDependencies) handlers {
 		deps.Services.StorageLocations,
 		deps.Services.Audit,
 	)
-	sessionHandler := sessionfeature.NewHandler(deps.Services.Sessions)
+	sessionHandler := sessionfeature.NewHandler(deps.Services.Sessions).WithAudit(deps.Services.Audit)
 	dataQualityHandler := dataqualityfeature.NewHandler(deps.Databases.DWH, deps.Databases.DQA, deps.Databases.Primary, deps.AdminKeycloak, deps.Services.Email, deps.Config)
 	announcementHandler := buildAnnouncementsModule(deps)
 
