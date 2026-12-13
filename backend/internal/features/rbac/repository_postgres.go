@@ -842,7 +842,7 @@ func (r *postgresRepository) ListAuditEvents(ctx context.Context, filter AuditFi
 			&event.SystemClientID,
 			&event.RoleName,
 			&event.PermissionKey,
-			&event.Details,
+			jsonColumn{&event.Details},
 			&event.CreatedAt,
 		); err != nil {
 			return nil, err
@@ -969,7 +969,7 @@ func (r *postgresRepository) CreateChangeRequest(ctx context.Context, input Chan
 		&request.Action,
 		&request.ResourceType,
 		&request.ResourceID,
-		&request.Payload,
+		jsonColumn{&request.Payload},
 		&request.RiskLevel,
 		&request.Reason,
 		&request.DecisionNote,
@@ -1024,7 +1024,7 @@ func (r *postgresRepository) UpdateChangeRequestStatus(ctx context.Context, id s
 		&request.Action,
 		&request.ResourceType,
 		&request.ResourceID,
-		&request.Payload,
+		jsonColumn{&request.Payload},
 		&request.RiskLevel,
 		&request.Reason,
 		&request.DecisionNote,
@@ -1300,7 +1300,7 @@ func scanChangeRequest(row changeRequestScanner) (ChangeRequest, error) {
 		&request.Action,
 		&request.ResourceType,
 		&request.ResourceID,
-		&request.Payload,
+		jsonColumn{&request.Payload},
 		&request.RiskLevel,
 		&request.Reason,
 		&request.DecisionNote,
@@ -1367,4 +1367,23 @@ func loadSystem(ctx context.Context, db systemRowQuerier, clientID string, lock 
 		&system.LifecycleStatus, &system.IntegrationType, &system.ContractVersion,
 	)
 	return system, err
+}
+
+// jsonColumn scans a JSON column into a json.RawMessage. Postgres sends
+// details::text and payload::text as text, which database/sql will not store
+// in a json.RawMessage by itself.
+type jsonColumn struct{ target *json.RawMessage }
+
+func (c jsonColumn) Scan(src any) error {
+	switch value := src.(type) {
+	case nil:
+		*c.target = nil
+	case string:
+		*c.target = json.RawMessage(value)
+	case []byte:
+		*c.target = append(json.RawMessage(nil), value...)
+	default:
+		return fmt.Errorf("scan JSON column: unsupported type %T", src)
+	}
+	return nil
 }
