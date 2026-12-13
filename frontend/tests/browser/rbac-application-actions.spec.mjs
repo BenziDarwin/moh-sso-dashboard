@@ -308,3 +308,61 @@ test("An application's manifest is shown with what to fix and can be downloaded"
   expect(file.suggestedFilename()).toBe("alerts.application.yaml");
   expect(errors).toEqual([]);
 });
+
+test("A group is duplicated with its grants and opened", async ({ page }) => {
+  const dhos = {
+    id: "g-1",
+    keycloakGroupId: "kc-1",
+    path: "/dhos",
+    name: "dhos",
+    displayName: "District health officers",
+    enabled: true,
+    memberCount: 12,
+    realmRoles: ["portal-user"],
+    systemRoles: [],
+    permissions: [],
+  };
+  const groups = [dhos];
+  const { errors, requests, main } = await rbacPage(page, ({ request, path }) => {
+    if (path === "/admin/rbac/groups") return { data: groups };
+    if (path === "/admin/rbac/groups/g-1/duplicate" && request.method() === "POST") {
+      const body = request.postDataJSON();
+      const copy = {
+        ...dhos,
+        id: "g-2",
+        keycloakGroupId: undefined,
+        memberCount: 0,
+        path: body.path,
+        name: "acting-dhos",
+        displayName: body.displayName,
+      };
+      groups.push(copy);
+      return { status: 201, json: { success: true, data: copy } };
+    }
+    if (path.startsWith("/admin/rbac/groups/") && path.endsWith("/members")) return { data: [] };
+    return undefined;
+  });
+
+  await main.getByRole("button", { name: "Portal-wide" }).click();
+  await main.getByRole("tab", { name: "Groups", exact: true }).click();
+  await main.getByRole("button", { name: "Duplicate", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Duplicate District health officers" });
+  const path = dialog.getByRole("textbox", { name: "Path of the copy" });
+  await expect(path).toHaveValue("/dhos-copy");
+  await path.fill("/dhos");
+  await expect(dialog.getByRole("button", { name: "Duplicate", exact: true })).toBeDisabled();
+  await path.fill("acting-dhos");
+  await dialog.getByRole("textbox", { name: "Display name" }).fill("Acting DHOs");
+  await dialog.getByRole("button", { name: "Duplicate", exact: true }).click();
+  await expect(page.getByText("Group duplicated")).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Acting DHOs" })).toBeVisible();
+
+  expect(requests).toEqual([
+    {
+      method: "POST",
+      path: "/admin/rbac/groups/g-1/duplicate",
+      body: { path: "/acting-dhos", displayName: "Acting DHOs" },
+    },
+  ]);
+  expect(errors).toEqual([]);
+});

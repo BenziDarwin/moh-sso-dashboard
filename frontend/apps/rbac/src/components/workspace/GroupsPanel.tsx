@@ -7,6 +7,7 @@ import { useListUsersQuery } from "@moh-sso/users";
 import { useListRbacGroupsQuery, useUpsertRbacGroupMutation } from "../../api";
 import type { RbacSystem } from "../../types";
 import { ActionError, useUnsavedGuard } from "./feedback";
+import { DuplicateGroupModal } from "./DuplicateGroupModal";
 import { GroupDetail } from "./GroupDetail";
 import { getApiErrorMessage, pluralize, type PermissionCategory } from "./workspace-helpers";
 
@@ -33,6 +34,7 @@ export function GroupsPanel({
   const [path, setPath] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [duplicating, setDuplicating] = useState(false);
 
   const selectedGroup = groups.find((group) => group.id === selectedGroupId) ?? groups[0];
   const query = search.trim().toLowerCase();
@@ -156,12 +158,27 @@ export function GroupsPanel({
               categories={categories}
               canWriteRoles={canWriteRoles}
               canWritePermissions={canWritePermissions}
+              onDuplicate={
+                canWriteRoles && canWritePermissions ? () => setDuplicating(true) : undefined
+              }
             />
           ) : (
             <p className="rbac-empty">No groups have been synced or created yet.</p>
           )}
         </div>
       </div>
+      <DuplicateGroupModal
+        group={duplicating && selectedGroup ? selectedGroup : null}
+        onClose={() => setDuplicating(false)}
+        onDuplicated={(copy) => {
+          setDuplicating(false);
+          setSelectedGroupId(copy.id);
+          toast.success({
+            title: "Group duplicated",
+            subtitle: `${copy.path} has the same grants and no members.`,
+          });
+        }}
+      />
     </section>
   );
 }

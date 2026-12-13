@@ -20,7 +20,7 @@ import {
   Tag,
   TextInput,
 } from "@carbon/react";
-import { Add, Renew, TrashCan } from "@carbon/react/icons";
+import { Add, Copy, Renew, TrashCan } from "@carbon/react/icons";
 import { PermissionGuard, PERMISSIONS, useToast } from "@moh-sso/framework";
 import { type User } from "@moh-sso/users";
 
@@ -49,6 +49,8 @@ type GroupDetailProps = {
   categories: PermissionCategory[];
   canWriteRoles: boolean;
   canWritePermissions: boolean;
+  /** Offers Duplicate when set. */
+  onDuplicate?: () => void;
 };
 
 const groupTabs = ["Members", "Role mappings", "Direct permissions"] as const;
@@ -66,7 +68,21 @@ export function GroupDetail(props: GroupDetailProps) {
           <h3>{groupName}</h3>
           <code>{group.path}</code>
         </div>
-        <Tag type={group.enabled ? "green" : "gray"}>{group.enabled ? "Enabled" : "Disabled"}</Tag>
+        <div className="rbac-group-detail__actions">
+          <Tag type={group.enabled ? "green" : "gray"}>
+            {group.enabled ? "Enabled" : "Disabled"}
+          </Tag>
+          {props.onDuplicate && (
+            <Button
+              kind="ghost"
+              size="sm"
+              renderIcon={Copy}
+              onClick={() => void guard(() => props.onDuplicate?.())}
+            >
+              Duplicate
+            </Button>
+          )}
+        </div>
       </div>
       <Tabs
         selectedIndex={tab}

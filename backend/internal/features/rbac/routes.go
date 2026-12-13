@@ -69,6 +69,7 @@ func RegisterAdminRoutes(admin *gin.RouterGroup, handler *Handler, limiter *rate
 		rbac.POST("/groups", middleware.RequirePermission(authz.PermissionRBACRolesWrite), sensitiveWriteLimit, handler.UpsertGroup)
 		rbac.GET("/groups/:groupId", middleware.RequirePermission(authz.PermissionRBACRead), handler.GetGroup)
 		rbac.PUT("/groups/:groupId", middleware.RequirePermission(authz.PermissionRBACRolesWrite), sensitiveWriteLimit, handler.UpsertGroup)
+		rbac.POST("/groups/:groupId/duplicate", middleware.RequireAllPermissions(authz.PermissionRBACRolesWrite, authz.PermissionRBACPermissionsWrite), sensitiveWriteLimit, handler.DuplicateGroup)
 		rbac.GET("/groups/:groupId/members", middleware.RequirePermission(authz.PermissionRBACRead), handler.ListGroupMembers)
 		rbac.POST("/groups/:groupId/members", middleware.RequirePermission(authz.PermissionRBACRolesWrite), sensitiveWriteLimit, handler.AddGroupMember)
 		rbac.PUT("/groups/:groupId/members", middleware.RequirePermission(authz.PermissionRBACRolesWrite), sensitiveWriteLimit, handler.ReplaceGroupMembers)

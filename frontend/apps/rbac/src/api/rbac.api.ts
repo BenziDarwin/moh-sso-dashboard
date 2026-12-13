@@ -270,6 +270,24 @@ export const rbacApi = baseApi.injectEndpoints({
         { type: "RbacAudit", id: "LIST" },
       ],
     }),
+    duplicateRbacGroup: builder.mutation<
+      RbacGroup,
+      { groupId: string; path: string; displayName: string }
+    >({
+      query: ({ groupId, ...body }) => ({
+        url: `${base}/groups/${encodeURIComponent(groupId)}/duplicate`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: (res: ApiEnvelope<RbacGroup>) => res.data,
+      invalidatesTags: (_result, error) =>
+        error
+          ? []
+          : [
+              { type: "RbacGroup", id: "LIST" },
+              { type: "RbacAudit", id: "LIST" },
+            ],
+    }),
     addRbacGroupMember: builder.mutation<
       RbacGroupMembersSyncResult,
       { groupId: string; data: RbacAddGroupMemberPayload }
@@ -703,6 +721,7 @@ export const {
   useTransitionRbacSystemMutation,
   useDeleteRbacSystemMutation,
   useDuplicateRbacSystemMutation,
+  useDuplicateRbacGroupMutation,
   useExportRbacSystemManifestQuery,
   useUpdateSystemRoleMutation,
   useUpsertRbacGroupMutation,

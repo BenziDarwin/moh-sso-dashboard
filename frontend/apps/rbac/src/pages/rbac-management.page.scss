@@ -376,6 +376,12 @@
   min-width: 0;
 }
 
+.rbac-group-detail__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--cds-spacing-03, 0.5rem);
+}
+
 .rbac-split__detail-header {
   display: flex;
   flex-wrap: wrap;
