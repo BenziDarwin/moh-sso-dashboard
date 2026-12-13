@@ -12,13 +12,21 @@ export function PwaLifecycle() {
   const toast = useToast();
   const updateRef = useRef<((reloadPage?: boolean) => Promise<void>) | null>(null);
   const installPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+  const updateOffered = useRef(false);
 
+  // Register the service worker once. Registering again (on a re-render) makes
+  // a waiting worker report onNeedRefresh again, which re-showed the toast.
   useEffect(() => {
+    if (updateRef.current) return;
     updateRef.current = registerSW({
       immediate: false,
       onNeedRefresh() {
+        if (updateOffered.current) return;
+        updateOffered.current = true;
         window.dispatchEvent(new CustomEvent("portal:pwa-update-available"));
-        toast.info({
+        toastRef.current.info({
           title: "A new portal version is available",
           subtitle: "Refresh to load the latest application files.",
           timeout: 0,
@@ -34,7 +42,7 @@ export function PwaLifecycle() {
       },
       onOfflineReady() {
         window.dispatchEvent(new CustomEvent("portal:pwa-offline-ready"));
-        toast.success({
+        toastRef.current.success({
           title: "Portal is ready for offline fallback",
           subtitle: "Live services still require a network connection.",
         });
@@ -43,7 +51,7 @@ export function PwaLifecycle() {
         console.error("PWA service worker registration failed", error);
       },
     });
-  }, [toast]);
+  }, []);
 
   useEffect(() => {
     const handleBeforeInstallPrompt = (event: Event) => {
