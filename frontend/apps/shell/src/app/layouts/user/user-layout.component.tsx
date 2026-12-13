@@ -41,7 +41,8 @@ export default function UserLayout() {
     [rail, active],
   );
   // Every application with pages is a folder in the panel, as in the previous
-  // side navigation; the open one starts expanded.
+  // side navigation; the open one starts expanded. Home and other pages that
+  // belong to no application show the rail alone.
   const folders = useMemo(
     () => panelApps([...rail.apps, ...rail.extensions, ...rail.more]),
     [rail],
@@ -51,7 +52,7 @@ export default function UserLayout() {
   // stored by the previous side navigation must not hide the panel for good.
   const navigation = useShellNavigation(USER_SIDENAV_STORAGE_KEY, true);
   const drawerOpen = navigation.compact && navigation.visible;
-  const panelShown = folders.length > 0;
+  const panelShown = Boolean(active) && folders.length > 0;
   const navigationRef = useRef<HTMLDivElement | null>(null);
   useFocusTrap({ active: drawerOpen, containerRef: navigationRef });
   const closeDrawer = navigation.compact ? () => navigation.setVisible(false) : undefined;
