@@ -1,6 +1,18 @@
 import { API, baseApi } from "@moh-sso/framework";
 import type { Client, CreateClientPayload, UpdateClientPayload } from "@moh-sso/framework";
 
+/** A sign-in session that used a client. */
+export type ClientSession = {
+  id: string;
+  userId: string;
+  username: string;
+  ipAddress: string;
+  start: number;
+  lastAccess: number;
+  /** Client IDs the session signed in to. */
+  clients: string[];
+};
+
 type ApiEnvelope<T> = {
   success: boolean;
   data: T;
@@ -96,6 +108,24 @@ export const clientsApi = baseApi.injectEndpoints({
     }),
 
     /* --------------------------------
+     * Sessions that used the client
+     * -------------------------------- */
+    listClientSessions: builder.query<ClientSession[], string>({
+      query: (id) => ({ url: `${API.clients.byId(id)}/sessions`, credentials: "include" }),
+      transformResponse: (res: { data: ClientSession[] }) => res.data ?? [],
+      providesTags: (_r, _e, id) => [{ type: "Client", id: `sessions:${id}` }],
+    }),
+    endClientSessions: builder.mutation<{ ended: number; failed: number }, string>({
+      query: (id) => ({
+        url: `${API.clients.byId(id)}/logout`,
+        method: "POST",
+        credentials: "include",
+      }),
+      transformResponse: (res: { data: { ended: number; failed: number } }) => res.data,
+      invalidatesTags: (_r, _e, id) => [{ type: "Client", id: `sessions:${id}` }],
+    }),
+
+    /* --------------------------------
      * Rotate secret (confidential clients)
      * -------------------------------- */
     rotateClientSecret: builder.mutation<{ clientId: string; secret: string }, string>({
@@ -133,4 +163,6 @@ export const {
   useToggleClientMutation,
   useDeleteClientMutation,
   useRotateClientSecretMutation,
+  useListClientSessionsQuery,
+  useEndClientSessionsMutation,
 } = clientsApi;

@@ -106,3 +106,53 @@ test("A confidential client's secret is rotated and shown once", async ({ page }
   expect(requests).toEqual([{ method: "POST", path: `/clients/${clims.id}/secret` }]);
   expect(errors).toEqual([]);
 });
+
+test("A client's sessions are listed and everyone is signed out", async ({ page }) => {
+  const sessions = [
+    {
+      id: "s1",
+      userId: "u1",
+      username: "nurse.akello",
+      ipAddress: "10.0.0.5",
+      start: 1765600000000,
+      lastAccess: 1765610000000,
+      clients: ["clims", "moh-portal"],
+    },
+    {
+      id: "s2",
+      userId: "u2",
+      username: "dr.okello",
+      ipAddress: "10.0.0.9",
+      start: 1765601000000,
+      lastAccess: 1765611000000,
+      clients: ["clims"],
+    },
+  ];
+  const { errors, requests, openMenu } = await clientsPage(page, ({ request, path }) => {
+    if (request.method() === "GET" && path === `/clients/${clims.id}/sessions`)
+      return { data: sessions };
+    if (request.method() === "POST" && path === `/clients/${clims.id}/logout`) {
+      const ended = sessions.length;
+      sessions.length = 0;
+      return { data: { ended, failed: 0 } };
+    }
+    return undefined;
+  });
+
+  await openMenu("CLIMS");
+  await page.getByRole("menuitem", { name: "Sessions" }).click();
+  const table = page.getByRole("table", { name: "Sessions using clims" });
+  await expect(table.getByRole("row")).toHaveCount(3);
+  await expect(table.getByText("dr.okello")).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign everyone out" }).click();
+  await page
+    .getByRole("dialog", { name: "Sign everyone out of clims?" })
+    .getByRole("button", { name: "Sign everyone out" })
+    .click();
+  await expect(page.getByText("2 sessions that used clims were ended.")).toBeVisible();
+  await expect(page.getByText("Nobody is signed in to clims.")).toBeVisible();
+
+  expect(requests).toEqual([{ method: "POST", path: `/clients/${clims.id}/logout` }]);
+  expect(errors).toEqual([]);
+});

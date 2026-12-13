@@ -1028,6 +1028,27 @@ components:
         name:
           type: string
       type: object
+    clients.ClientSession:
+      properties:
+        clients:
+          items:
+            type: string
+          type: array
+        id:
+          type: string
+        ipAddress:
+          type: string
+        lastAccess:
+          format: int64
+          type: integer
+        start:
+          format: int64
+          type: integer
+        userId:
+          type: string
+        username:
+          type: string
+      type: object
     clients.CreateClientRequest:
       properties:
         adminUrl:
@@ -1096,6 +1117,15 @@ components:
           items:
             type: string
           type: array
+      type: object
+    clients.EndedSessions:
+      properties:
+        ended:
+          format: int64
+          type: integer
+        failed:
+          format: int64
+          type: integer
       type: object
     clients.ProtocolMapper:
       properties:
@@ -27302,6 +27332,80 @@ paths:
       x-go-handler: github.com/moh-sso-dashboard/internal/features/clients.(*Handler).UpdateClient
       x-route-permissions:
         - clients:write
+  /api/v1/clients/{id}/logout:
+    post:
+      description: 'Explicit route permission: clients:write. Additional group/system access checks may apply.'
+      operationId: post_api_v1_clients_id_logout
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/clients.EndedSessions'
+                  meta:
+                    properties:
+                      requestId:
+                        type: string
+                    type: object
+                  success:
+                    enum:
+                      - true
+                    type: boolean
+                required:
+                  - success
+                  - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: End Client Sessions
+      tags:
+        - clients
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/clients.(*Handler).EndClientSessions
+      x-route-permissions:
+        - clients:write
   /api/v1/clients/{id}/roles:
     get:
       description: 'Explicit route permission: clients:read. Additional group/system access checks may apply.'
@@ -27458,6 +27562,82 @@ paths:
       x-go-handler: github.com/moh-sso-dashboard/internal/features/clients.(*Handler).RotateClientSecret
       x-route-permissions:
         - clients:write
+  /api/v1/clients/{id}/sessions:
+    get:
+      description: 'Explicit route permission: clients:read. Additional group/system access checks may apply.'
+      operationId: get_api_v1_clients_id_sessions
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    items:
+                      $ref: '#/components/schemas/clients.ClientSession'
+                    type: array
+                  meta:
+                    properties:
+                      requestId:
+                        type: string
+                    type: object
+                  success:
+                    enum:
+                      - true
+                    type: boolean
+                required:
+                  - success
+                  - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: List Client Sessions
+      tags:
+        - clients
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/clients.(*Handler).ListClientSessions
+      x-route-permissions:
+        - clients:read
   /api/v1/clients/{id}/toggle:
     patch:
       description: 'Explicit route permission: clients:write. Additional group/system access checks may apply.'

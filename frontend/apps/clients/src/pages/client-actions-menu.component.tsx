@@ -9,6 +9,7 @@ type Props = {
   onToggleStatus: () => void;
   /** Shown only to administrators who may delete clients. */
   onDelete?: () => void;
+  onViewSessions?: () => void;
   /** Offered for confidential clients, to administrators with clients:write. */
   onRotateSecret?: () => void;
 };
@@ -17,6 +18,7 @@ export function ClientActionsMenu({
   client,
   onEdit,
   onToggleStatus,
+  onViewSessions,
   onRotateSecret,
   onDelete,
 }: Props) {
@@ -39,6 +41,16 @@ export function ClientActionsMenu({
       }}
     >
       <OverflowMenuItem itemText="Edit client" hasDivider onClick={handleEdit} />
+
+      {onViewSessions && (
+        <OverflowMenuItem
+          itemText="Sessions"
+          onClick={(event: MouseEvent<HTMLElement>) => {
+            event.stopPropagation();
+            onViewSessions();
+          }}
+        />
+      )}
 
       <OverflowMenuItem
         itemText={client.enabled ? "Disable client" : "Enable client"}
