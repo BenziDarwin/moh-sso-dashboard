@@ -13,7 +13,7 @@ import { useModuleNavigation } from "@/app/microfrontends/moduleNavigation";
 
 import { useShellNavigation } from "../useShellNavigation";
 import { PanelRouteReset } from "../PanelRouteReset";
-import { AppNavPanel, panelApps } from "./AppNavPanel";
+import { AppNavPanel, hasPanelPages } from "./AppNavPanel";
 import { AppRail } from "./AppRail";
 import { buildRailApps, findActiveRailApp } from "./railApps";
 import "./user-layout.scss";
@@ -42,27 +42,21 @@ export default function UserLayout() {
         : rail,
     [rail, active],
   );
-  // Every application with pages is a folder in the panel, as in the previous
-  // side navigation; the open one starts expanded. Home and other pages that
-  // belong to no application show the rail alone.
+  // The panel lists the open application's pages; other applications stay in the
+  // rail. Home and other pages that belong to no application show the rail alone.
   // A hosted module can replace its manifest pages with a menu for the signed-in person.
   const moduleMenus = useModuleNavigation();
-  const folders = useMemo(
-    () =>
-      panelApps(
-        [...rail.apps, ...rail.extensions, ...rail.more].map((app) => {
-          const menu = moduleMenus.get(app.id);
-          return menu ? { ...app, navigation: menu } : app;
-        }),
-      ),
-    [rail, moduleMenus],
-  );
+  const panelApp = useMemo(() => {
+    if (!active) return undefined;
+    const menu = moduleMenus.get(active.id);
+    const app = menu ? { ...active, navigation: menu } : active;
+    return hasPanelPages(app) ? app : undefined;
+  }, [active, moduleMenus]);
   // Opens the drawer that holds the rail and the panel on narrow screens. Wide
   // screens always show both: the rail has no collapsed state, and a preference
   // stored by the previous side navigation must not hide the panel for good.
   const navigation = useShellNavigation(USER_SIDENAV_STORAGE_KEY, true);
   const drawerOpen = navigation.compact && navigation.visible;
-  const panelShown = Boolean(active) && folders.length > 0;
   const navigationRef = useRef<HTMLDivElement | null>(null);
   useFocusTrap({ active: drawerOpen, containerRef: navigationRef });
   const closeDrawer = navigation.compact ? () => navigation.setVisible(false) : undefined;
@@ -70,7 +64,7 @@ export default function UserLayout() {
 
   const layoutClassName = [
     "user-layout app-side-panel-layout",
-    panelShown ? "user-layout--with-panel" : "",
+    panelApp ? "user-layout--with-panel" : "",
     navigation.compact ? "user-layout--compact" : "",
     drawerOpen ? "user-layout--drawer-open" : "",
   ]
@@ -102,10 +96,9 @@ export default function UserLayout() {
               hrefPrefix={hrefPrefix}
               onNavigate={closeDrawer}
             />
-            {panelShown ? (
+            {panelApp ? (
               <AppNavPanel
-                apps={folders}
-                active={active}
+                app={panelApp}
                 pathname={pathname}
                 hrefPrefix={hrefPrefix}
                 onNavigate={closeDrawer}

@@ -160,7 +160,7 @@ The microfrontend-specific ones:
 
 ### Side panel pages
 
-The side panel lists the manifest's `navigation` under the module's folder. A module
+While the module is open, the side panel lists the manifest's `navigation`. A module
 whose pages depend on who is signed in to it (roles of its own) can replace them at
 run time with `props.navigation.set(items)`: each item has an `id`, a `label`, and a
 `path` under `basename`, or `children` for a labelled group of pages (one level).
