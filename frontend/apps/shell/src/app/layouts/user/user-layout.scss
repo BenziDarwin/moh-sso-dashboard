@@ -220,48 +220,141 @@
   padding: 0.75rem 0;
 }
 
-.app-nav-panel__link {
-  position: relative;
-  display: block;
-  padding-top: 0.875rem;
-  padding-right: 1rem;
-  padding-bottom: 0.875rem;
-  font-size: 1rem;
-  line-height: 1.375rem;
-  color: var(--cds-text-primary, #161616);
-  text-decoration: none;
+/*
+ * The panel's pages as a tree. Each level indents by one column (--tree-step),
+ * so a folder's items sit under its icon, with the +/- box or the dotted
+ * connector in the first column and the folder or page icon in the second.
+ */
+.app-nav-tree {
+  --tree-step: 1.25rem;
+  --tree-inset: 0.75rem;
+  /* Space above and below a row; the guides meet the middle of its first line. */
+  --tree-row-pad: 0.5rem;
+  --tree-row-middle: calc(var(--tree-row-pad) + 0.75rem);
+  --tree-guide: 1px dotted var(--cds-border-strong-01, #8d8d8d);
 }
 
-.app-nav-panel__link:hover {
+.app-nav-tree__item {
+  position: relative;
+}
+
+.app-nav-tree__row {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  padding: var(--tree-row-pad) var(--tree-inset) var(--tree-row-pad)
+    calc(var(--tree-inset) + var(--depth, 0) * var(--tree-step));
+  border: 0;
+  background: transparent;
+  color: var(--cds-text-primary, #161616);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.app-nav-tree__row:hover {
   background: var(--cds-layer-hover-01, #f2f4f8);
 }
 
-.app-nav-panel__link:focus-visible {
+.app-nav-tree__row:focus-visible {
   outline: 2px solid var(--cds-focus, #0f62fe);
   outline-offset: -2px;
 }
 
-.app-nav-panel__link--active {
-  background: #edf5ff;
-  color: var(--cds-link-primary, #0f62fe);
+.app-nav-tree__toggle,
+.app-nav-tree__connector {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 var(--tree-step);
+  height: 1.5rem;
+}
+
+/* The +/- box: a minus when open, a plus when closed. */
+.app-nav-tree__toggle::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.6875rem;
+  height: 0.6875rem;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  border: 1px solid var(--cds-border-strong-01, #8d8d8d);
+  background:
+    linear-gradient(currentColor, currentColor) center / 0.3125rem 1px no-repeat,
+    var(--cds-layer-01, #fff);
+}
+
+.app-nav-tree__folder[aria-expanded="false"] .app-nav-tree__toggle::before {
+  background:
+    linear-gradient(currentColor, currentColor) center / 0.3125rem 1px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1px 0.3125rem no-repeat,
+    var(--cds-layer-01, #fff);
+}
+
+.app-nav-tree__icon {
+  flex: 0 0 var(--tree-step);
+  width: var(--tree-step);
+  height: var(--tree-step);
+  margin-top: 0.125rem;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+
+.app-nav-tree__icon--folder {
+  fill: #fddc69;
+  stroke: #b28600;
+}
+
+.app-nav-tree__icon--page {
+  fill: var(--cds-layer-01, #fff);
+  stroke: var(--cds-icon-secondary, #6f6f6f);
+}
+
+.app-nav-tree__label {
+  flex: 1;
+  min-width: 0;
+  margin-left: 0.375rem;
+  padding: 0 0.25rem;
+  border-radius: 2px;
+  overflow-wrap: anywhere;
+}
+
+.app-nav-tree__page--current .app-nav-tree__label {
+  background: var(--cds-highlight, #d0e2ff);
   font-weight: 600;
 }
 
-.app-nav-panel__link--active::before {
+/*
+ * Dotted guides inside a folder: a line down the first column from the folder's
+ * icon, stopping at the last item, and a short line across to each item.
+ */
+.app-nav-tree__children > .app-nav-tree__item::before,
+.app-nav-tree__children > .app-nav-tree__item::after {
   content: "";
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  background: var(--cds-border-interactive, #0f62fe);
+  left: calc(var(--tree-inset) + (var(--depth) + 0.5) * var(--tree-step));
+  pointer-events: none;
 }
 
-.app-nav-panel__group-label {
-  display: block;
-  padding-top: 1.25rem;
-  padding-bottom: 0.375rem;
-  font-size: 0.875rem;
-  line-height: 1.125rem;
-  color: var(--cds-text-secondary, #525252);
+.app-nav-tree__children > .app-nav-tree__item::before {
+  top: 0;
+  bottom: 0;
+  border-left: var(--tree-guide);
+}
+
+.app-nav-tree__children > .app-nav-tree__item:last-child::before {
+  bottom: auto;
+  height: var(--tree-row-middle);
+}
+
+.app-nav-tree__children > .app-nav-tree__item::after {
+  top: var(--tree-row-middle);
+  width: calc(var(--tree-step) / 2);
+  border-top: var(--tree-guide);
 }
 
 /* ---------------------------------------------------------------------------

@@ -8,7 +8,7 @@ export type HostNavigationItem = {
   label: string;
   /** Under the module's `basename`; omitted for a group. */
   path?: string;
-  /** The pages of a group, one level deep. */
+  /** A folder's pages and folders; folders nest up to four levels deep. */
   children?: HostNavigationItem[];
 };
 

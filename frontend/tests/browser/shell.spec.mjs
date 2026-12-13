@@ -418,9 +418,7 @@ test("grouped external applications retain their new-tab launch behavior", async
   await expect(menu).toHaveCount(0);
 });
 
-test("nested groups in the application panel share label columns at every level", async ({
-  page,
-}) => {
+test("the application panel is a tree whose levels line up", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await fixture(page, {
     ...user,
@@ -469,26 +467,36 @@ test("nested groups in the application panel share label columns at every level"
   });
   await page.goto("/apps/dwh/data-validation");
   const nav = page.getByRole("navigation", { name: "Application navigation" });
-  const labelX = (row) =>
-    row.evaluate((element) => {
-      const style = globalThis.getComputedStyle(element);
-      return element.getBoundingClientRect().x + Number.parseFloat(style.paddingLeft);
-    });
   const page_ = (name) => nav.getByRole("link", { name, exact: true });
-  const group = (name) => nav.locator(".app-nav-panel__group-label", { hasText: name });
-  // A top-level group's label and pages line up with the other pages.
-  const column = await labelX(page_("Data Validation"));
-  for (const row of [group("Issue Tracking"), page_("Issue Summary"), group("Self Service")]) {
-    expect(Math.abs((await labelX(row)) - column)).toBeLessThan(1);
+  const folder = (name) => nav.getByRole("button", { name, exact: true });
+  const labelX = async (row) => (await row.locator(".app-nav-tree__label").boundingBox()).x;
+  const iconX = async (row) => (await row.locator(".app-nav-tree__icon").boundingBox()).x;
+  // Top-level folders start open; deeper ones open when asked.
+  await expect(folder("eService Requests")).toHaveAttribute("aria-expanded", "false");
+  await folder("eService Requests").click();
+  const levels = [
+    [page_("Data Validation"), folder("Issue Tracking"), folder("Self Service")],
+    [page_("Issue Summary"), page_("My Timesheet"), folder("eService Requests")],
+    [page_("Service Access"), page_("Equipment Request")],
+  ];
+  // Every row of a level shares its icon and label columns, folders and pages alike,
+  // and each level indents by one column: a folder's items sit under its icon.
+  const columns = [];
+  for (const rows of levels) {
+    const [first] = rows;
+    const label = await labelX(first);
+    const icon = await iconX(first);
+    for (const row of rows) {
+      expect(Math.abs((await labelX(row)) - label)).toBeLessThan(1);
+      expect(Math.abs((await iconX(row)) - icon)).toBeLessThan(1);
+    }
+    columns.push({ label, icon });
   }
-  expect(Math.abs((await labelX(group("eService Requests"))) - column)).toBeLessThan(1);
-  // A deeper group's pages indent, together.
-  const access = page_("Service Access");
-  const equipment = page_("Equipment Request");
-  expect(Math.abs((await labelX(access)) - (await labelX(equipment)))).toBeLessThan(1);
-  expect(await labelX(access)).toBeGreaterThan(column);
+  for (let level = 1; level < columns.length; level += 1) {
+    expect(Math.abs(columns[level].label - columns[level - 1].label - 20)).toBeLessThan(1);
+  }
   const bounds = await nav.boundingBox();
-  for (const row of [group("Self Service"), access, equipment]) {
+  for (const row of levels.flat()) {
     const box = await row.boundingBox();
     expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
   }

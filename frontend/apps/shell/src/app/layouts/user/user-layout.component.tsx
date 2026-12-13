@@ -98,6 +98,7 @@ export default function UserLayout() {
             />
             {panelApp ? (
               <AppNavPanel
+                key={panelApp.id}
                 app={panelApp}
                 pathname={pathname}
                 hrefPrefix={hrefPrefix}
