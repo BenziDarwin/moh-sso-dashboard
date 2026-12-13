@@ -31,6 +31,48 @@ function devtoolsPanelPlugin(): Plugin {
   };
 }
 
+// Dev server only. A built portal inlines its import map into index.html
+// (scripts/inline-import-map.mjs), and hosted modules get React and the other
+// shared libraries from it. The dev server serves the page without one, so a
+// hosted module failed with "Failed to resolve module specifier". This maps each
+// shared library to the copy Vite pre-bundled for the shell (optimizeDeps), so a
+// module on a local portal shares the shell's React, as it does in production.
+// It goes first in <head>: a map added after a module script starts loading is
+// ignored by browsers that allow only one.
+function devImportMapPlugin(): Plugin {
+  return {
+    name: "portal-dev-import-map",
+    apply: "serve",
+    transformIndexHtml: {
+      order: "pre",
+      async handler(html, { server }) {
+        if (!server) return html;
+        const { root } = server.config;
+        const imports: Record<string, string> = {};
+        for (const name of Object.keys(sharedImportMap)) {
+          if (name.startsWith("@moh-sso/")) continue;
+          const resolved = await server.environments.client.pluginContainer.resolveId(name);
+          if (!resolved || resolved.external) continue;
+          imports[name] = resolved.id.startsWith(`${root}/`)
+            ? resolved.id.slice(root.length)
+            : `/@fs${resolved.id}`;
+        }
+        return {
+          html,
+          tags: [
+            {
+              tag: "script",
+              attrs: { type: "importmap" },
+              children: JSON.stringify({ imports }),
+              injectTo: "head-prepend",
+            },
+          ],
+        };
+      },
+    },
+  };
+}
+
 function readEnvLocalOverrides(localEnvPath: string): Record<string, string> {
   if (!existsSync(localEnvPath)) {
     return {};
@@ -313,6 +355,7 @@ export default defineConfig(({ mode }) => {
   plugins: [
     ...(modules.source === "npm" ? [npmModulePlugin(modules)] : []),
     devtoolsPanelPlugin(),
+    devImportMapPlugin(),
     {
       name: "portal-base-redirect",
       configureServer(server) {
