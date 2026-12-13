@@ -81,6 +81,20 @@ export const identitySyncApi = baseApi.injectEndpoints({
         { type: "IdentitySync", id: `identities:${clientId}` },
       ],
     }),
+    removeServiceIdentity: builder.mutation<
+      void,
+      { clientId: string; oauthClientId: string; reason: string }
+    >({
+      query: ({ clientId, oauthClientId, reason }) => ({
+        url: `${identitiesBase(clientId)}/${encodeURIComponent(oauthClientId)}`,
+        method: "DELETE",
+        body: { reason },
+      }),
+      transformResponse: () => undefined,
+      invalidatesTags: (_r, _e, { clientId }) => [
+        { type: "IdentitySync", id: `identities:${clientId}` },
+      ],
+    }),
     checkIdentitySyncNetwork: builder.mutation<
       IdentitySyncNetworkReport,
       { clientId: string; origin?: string }
@@ -193,6 +207,7 @@ export const {
   useListPlatformScopesQuery,
   useResolveServiceAccountMutation,
   useSaveServiceIdentityMutation,
+  useRemoveServiceIdentityMutation,
   useListIdentitySyncRunsQuery,
   useStartIdentitySyncRunMutation,
   useGetIdentitySyncRunQuery,

@@ -4443,6 +4443,13 @@ components:
         - subject
         - reason
       type: object
+    platform.IdentityRemoveInput:
+      properties:
+        reason:
+          type: string
+      required:
+        - reason
+      type: object
     platform.IdentitySyncApplyInput:
       properties:
         resume:
@@ -16813,6 +16820,94 @@ paths:
         - admin-platform
       x-go-handler: github.com/moh-sso-dashboard/internal/features/platform.(*Handler).ListIdentities
   /api/v1/admin/platform/applications/{clientId}/identities/{oauthClientId}:
+    delete:
+      operationId: delete_api_v1_admin_platform_applications_clientId_identities_oauthClientId
+      parameters:
+        - in: path
+          name: clientId
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: oauthClientId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/platform.IdentityRemoveInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    properties:
+                      applicationId:
+                        type: string
+                      clientId:
+                        type: string
+                      removed:
+                        type: boolean
+                    type: object
+                  meta:
+                    properties:
+                      requestId:
+                        type: string
+                    type: object
+                  success:
+                    enum:
+                      - true
+                    type: boolean
+                required:
+                  - success
+                  - data
+                type: object
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Error response; error.code identifies the failure.
+      summary: Remove Identity
+      tags:
+        - admin-platform
+      x-go-handler: github.com/moh-sso-dashboard/internal/features/platform.(*Handler).RemoveIdentity
     put:
       operationId: put_api_v1_admin_platform_applications_clientId_identities_oauthClientId
       parameters:

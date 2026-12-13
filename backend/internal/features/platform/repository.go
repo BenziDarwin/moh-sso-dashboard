@@ -12,6 +12,8 @@ type Repository interface {
 	GetNotification(context.Context, string, string) (NotificationStatus, error)
 	ResolveIdentity(context.Context, Token) (Principal, error)
 	SaveIdentity(context.Context, string, string, string, IdentityInput) (Identity, error)
+	// RemoveIdentity unbinds a machine client: application, client, actor, reason.
+	RemoveIdentity(context.Context, string, string, string, string) error
 	ListIdentities(context.Context, string) ([]Identity, error)
 	UserAccess(context.Context, string, Token) (UserAccess, error)
 }

@@ -4,6 +4,7 @@ import {
   Checkbox,
   InlineLoading,
   InlineNotification,
+  Modal,
   Table,
   TableBody,
   TableCell,
@@ -14,11 +15,12 @@ import {
   TextInput,
   Toggle,
 } from "@carbon/react";
-import { Add, Edit, Save } from "@carbon/react/icons";
+import { Add, Edit, Save, TrashCan } from "@carbon/react/icons";
 
 import {
   useListPlatformScopesQuery,
   useListServiceIdentitiesQuery,
+  useRemoveServiceIdentityMutation,
   useResolveServiceAccountMutation,
   useSaveServiceIdentityMutation,
 } from "../api";
@@ -82,7 +84,10 @@ function ServiceIdentitiesCard({ clientId }: { clientId: string }) {
   const { data: catalogue, error: catalogueError } = useListPlatformScopesQuery();
   const [resolve, { isLoading: resolving }] = useResolveServiceAccountMutation();
   const [save, { isLoading: saving }] = useSaveServiceIdentityMutation();
+  const [remove, { isLoading: removingIdentity }] = useRemoveServiceIdentityMutation();
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [removing, setRemoving] = useState<ServiceIdentity | null>(null);
+  const [removeReason, setRemoveReason] = useState("");
   const [message, setMessage] = useState<{ kind: "error" | "success"; text: string } | null>(null);
 
   useEffect(() => {
@@ -158,6 +163,32 @@ function ServiceIdentitiesCard({ clientId }: { clientId: string }) {
     }
   };
 
+  const closeRemove = () => {
+    if (removingIdentity) return;
+    setRemoving(null);
+    setRemoveReason("");
+  };
+
+  const handleRemove = async () => {
+    if (!removing || !removeReason.trim()) return;
+    const oauthClientId = removing.clientId;
+    setMessage(null);
+    try {
+      await remove({ clientId, oauthClientId, reason: removeReason.trim() }).unwrap();
+      setMessage({
+        kind: "success",
+        text: `${oauthClientId} is no longer bound and cannot call the platform API.`,
+      });
+    } catch (err) {
+      setMessage({
+        kind: "error",
+        text: getIdentitySyncErrorMessage(err, "Unable to remove the machine client."),
+      });
+    }
+    setRemoving(null);
+    setRemoveReason("");
+  };
+
   const toggleScope = (name: string, checked: boolean) =>
     update({
       scopes: checked
@@ -197,7 +228,7 @@ function ServiceIdentitiesCard({ clientId }: { clientId: string }) {
             kind={message.kind}
             lowContrast
             hideCloseButton
-            title={message.kind === "error" ? "Not saved" : "Saved"}
+            title={message.kind === "error" ? "Not changed" : "Done"}
             subtitle={message.text}
           />
         )}
@@ -266,6 +297,15 @@ function ServiceIdentitiesCard({ clientId }: { clientId: string }) {
                         onClick={() => startEdit(identity)}
                       >
                         Edit
+                      </Button>
+                      <Button
+                        size="sm"
+                        kind="danger--ghost"
+                        renderIcon={TrashCan}
+                        disabled={!!draft}
+                        onClick={() => setRemoving(identity)}
+                      >
+                        Remove
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -365,6 +405,32 @@ function ServiceIdentitiesCard({ clientId }: { clientId: string }) {
           </div>
         )}
       </div>
+      <Modal
+        open={removing !== null}
+        danger
+        size="sm"
+        modalHeading={removing ? `Remove ${removing.clientId}?` : ""}
+        primaryButtonText={removingIdentity ? "Removing…" : "Remove"}
+        secondaryButtonText="Cancel"
+        primaryButtonDisabled={!removeReason.trim() || removingIdentity}
+        onRequestClose={closeRemove}
+        onRequestSubmit={() => void handleRemove()}
+      >
+        <div className="rbac-confirm">
+          <p>
+            The client loses its platform scopes at once and can no longer call the platform API for
+            this application. Its Keycloak client is not changed. A client that identity sync uses
+            cannot be removed until identity sync is.
+          </p>
+          <TextInput
+            id="service-identity-remove-reason"
+            labelText="Reason (required)"
+            helperText="Recorded in the audit log"
+            value={removeReason}
+            onChange={(event) => setRemoveReason(event.target.value)}
+          />
+        </div>
+      </Modal>
     </section>
   );
 }
