@@ -43,6 +43,16 @@ export const identitySyncApi = baseApi.injectEndpoints({
         { type: "IdentitySync", id: `integration:${clientId}` },
       ],
     }),
+    deleteIdentitySyncIntegration: builder.mutation<void, { clientId: string; reason: string }>({
+      query: ({ clientId, reason }) => ({
+        url: base(clientId),
+        method: "DELETE",
+        body: { reason },
+      }),
+      transformResponse: () => undefined,
+      invalidatesTags: (_r, error, { clientId }) =>
+        error ? [] : [{ type: "IdentitySync", id: `integration:${clientId}` }],
+    }),
     listPlatformScopes: builder.query<PlatformScope[], void>({
       query: () => "/admin/platform/scopes",
       transformResponse: (res: ApiEnvelope<PlatformScope[]>) => res.data,
@@ -201,6 +211,7 @@ export const identitySyncApi = baseApi.injectEndpoints({
 export const {
   useGetIdentitySyncIntegrationQuery,
   useSaveIdentitySyncIntegrationMutation,
+  useDeleteIdentitySyncIntegrationMutation,
   useDescribeIdentitySyncMutation,
   useCheckIdentitySyncNetworkMutation,
   useListServiceIdentitiesQuery,

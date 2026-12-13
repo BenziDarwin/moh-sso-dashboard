@@ -144,3 +144,63 @@ test("A machine client is removed with a reason; one identity sync uses is refus
   ]);
   expect(errors).toEqual([]);
 });
+
+test("Identity sync is removed with a reason; one with run history is refused", async ({
+  page,
+}) => {
+  let integration = {
+    applicationId: "alerts",
+    origin: "https://alerts.example.org",
+    syncClientId: "alerts-sync",
+    accessRole: "user",
+    credentialRef: "env:ALERTS_SYNC",
+    accountIdFormat: "uuid",
+    contractVersion: "1.1",
+    enabled: false,
+  };
+  let hasHistory = true;
+  const base = "/admin/platform/applications/alerts/identity-sync";
+  const { errors, requests, main } = await rbacPage(page, ({ request, path }) => {
+    if (path === base && request.method() === "GET") return { data: integration };
+    if (path === base && request.method() === "DELETE") {
+      if (hasHistory)
+        return {
+          status: 409,
+          json: {
+            success: false,
+            error: {
+              code: "IDENTITY_SYNC_IN_USE",
+              message: "identity sync integration is still referenced",
+            },
+          },
+        };
+      integration = null;
+      return { data: { deleted: true } };
+    }
+    if (path === "/admin/platform/applications/alerts/identities")
+      return { data: { identities: [] } };
+    return undefined;
+  });
+
+  await main.getByRole("tab", { name: "Identity sync", exact: true }).click();
+  const remove = main.getByRole("button", { name: "Remove identity sync" });
+  await remove.click();
+  let dialog = page.getByRole("dialog", { name: "Remove identity sync?" });
+  await dialog.getByRole("textbox", { name: "Reason (required)" }).fill("Moving to SCIM");
+  await dialog.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(main.getByText("its runs and revocations are kept", { exact: false })).toBeVisible();
+
+  hasHistory = false;
+  await remove.click();
+  dialog = page.getByRole("dialog", { name: "Remove identity sync?" });
+  await dialog.getByRole("textbox", { name: "Reason (required)" }).fill("Registered by mistake");
+  await dialog.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(page.getByText("Identity sync removed")).toBeVisible();
+  await expect(main.getByRole("button", { name: "Remove identity sync" })).toHaveCount(0);
+
+  expect(requests.filter((request) => request.method === "DELETE")).toEqual([
+    { method: "DELETE", path: base, body: { reason: "Moving to SCIM" } },
+    { method: "DELETE", path: base, body: { reason: "Registered by mistake" } },
+  ]);
+  expect(errors).toEqual([]);
+});
