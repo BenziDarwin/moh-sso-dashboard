@@ -1,5 +1,35 @@
 # @moh-sso/clients
 
+## 1.27.0
+
+### Minor Changes
+
+- cd38982: More actions for administrators:
+
+  - Users: delete a user, resend the onboarding email, send a verification email, and see a user's sessions, ending one or signing them out everywhere.
+  - Clients: rotate a confidential client's secret, shown once, and see who is signed in through a client and sign them all out.
+  - RBAC: remove a machine client or an application's identity sync with a reason, duplicate an application or a group, and export an application as a manifest.
+
+- Automatic minor release of all frontend apps and shared packages.
+- 512912b: Retired applications can be deleted from the RBAC Lifecycle tab, after typing the client ID and a reason, with an opt-in to delete the Keycloak client too. The Clients page can delete a client after typing its client ID, and refuses one the portal still registers as an application.
+
+### Patch Changes
+
+- Updated dependencies [cd38982]
+- Updated dependencies
+- Updated dependencies [512912b]
+  - @moh-sso/rbac@1.27.0
+  - @moh-sso/framework@1.28.0
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.26.1`.
+
+- Clients: see who is signed in through a client and sign them out (`3cd7cf09`)
+- Clients: rotate a confidential client's secret (`2947a6bc`)
+- Delete retired applications and Keycloak clients from the admin console (`512912ba`)
+
 ## 1.26.1
 
 ### Patch Changes
@@ -11,6 +41,7 @@
   - @moh-sso/framework@1.27.1
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.26.0`.
