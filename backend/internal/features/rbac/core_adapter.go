@@ -41,7 +41,7 @@ func coreApplication(s System) core.Application {
 			ClientID: s.ClientID, DisplayName: s.DisplayName, LaunchURL: s.LaunchURL,
 			AuthenticatedLaunchURL: s.AuthenticatedLaunchURL, Icon: s.Icon, Category: s.Category,
 			Navigation: s.Navigation, SystemType: s.SystemType, DisplayInLauncher: s.DisplayInLauncher,
-			DisplayInSideNav: s.DisplayInSideNav, LaunchMode: s.LaunchMode,
+			DisplayInSideNav: s.DisplayInSideNav, LaunchMode: s.LaunchMode, RailPlacement: s.RailPlacement,
 		},
 	}
 }

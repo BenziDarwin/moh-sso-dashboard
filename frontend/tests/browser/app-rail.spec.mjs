@@ -170,6 +170,54 @@ test("the rail lists the user's applications and the open one's pages", async ({
   );
 });
 
+test("a system's rail placement decides where the rail shows it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const placed = {
+    partners: "main",
+    clims: "more",
+    "digital-timesheets": "hidden",
+  };
+  const placedSystems = [
+    ...systems.map((item) =>
+      placed[item.clientId] ? { ...item, railPlacement: placed[item.clientId] } : item,
+    ),
+    // Off in the launcher, so "auto" leaves it out; placed in the extensions section.
+    system("reports", "Reports Portal", {
+      launchUrl: "https://reports.example.invalid/",
+      systemType: "external",
+      launchMode: "new_tab",
+      displayInLauncher: false,
+      railPlacement: "extensions",
+      sortOrder: 50,
+    }),
+  ];
+  await fixture(page, {
+    user: {
+      ...user,
+      systems: placedSystems.map((item) => item.clientId),
+      accessibleSystems: placedSystems,
+    },
+  });
+  await page.goto("/apps/news");
+
+  const labels = await rail(page).locator(".app-rail__label").allTextContents();
+  // Partners joins the main applications (sort order 0 puts it first), CLIMS
+  // waits under More apps, Workforce is hidden, Reports is an extension.
+  expect(labels).toEqual([
+    "Home",
+    "Partners",
+    "Data & Stats",
+    "Outbreaks",
+    "Reports",
+    "More apps",
+    "Admin",
+    "Help",
+  ]);
+  const extensions = rail(page).getByLabel("Extensions");
+  await expect(extensions.getByRole("button", { name: "Reports" })).toBeVisible();
+  await expect(extensions.getByRole("link", { name: "Partners" })).toHaveCount(0);
+});
+
 test("a hosted extension opens from the rail's extension section and its folder", async ({
   page,
 }) => {

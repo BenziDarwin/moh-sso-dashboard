@@ -69,6 +69,7 @@ export type {
   HealthContextType,
   LaunchableSystem,
   Permission,
+  RailPlacement,
   Role,
   System,
   SystemAccess,

@@ -135,6 +135,7 @@ func (s *Service) UpsertSystem(ctx context.Context, input UpsertSystemInput) (Sy
 		DisplayInLauncher:      input.DisplayInLauncher,
 		DisplayInSideNav:       input.DisplayInSideNav,
 		LaunchMode:             input.LaunchMode,
+		RailPlacement:          input.RailPlacement,
 	})
 	if err := systemrbac.ValidateSystemBehavior(behavior); err != nil {
 		return System{}, fmt.Errorf("%w: %v", ErrInvalidInput, err)
@@ -145,6 +146,7 @@ func (s *Service) UpsertSystem(ctx context.Context, input UpsertSystemInput) (Sy
 	input.DisplayInLauncher = behavior.DisplayInLauncher
 	input.DisplayInSideNav = behavior.DisplayInSideNav
 	input.LaunchMode = behavior.LaunchMode
+	input.RailPlacement = behavior.RailPlacement
 	if input.IntegrationType == "" {
 		input.IntegrationType = "external"
 		if behavior.SystemType == "platform" {
@@ -1214,6 +1216,7 @@ func (s *Service) ExportSeed(ctx context.Context) (systemrbac.SeedFile, error) {
 			DisplayInLauncher:      boolPointer(system.DisplayInLauncher),
 			DisplayInSideNav:       boolPointer(system.DisplayInSideNav),
 			LaunchMode:             system.LaunchMode,
+			RailPlacement:          system.RailPlacement,
 			Enabled:                &enabled,
 			SortOrder:              system.SortOrder,
 			AccessRoles:            detail.AccessRoles,
@@ -1315,6 +1318,7 @@ func (s *Service) ApplyImport(ctx context.Context, input ImportPreviewRequest) (
 			DisplayInLauncher:      system.DisplayInLauncher,
 			DisplayInSideNav:       system.DisplayInSideNav,
 			LaunchMode:             system.LaunchMode,
+			RailPlacement:          system.RailPlacement,
 			Enabled:                system.Enabled,
 			SortOrder:              system.SortOrder,
 		})

@@ -28,6 +28,7 @@ type SystemAccess struct {
 	DisplayInLauncher      bool     `json:"displayInLauncher"`
 	DisplayInSideNav       bool     `json:"displayInSideNav"`
 	LaunchMode             string   `json:"launchMode"`
+	RailPlacement          string   `json:"railPlacement,omitempty"`
 	Roles                  []string `json:"roles"`
 }
 

@@ -25,7 +25,7 @@ func (r *postgresRepository) ListSystems(ctx context.Context) ([]System, error) 
 		       COALESCE(owner_name, ''), COALESCE(owner_email, ''), COALESCE(support_url, ''),
 		       COALESCE(documentation_url, ''), COALESCE(environment, ''), COALESCE(criticality, ''),
 		       COALESCE(metadata->>'navigation', ''),
-		       COALESCE(metadata->>'authenticatedLaunchUrl', ''),
+		       COALESCE(metadata->>'authenticatedLaunchUrl', ''), COALESCE(metadata->>'railPlacement', ''),
 		       system_type, display_in_launcher, display_in_sidenav, launch_mode,
 		       enabled, sort_order, lifecycle_status, integration_type, contract_version, lifecycle_managed
 		FROM ihp_systems
@@ -56,6 +56,7 @@ func (r *postgresRepository) ListSystems(ctx context.Context) ([]System, error) 
 			&system.Criticality,
 			&system.Navigation,
 			&system.AuthenticatedLaunchURL,
+			&system.RailPlacement,
 			&system.SystemType,
 			&system.DisplayInLauncher,
 			&system.DisplayInSideNav,
@@ -120,10 +121,7 @@ func upsertSystemTx(ctx context.Context, tx *sql.Tx, input UpsertSystemInput) (S
 	if input.Enabled != nil {
 		enabled = *input.Enabled
 	}
-	metadata, err := json.Marshal(map[string]string{
-		"navigation":             input.Navigation,
-		"authenticatedLaunchUrl": input.AuthenticatedLaunchURL,
-	})
+	metadata, err := systemrbac.SystemMetadata(input.Navigation, input.AuthenticatedLaunchURL, input.RailPlacement)
 	if err != nil {
 		return System{}, err
 	}
@@ -160,18 +158,14 @@ func upsertSystemTx(ctx context.Context, tx *sql.Tx, input UpsertSystemInput) (S
 			contract_version = EXCLUDED.contract_version,
 			enabled = $18,
 			sort_order = EXCLUDED.sort_order,
-			metadata = CASE
-				WHEN NULLIF(EXCLUDED.metadata->>'navigation', '') IS NULL
-				 AND NULLIF(EXCLUDED.metadata->>'authenticatedLaunchUrl', '') IS NULL THEN ihp_systems.metadata
-				ELSE COALESCE(ihp_systems.metadata, '{}'::jsonb) || EXCLUDED.metadata
-			END,
+			metadata = `+systemrbac.MetadataMergeSQL+`,
 			updated_at = now()
         WHERE NOT $23::boolean AND NOT $24::boolean
 		RETURNING id::text, client_id, display_name, COALESCE(description, ''), COALESCE(icon, ''),
 		          COALESCE(launch_url, ''), COALESCE(category, ''), COALESCE(owner_team, ''),
 		          COALESCE(owner_name, ''), COALESCE(owner_email, ''), COALESCE(support_url, ''),
 		          COALESCE(documentation_url, ''), COALESCE(environment, ''), COALESCE(criticality, ''),
-		          COALESCE(metadata->>'navigation', ''), COALESCE(metadata->>'authenticatedLaunchUrl', ''), system_type, display_in_launcher,
+		          COALESCE(metadata->>'navigation', ''), COALESCE(metadata->>'authenticatedLaunchUrl', ''), COALESCE(metadata->>'railPlacement', ''), system_type, display_in_launcher,
 		          display_in_sidenav, launch_mode, enabled, sort_order, lifecycle_status, integration_type, contract_version
 	`, input.ClientID, input.DisplayName, input.Description, input.Icon, input.LaunchURL, input.Category, input.OwnerTeam, input.OwnerName, input.OwnerEmail, input.SupportURL, input.DocumentationURL, input.Environment, input.Criticality, input.SystemType, *input.DisplayInLauncher, *input.DisplayInSideNav, input.LaunchMode, enabled, input.SortOrder, metadata, input.IntegrationType, input.ContractVersion, input.RegisterOnly, systemrbac.IsStartupDiscovery(ctx), lifecycleManaged).Scan(
 		&system.ID,
@@ -190,6 +184,7 @@ func upsertSystemTx(ctx context.Context, tx *sql.Tx, input UpsertSystemInput) (S
 		&system.Criticality,
 		&system.Navigation,
 		&system.AuthenticatedLaunchURL,
+		&system.RailPlacement,
 		&system.SystemType,
 		&system.DisplayInLauncher,
 		&system.DisplayInSideNav,
@@ -1335,7 +1330,7 @@ func loadSystem(ctx context.Context, db systemRowQuerier, clientID string, lock 
 		       COALESCE(owner_name, ''), COALESCE(owner_email, ''), COALESCE(support_url, ''),
 		       COALESCE(documentation_url, ''), COALESCE(environment, ''), COALESCE(criticality, ''),
 		       COALESCE(metadata->>'navigation', ''),
-		       COALESCE(metadata->>'authenticatedLaunchUrl', ''),
+		       COALESCE(metadata->>'authenticatedLaunchUrl', ''), COALESCE(metadata->>'railPlacement', ''),
 		       system_type, display_in_launcher, display_in_sidenav, launch_mode,
 		       enabled, sort_order, lifecycle_status, integration_type, contract_version
 		FROM ihp_systems
@@ -1362,6 +1357,7 @@ func loadSystem(ctx context.Context, db systemRowQuerier, clientID string, lock 
 		&system.Criticality,
 		&system.Navigation,
 		&system.AuthenticatedLaunchURL,
+		&system.RailPlacement,
 		&system.SystemType,
 		&system.DisplayInLauncher,
 		&system.DisplayInSideNav,

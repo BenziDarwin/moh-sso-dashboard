@@ -1,3 +1,6 @@
+/** Where the portal's application rail shows a system. "auto" lets the rail decide. */
+export type RbacRailPlacement = "auto" | "main" | "extensions" | "more" | "hidden";
+
 export type RbacPermission = {
   id: string;
   key: string;
@@ -42,6 +45,7 @@ export type RbacSystem = {
   displayInLauncher?: boolean;
   displayInSideNav?: boolean;
   launchMode?: "internal" | "new_tab" | "same_tab";
+  railPlacement?: RbacRailPlacement;
   enabled: boolean;
   sortOrder: number;
 };
@@ -158,6 +162,8 @@ export type UpsertRbacSystemPayload = {
   displayInLauncher?: boolean;
   displayInSideNav?: boolean;
   launchMode?: "internal" | "new_tab" | "same_tab";
+  /** Where the application rail shows the system; omit to keep the stored value. */
+  railPlacement?: RbacRailPlacement;
   enabled?: boolean;
   sortOrder?: number;
 };

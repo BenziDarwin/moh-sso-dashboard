@@ -42,6 +42,14 @@ const launchModeLabels = {
   same_tab: "Same browser tab",
 } as const;
 
+const railPlacementLabels = {
+  auto: "Automatic",
+  main: "Main applications",
+  extensions: "Extensions section",
+  more: "Under More apps",
+  hidden: "Hidden from the rail",
+} as const;
+
 type ApplicationSettingsPanelProps = {
   /** The selected application; undefined while registering a new one. */
   system?: RbacSystemDetail;
@@ -393,6 +401,19 @@ export function ApplicationSettingsPanel({
                 selectedItem={draft.launchMode}
                 disabled={disabled}
                 onChange={({ selectedItem }) => selectedItem && update("launchMode", selectedItem)}
+              />
+              <Dropdown
+                id="rbac-rail-placement"
+                titleText="Application rail"
+                helperText="Automatic: portal applications with pages and external systems go with the main applications, manifest imports in the extensions section."
+                label="Select rail placement"
+                items={["auto", "main", "extensions", "more", "hidden"] as const}
+                itemToString={(item) => (item ? railPlacementLabels[item] : "")}
+                selectedItem={draft.railPlacement}
+                disabled={disabled}
+                onChange={({ selectedItem }) =>
+                  selectedItem && update("railPlacement", selectedItem)
+                }
               />
               <Toggle
                 id="rbac-display-in-launcher"

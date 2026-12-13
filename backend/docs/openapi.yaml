@@ -5700,6 +5700,8 @@ components:
           type: string
         ownerTeam:
           type: string
+        railPlacement:
+          type: string
         sortOrder:
           format: int64
           type: integer
@@ -5787,6 +5789,8 @@ components:
         ownerName:
           type: string
         ownerTeam:
+          type: string
+        railPlacement:
           type: string
         roles:
           items:
@@ -5884,6 +5888,8 @@ components:
         ownerName:
           type: string
         ownerTeam:
+          type: string
+        railPlacement:
           type: string
         sortOrder:
           format: int64
@@ -7165,6 +7171,8 @@ components:
         ownerName:
           type: string
         ownerTeam:
+          type: string
+        railPlacement:
           type: string
         roles:
           items:
