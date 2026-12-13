@@ -3,6 +3,8 @@ package rbac
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -225,6 +227,39 @@ func TestGroupMemberMutationCreatesMissingKeycloakGroup(t *testing.T) {
 	}
 	if result.MemberCount != 1 {
 		t.Fatalf("expected member sync after create, got %#v", result)
+	}
+}
+
+func TestGetEffectiveAccessLooksUpByUsernameOrEmail(t *testing.T) {
+	ctx := context.Background()
+	userID := uuid.NewString()
+	users := &testUserLookup{user: &model.User{ID: userID, Username: "jnamuli", Email: "J.Namuli@example.org"}}
+	service := NewService(&testRBACRepository{}, users)
+
+	// The admin console sends "lookup" in place of a user ID.
+	for name, query := range map[string][2]string{
+		"username":         {"jnamuli", ""},
+		"email":            {"", "j.namuli@example.org"},
+		"email any case":   {"", "J.NAMULI@EXAMPLE.ORG"},
+		"username spacing": {"  JNamuli ", ""},
+	} {
+		access, err := service.GetEffectiveAccess(ctx, "lookup", query[0], query[1])
+		if err != nil {
+			t.Fatalf("%s: GetEffectiveAccess returned error: %v", name, err)
+		}
+		if access.User.ID != userID {
+			t.Fatalf("%s: resolved %q, want %q", name, access.User.ID, userID)
+		}
+	}
+
+	if _, err := service.GetEffectiveAccess(ctx, "lookup", "", "someone@example.org"); !errors.Is(err, ErrInvalidInput) || !strings.Contains(err.Error(), "user not found") {
+		t.Fatalf("unknown email: want user not found, got %v", err)
+	}
+	if _, err := service.GetEffectiveAccess(ctx, "lookup", "", ""); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("no identifier: want invalid input, got %v", err)
+	}
+	if _, err := service.GetEffectiveAccess(ctx, "not-a-uuid", "", ""); !errors.Is(err, ErrInvalidInput) || !strings.Contains(err.Error(), "invalid userId") {
+		t.Fatalf("bad user ID: want invalid userId, got %v", err)
 	}
 }
 

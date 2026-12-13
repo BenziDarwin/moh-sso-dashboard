@@ -1769,12 +1769,22 @@ func validateOptionalURL(field string, value string) error {
 	return fmt.Errorf("%w: %s must be an absolute URL or root-relative path", ErrInvalidInput, field)
 }
 
+// effectiveAccessLookupPath stands in for the user ID when the effective
+// access request names the user by username or email instead.
+const effectiveAccessLookupPath = "lookup"
+
 func (s *Service) lookupUser(userID string, username string, email string) (*model.User, error) {
 	if s.users == nil {
 		return nil, fmt.Errorf("%w: user lookup is not configured", ErrInvalidInput)
 	}
 
 	userID = strings.TrimSpace(userID)
+	// The admin console asks by username or email at
+	// /effective-access/users/lookup?username=… or ?email=…; "lookup" is not
+	// a user ID.
+	if strings.EqualFold(userID, effectiveAccessLookupPath) {
+		userID = ""
+	}
 	if userID != "" {
 		id, err := uuid.Parse(userID)
 		if err != nil {

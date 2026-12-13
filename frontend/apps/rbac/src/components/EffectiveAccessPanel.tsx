@@ -12,8 +12,29 @@ import { Search } from "@carbon/react/icons";
 
 import { useGetRbacEffectiveAccessQuery } from "../api";
 import type { RbacEffectiveAccess } from "../types";
+import { getApiErrorMessage } from "./workspace/workspace-helpers";
 
 type LookupMode = "userId" | "username" | "email";
+
+const lookupLabels: Record<LookupMode, string> = {
+  username: "username",
+  email: "email address",
+  userId: "user ID",
+};
+
+/** Says why a lookup failed: no such user, a malformed ID, or a server fault. */
+function effectiveAccessErrorMessage(error: unknown, mode: LookupMode): string {
+  const message = getApiErrorMessage(error, "");
+  if (/user not found/i.test(message)) {
+    return `No user has this ${lookupLabels[mode]}. Check it and try again.`;
+  }
+  if (/invalid userId/i.test(message)) {
+    return "A user ID is a Keycloak user UUID. To search by name, choose Username or Email.";
+  }
+  return message
+    ? `${message.charAt(0).toUpperCase()}${message.slice(1)}.`
+    : "Check the user identifier and try again.";
+}
 
 export function EffectiveAccessPanel() {
   const [lookupMode, setLookupMode] = useState<LookupMode>("username");
@@ -28,11 +49,9 @@ export function EffectiveAccessPanel() {
     return { username: value };
   }, [submitted]);
 
-  const {
-    data,
-    isFetching,
-    error,
-  } = useGetRbacEffectiveAccessQuery(queryArgs ?? {}, { skip: !queryArgs });
+  const { data, isFetching, error } = useGetRbacEffectiveAccessQuery(queryArgs ?? {}, {
+    skip: !queryArgs,
+  });
 
   const handleSearch = () => {
     const value = lookupValue.trim();
@@ -81,7 +100,7 @@ export function EffectiveAccessPanel() {
           kind="error"
           lowContrast
           title="Unable to resolve access"
-          subtitle="Check the user identifier and try again."
+          subtitle={effectiveAccessErrorMessage(error, submitted?.mode ?? lookupMode)}
         />
       )}
 
@@ -119,7 +138,9 @@ function EffectiveAccessResult({ access }: { access: RbacEffectiveAccess }) {
                 <TagList values={system.roles} type="cyan" />
               </div>
             ))}
-            {access.accessibleSystems.length === 0 && <small>No accessible systems resolved.</small>}
+            {access.accessibleSystems.length === 0 && (
+              <small>No accessible systems resolved.</small>
+            )}
           </div>
         </section>
         <section>
