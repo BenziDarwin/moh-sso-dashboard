@@ -13,6 +13,8 @@ type Props = {
   onManageRoles: () => void;
   onToggleStatus: () => void;
   onResetPassword: () => void;
+  /** Shown only to administrators who may delete users. */
+  onDelete?: () => void;
   extensionActions?: readonly UserExtensionAction[];
   onExtensionAction?: (instanceId: string) => void;
 };
@@ -24,6 +26,7 @@ export function UserActionsMenu({
   onManageRoles,
   onToggleStatus,
   onResetPassword,
+  onDelete,
   extensionActions = [],
   onExtensionAction,
 }: Props) {
@@ -51,6 +54,16 @@ export function UserActionsMenu({
       />
 
       <OverflowMenuItem itemText="Reset password" hasDivider onClick={onResetPassword} />
+
+      {onDelete && (
+        <OverflowMenuItem
+          itemText={isCurrentUser ? "Cannot delete your own account" : "Delete user"}
+          hasDivider
+          isDelete={!isCurrentUser}
+          disabled={isCurrentUser}
+          onClick={onDelete}
+        />
+      )}
 
       {extensionActions.map((action, index) => (
         <OverflowMenuItem

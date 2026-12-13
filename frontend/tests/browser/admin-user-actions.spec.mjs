@@ -1,0 +1,104 @@
+// Row actions on the Users page: each asks before doing anything that cannot
+// be undone, sends one request, and says what happened.
+import { test, expect } from "@playwright/test";
+import { URL } from "node:url";
+
+const admin = {
+  id: "00000000-0000-0000-0000-000000000001",
+  username: "users-admin",
+  email: "admin@example.invalid",
+  isAdmin: true,
+  isUser: true,
+  enabled: true,
+  isActive: true,
+  emailVerified: true,
+  realmRoles: ["admin"],
+  clientRoles: {},
+  permissions: ["portal:access", "users:read", "users:write", "users:roles:write"],
+  systems: [],
+  accessibleSystems: [],
+};
+const nurse = {
+  ...admin,
+  id: "00000000-0000-0000-0000-000000000002",
+  username: "nurse.akello",
+  email: "akello@example.invalid",
+  isAdmin: false,
+  emailVerified: false,
+  realmRoles: [],
+  permissions: [],
+};
+
+const API = "http://127.0.0.1:5417/ssobackend/api/v1";
+
+/**
+ * Serves the Users page. `handle` may return a reply for a request, as
+ * `{ status, json }`, `{ data }` or `{ status }`; anything else gets the defaults.
+ */
+async function usersPage(page, handle = () => undefined) {
+  const errors = [];
+  const requests = [];
+  const users = [admin, nurse];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route(`${API}/**`, async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace("/ssobackend/api/v1", "");
+    const ok = (data) => route.fulfill({ json: { success: true, data } });
+    if (request.method() !== "GET") requests.push({ method: request.method(), path });
+    const reply = handle({ request, path, users });
+    if (reply) {
+      if ("data" in reply) return ok(reply.data);
+      if (reply.json) return route.fulfill({ status: reply.status ?? 200, json: reply.json });
+      return route.fulfill({ status: reply.status ?? 204, body: "" });
+    }
+    if (path === "/auth/me") return ok({ user: admin });
+    if (path.includes("unread")) return ok({ count: 0 });
+    if (path === "/admin/users") return ok(users);
+    return ok([]);
+  });
+  await page.goto("/admin/users");
+  const main = page.locator("#main-content");
+  await expect(main.getByText(nurse.username, { exact: true })).toBeVisible();
+  const openMenu = async (username) => {
+    await main
+      .getByRole("row")
+      .filter({ has: page.getByText(username, { exact: true }) })
+      .getByRole("button", { name: /options|actions/i })
+      .click();
+  };
+  return { errors, requests, main, openMenu };
+}
+
+test("A user is deleted after typing their username; your own account cannot be", async ({
+  page,
+}) => {
+  const { errors, requests, main, openMenu } = await usersPage(page, ({ request, path, users }) => {
+    if (request.method() === "DELETE" && path === `/admin/users/${nurse.id}`) {
+      users.splice(users.indexOf(nurse), 1);
+      return { status: 204 };
+    }
+  });
+
+  await openMenu(admin.username);
+  await expect(
+    page.getByRole("menuitem", { name: "Cannot delete your own account" }),
+  ).toBeDisabled();
+  await page.keyboard.press("Escape");
+
+  await openMenu(nurse.username);
+  await page.getByRole("menuitem", { name: "Delete user" }).click();
+  const dialog = page.getByRole("dialog").filter({ hasText: `Delete ${nurse.username}?` });
+  const confirm = dialog.getByRole("button", { name: "Delete user", exact: true });
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole("textbox", { name: `Type ${nurse.username} to confirm` }).fill("nurse");
+  await expect(confirm).toBeDisabled();
+  await dialog
+    .getByRole("textbox", { name: `Type ${nurse.username} to confirm` })
+    .fill(nurse.username);
+  await confirm.click();
+
+  await expect(page.getByText(`${nurse.username} was deleted.`)).toBeVisible();
+  await expect(main.getByText(nurse.username, { exact: true })).toHaveCount(0);
+  expect(requests).toEqual([{ method: "DELETE", path: `/admin/users/${nurse.id}` }]);
+  expect(errors).toEqual([]);
+});

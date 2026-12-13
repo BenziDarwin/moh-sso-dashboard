@@ -23,6 +23,7 @@ import {
   selectUser,
   TableStatusTag,
   useAppExtensionSlot,
+  useAuthorization,
   useHeaderPanel,
   useResolvedSlot,
   useToast,
@@ -39,6 +40,8 @@ import type { User } from "../types";
 import { UserActionsMenu } from "./user-actions-menu.component";
 import { USER_ACTIONS_SLOT, UserExtensionActionPanel } from "../components/user-extension-actions";
 import { UserBulkActions } from "./user-bulk-actions.component";
+import { getApiErrorMessage } from "../components/api-error";
+import { DeleteUserModal } from "../components/DeleteUserModal";
 
 /* -----------------------------
  * Table headers
@@ -73,6 +76,8 @@ export default function UsersPage() {
   const { openEnableUserModal } = useEnableUserModal();
   const { openResetPasswordModal } = useResetPasswordModal();
   const toast = useToast();
+  const { can } = useAuthorization();
+  const canWriteUsers = can("users:write");
 
   const [bulkAction, setBulkAction] = useState<BulkAction>(null);
 
@@ -97,6 +102,7 @@ export default function UsersPage() {
 
   const [toggleUser] = useToggleUserMutation();
   const [resetUserPassword] = useResetUserPasswordMutation();
+  const [userToDelete, setUserToDelete] = useState<User | null>(null);
 
   useEffect(() => {
     setPage(1);
@@ -170,7 +176,7 @@ export default function UsersPage() {
 
   if (isLoading) return <PageLoading description="Loading users…" />;
 
-  return (
+  const table = (
     <DataTableShell
       title="Users"
       description="Manage users, roles, and access to applications."
@@ -417,6 +423,9 @@ export default function UsersPage() {
                                         },
                                       });
                                     }}
+                                    onDelete={
+                                      canWriteUsers ? () => setUserToDelete(user) : undefined
+                                    }
                                     onResetPassword={() => {
                                       openResetPasswordModal({
                                         username: user.username,
@@ -479,34 +488,18 @@ export default function UsersPage() {
       )}
     </DataTableShell>
   );
-}
 
-function getApiErrorMessage(error: unknown, fallback: string): string {
-  if (!error || typeof error !== "object") {
-    return fallback;
-  }
-
-  const maybeError = error as {
-    data?: {
-      message?: unknown;
-      error?: {
-        message?: unknown;
-      };
-    };
-    error?: unknown;
-  };
-
-  if (typeof maybeError.data?.message === "string") {
-    return maybeError.data.message;
-  }
-
-  if (typeof maybeError.data?.error?.message === "string") {
-    return maybeError.data.error.message;
-  }
-
-  if (typeof maybeError.error === "string") {
-    return maybeError.error;
-  }
-
-  return fallback;
+  return (
+    <>
+      {table}
+      <DeleteUserModal
+        user={userToDelete}
+        onClose={() => setUserToDelete(null)}
+        onDeleted={(deleted) => {
+          setUserToDelete(null);
+          toast.success({ title: "User deleted", subtitle: `${deleted.username} was deleted.` });
+        }}
+      />
+    </>
+  );
 }
