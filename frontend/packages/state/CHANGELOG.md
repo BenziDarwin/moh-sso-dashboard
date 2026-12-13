@@ -1,5 +1,22 @@
 # @moh-sso/state
 
+## 1.27.1
+
+### Patch Changes
+
+- Automatic patch release of all frontend apps and shared packages.
+- Updated dependencies
+  - @moh-sso/api@1.27.1
+  - @moh-sso/auth@1.27.1
+  - @moh-sso/types@1.27.1
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.26.0`.
+
+- No direct source changes; this release updates version or dependency metadata.
+
 ## 1.27.0
 
 ### Minor Changes
@@ -15,6 +32,7 @@
   - @moh-sso/types@1.27.0
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.25.0`.
