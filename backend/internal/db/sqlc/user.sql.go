@@ -234,6 +234,35 @@ func (q *Queries) ListUsersPaged(ctx context.Context, arg ListUsersPagedParams) 
 	return items, nil
 }
 
+const recordUserLogin = `-- name: RecordUserLogin :exec
+INSERT INTO users (id, username, email, first_name, last_name, enabled, last_login_at)
+VALUES ($1, $2, $3, $4, $5, $6, NOW())
+ON CONFLICT (id) DO UPDATE
+SET last_login_at = GREATEST(users.last_login_at, EXCLUDED.last_login_at)
+`
+
+type RecordUserLoginParams struct {
+	ID        uuid.UUID      `json:"id"`
+	Username  string         `json:"username"`
+	Email     string         `json:"email"`
+	FirstName sql.NullString `json:"first_name"`
+	LastName  sql.NullString `json:"last_name"`
+	Enabled   sql.NullBool   `json:"enabled"`
+}
+
+// Create a local row for a first sign-in; retain existing profile/access fields.
+func (q *Queries) RecordUserLogin(ctx context.Context, arg RecordUserLoginParams) error {
+	_, err := q.db.ExecContext(ctx, recordUserLogin,
+		arg.ID,
+		arg.Username,
+		arg.Email,
+		arg.FirstName,
+		arg.LastName,
+		arg.Enabled,
+	)
+	return err
+}
+
 const roleDistribution = `-- name: RoleDistribution :many
 SELECT roles, COUNT(*) AS count
 FROM users

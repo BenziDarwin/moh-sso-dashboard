@@ -10,6 +10,7 @@ import {
   TableSelectAll,
   TableSelectRow,
 } from "@carbon/react";
+import { CheckmarkFilled, WarningAlt } from "@carbon/react/icons";
 import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import {
@@ -53,10 +54,10 @@ import { UserSessionsPanel } from "../components/UserSessionsPanel";
  * Table headers
  * ----------------------------- */
 const headers = [
-  { key: "username", header: "Username" },
+  { key: "username", header: "User" },
   { key: "email", header: "Email" },
   { key: "status", header: "Status" },
-  { key: "verified", header: "Email verified" },
+  { key: "verified", header: "Verification" },
   { key: "lastLogin", header: "Last login" },
   { key: "actions", header: "" },
   { key: "raw", header: "" },
@@ -104,7 +105,15 @@ export default function UsersPage() {
   /* -----------------------------
    * Data
    * ----------------------------- */
-  const { data: users = [], isLoading, isError, error, refetch } = useListUsersQuery();
+  const {
+    data: users = [],
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useListUsersQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
 
   const [toggleUser] = useToggleUserMutation();
   const [resetUserPassword] = useResetUserPasswordMutation();
@@ -179,7 +188,7 @@ export default function UsersPage() {
     email: u.email ?? "—",
     status: (u.enabled ?? u.isActive) ? "Active" : "Disabled",
     verified: u.emailVerified ? "Verified" : "Not verified",
-    lastLogin: u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "Never",
+    lastLogin: u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "Not recorded",
     actions: "",
     raw: u,
   }));
@@ -216,9 +225,13 @@ export default function UsersPage() {
       }
       searchValue={search}
       onSearch={setSearch}
-      searchPlaceholder="Search users by name or email"
+      searchPlaceholder="Search name, username or email"
       resultsDescription={
-        !isLoading && !isError ? `${filteredUsers.length} of ${users.length} users` : undefined
+        !isLoading && !isError
+          ? hasActiveFilters
+            ? `${filteredUsers.length.toLocaleString()} of ${users.length.toLocaleString()} users match your filters`
+            : `${users.length.toLocaleString()} users`
+          : undefined
       }
       emptyActions={
         users.length > 0 && hasActiveFilters ? (
@@ -324,7 +337,7 @@ export default function UsersPage() {
                 />
 
                 {/* ================= TABLE ================= */}
-                <Table>
+                <Table className="users-table" aria-label="Users">
                   <TableHead>
                     <TableRow>
                       <TableSelectAll {...getSelectionProps()} />
@@ -335,7 +348,11 @@ export default function UsersPage() {
                             {...getHeaderProps({ header: h })}
                             className={RESPONSIVE_COLUMN_CLASS[h.key]}
                           >
-                            {h.header}
+                            {h.key === "actions" ? (
+                              <span className="cds--visually-hidden">Actions</span>
+                            ) : (
+                              h.header
+                            )}
                           </TableHeader>
                         ))}
                     </TableRow>
@@ -351,6 +368,51 @@ export default function UsersPage() {
 
                           {row.cells.map((cell) => {
                             if (cell.info.header === "raw") return null;
+
+                            if (cell.info.header === "username") {
+                              const name = [user.firstName, user.lastName]
+                                .filter(Boolean)
+                                .join(" ");
+                              const initials = name
+                                ? [user.firstName?.[0], user.lastName?.[0]].filter(Boolean).join("")
+                                : user.username.slice(0, 2);
+                              return (
+                                <TableCell key={cell.id}>
+                                  <div className="users-table__identity">
+                                    <span className="users-table__avatar" aria-hidden="true">
+                                      {initials.toUpperCase()}
+                                    </span>
+                                    <div className="users-table__identity-text">
+                                      <span className="users-table__name">
+                                        {name || user.username}
+                                      </span>
+                                      {name && name !== user.username && (
+                                        <span className="users-table__secondary">
+                                          {user.username}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </TableCell>
+                              );
+                            }
+
+                            if (cell.info.header === "verified") {
+                              const Icon = user.emailVerified ? CheckmarkFilled : WarningAlt;
+                              return (
+                                <TableCell
+                                  key={cell.id}
+                                  className={RESPONSIVE_COLUMN_CLASS.verified}
+                                >
+                                  <span
+                                    className={`users-table__verification${user.emailVerified ? " users-table__verification--verified" : ""}`}
+                                  >
+                                    <Icon size={16} aria-hidden="true" />
+                                    {cell.value}
+                                  </span>
+                                </TableCell>
+                              );
+                            }
 
                             if (cell.info.header === "status") {
                               return (
@@ -528,7 +590,7 @@ export default function UsersPage() {
   );
 
   return (
-    <>
+    <div className="users-page">
       {table}
       <DeleteUserModal
         user={userToDelete}
@@ -538,6 +600,6 @@ export default function UsersPage() {
           toast.success({ title: "User deleted", subtitle: `${deleted.username} was deleted.` });
         }}
       />
-    </>
+    </div>
   );
 }

@@ -10,7 +10,7 @@ export interface User {
   isActive?: boolean;
   realmRoles: string[];
   clientRoles: Record<string, string[]>;
-  lastLoginAt?: string;
+  lastLoginAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }

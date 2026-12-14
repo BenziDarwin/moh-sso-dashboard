@@ -235,28 +235,35 @@ for (const width of [1440, 390]) {
       });
       await page.goto(`/admin/${resource}`);
       const main = page.locator("#main-content");
-      await expect(main.getByRole("status")).toContainText(`15 of 15 ${resource}`);
+      const unfilteredCount = resource === "users" ? "15 users" : "15 of 15 clients";
+      await expect(main.getByRole("status")).toContainText(unfilteredCount);
       await main.getByRole("searchbox", { name: `Search ${resource}`, exact: true }).fill("TARGET");
       await expect(main.getByRole("status")).toContainText(`1 of 15 ${resource}`);
-      await expect(
-        main.getByRole("cell", {
-          name: resource === "users" ? "person-14" : "Target application",
-          exact: true,
-        }),
-      ).toBeVisible();
+      if (resource === "users") {
+        // User cells include initials, a display name and the username.
+        const target = main.getByRole("row").filter({
+          has: page.getByText("person-14", { exact: true }),
+        });
+        await expect(target.getByText("Target", { exact: true })).toBeVisible();
+        await expect(target.getByText("person-14", { exact: true })).toBeVisible();
+      } else {
+        await expect(
+          main.getByRole("cell", { name: "Target application", exact: true }),
+        ).toBeVisible();
+      }
       await main.getByRole("combobox", { name: "Status", exact: true }).click();
       await main
         .getByRole("option", { name: resource === "users" ? "Active" : "Enabled", exact: true })
         .click();
       await expect(main.getByRole("heading", { name: `No matching ${resource}` })).toBeVisible();
       await main.getByRole("button", { name: "Clear filters", exact: true }).first().click();
-      await expect(main.getByRole("status")).toContainText(`15 of 15 ${resource}`);
+      await expect(main.getByRole("status")).toContainText(unfilteredCount);
       await expect(
         main.getByRole("searchbox", { name: `Search ${resource}`, exact: true }),
       ).toHaveValue("");
       if (resource === "users") {
-        const toggle = main.getByRole("checkbox", { name: "Never logged in" });
-        await toggle.check({ force: true });
+        const toggle = main.getByRole("checkbox", { name: "No recorded login", exact: true });
+        await main.getByText("No recorded login", { exact: true }).click();
         await expect(toggle).toBeChecked();
       }
       const overflowing = await main.evaluate(

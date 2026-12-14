@@ -1,4 +1,4 @@
-import { Button, Checkbox, Dropdown, Stack } from "@carbon/react";
+import { Button, Checkbox, Dropdown } from "@carbon/react";
 
 import "./user-components.scss";
 
@@ -8,7 +8,7 @@ interface FilterOption {
 }
 
 const STATUS_OPTIONS: FilterOption[] = [
-  { id: "all", label: "All" },
+  { id: "all", label: "All statuses" },
   { id: "active", label: "Active" },
   { id: "disabled", label: "Disabled" },
 ];
@@ -39,16 +39,17 @@ export function UserFilters({
   // Role names are identifiers and are shown as-is; only the "all" sentinel gets a label.
   const roleOptions: FilterOption[] = roles.map((role) => ({
     id: role,
-    label: role === "all" ? "All" : role,
+    label: role === "all" ? "All roles" : role,
   }));
 
   return (
-    <Stack orientation="horizontal" gap={5} className="user-filters">
+    <div className="user-filters">
       {/* Status */}
       <Dropdown
         id="user-status-filter"
         label="Status"
         titleText="Status"
+        size="md"
         items={STATUS_OPTIONS}
         selectedItem={STATUS_OPTIONS.find((option) => option.id === status) ?? null}
         itemToString={(item) => item?.label ?? ""}
@@ -63,6 +64,7 @@ export function UserFilters({
         id="user-role-filter"
         label="Role"
         titleText="Role"
+        size="md"
         items={roleOptions}
         selectedItem={roleOptions.find((option) => option.id === selectedRole) ?? null}
         itemToString={(item) => item?.label ?? ""}
@@ -76,7 +78,7 @@ export function UserFilters({
       <div className="user-filters__field--checkbox">
         <Checkbox
           id="user-never-logged-in-filter"
-          labelText="Never logged in"
+          labelText="No recorded login"
           checked={neverLoggedIn}
           onChange={() => onToggleNeverLoggedIn()}
         />
@@ -85,6 +87,6 @@ export function UserFilters({
       <Button kind="ghost" size="md" disabled={!hasActiveFilters} onClick={onReset}>
         Clear filters
       </Button>
-    </Stack>
+    </div>
   );
 }

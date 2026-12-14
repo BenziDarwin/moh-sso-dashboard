@@ -71,6 +71,7 @@ func buildHandlers(deps handlerDependencies) handlers {
 		deps.AuthzResolver,
 	)
 	authHandler.SetFailedSignInStore(deps.Store)
+	authHandler.SetLoginRecorder(authfeature.NewLoginRecorder(deps.Store, deps.Cache))
 	clientHandler := clientfeature.NewHandler(deps.Services.Clients, deps.Services.Audit, deps.Cache)
 	userHandler := userfeature.NewHandler(deps.Services.Users, deps.Services.Audit, deps.Cache)
 	platform := modulePlatform(deps)
