@@ -1,5 +1,25 @@
 # @moh-sso/announcements
 
+## 1.27.1
+
+### Patch Changes
+
+- Automatic patch release of all frontend apps and shared packages.
+- Updated dependencies
+- Updated dependencies [a193a9d]
+- Updated dependencies [7a69d98]
+  - @moh-sso/rbac@1.27.1
+  - @moh-sso/users@1.27.1
+  - @moh-sso/framework@1.28.1
+  - @moh-sso/utils@1.28.1
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.27.0`.
+
+- No direct source changes; this release updates version or dependency metadata.
+
 ## 1.27.0
 
 ### Minor Changes
@@ -17,6 +37,7 @@
   - @moh-sso/utils@1.28.0
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.26.1`.

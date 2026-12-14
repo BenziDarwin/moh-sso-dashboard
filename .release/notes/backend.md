@@ -1,16 +1,11 @@
-# Backend 1.27.0
+# Backend 1.27.1
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `backend/v1.26.1`.
+Changes since `backend/v1.27.0`.
 
-- RBAC: duplicate a group (`52326f72`)
-- RBAC: export an application as a manifest (`3ee25476`)
-- RBAC: duplicate an application (`b64b3741`)
-- RBAC: remove a machine client from an application (`6ff57d26`)
-- Clients: see who is signed in through a client and sign them out (`3cd7cf09`)
-- Clients: rotate a confidential client's secret (`2947a6bc`)
-- Sessions: let administrators see and end a user's sessions (`56a48d7b`)
-- Users: delete a user from the row menu (`d6ed669f`)
-- Delete retired applications and Keycloak clients from the admin console (`512912ba`)
+- Merge upstream main and retain both auth tracking features (`311ea2c2`)
+- Fix the dashboard failed sign-ins count and show recent attempts (`34821fe8`)
+- Record successful portal sign-ins and show the last login (`a193a9d0`)
+- Clients: allow onboarding against a local Keycloak in development (`e7f4aa96`)
