@@ -25,6 +25,13 @@ and the override may not name another environment's realm (a development deploym
 cannot declare `moh-realm`). Without it, client onboarding stops with
 "connected to a realm for a different environment".
 
+One exception: a **development** deployment may declare another environment's realm
+name when every `KEYCLOAK_EXTERNAL_URL`, `KEYCLOAK_BASE_URL` and
+`KEYCLOAK_INTERNAL_URL` points at the same machine (a loopback address, `localhost`
+or a container service name such as `keycloak`). That is a local Keycloak that only
+borrows the name, as in the dev example's `moh-realm`. A development deployment
+pointed at a shared or production Keycloak is still refused.
+
 One Keycloak instance is sufficient for this setup. All realms use your existing
 identity hostname and certificate; their issuer paths differ. Users, clients,
 credentials, signing keys and sessions are separate per realm. Single sign-on works
@@ -46,9 +53,10 @@ sh infra/scripts/compose.sh dev up -d --no-deps backend
 ```
 
 Sign in again with an account in `moh-dev`; sessions and users from `moh-realm`
-are not transferred. The old realm and its users remain available. The legacy dev
-example still uses `moh-realm` for existing setups; onboarding remains blocked
-there until the isolated realm is configured.
+are not transferred. The old realm and its users remain available. The dev example
+still uses a local `moh-realm` for existing setups, with
+`IDENTITY_ENVIRONMENT_REALM=moh-realm`; client onboarding works there because the
+example's Keycloak URLs are all local (see the exception above).
 
 ## Create missing realms on your existing instance
 

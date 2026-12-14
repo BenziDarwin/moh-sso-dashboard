@@ -10,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/moh-sso-dashboard/internal/config"
 	"github.com/moh-sso-dashboard/internal/http/response"
 	"github.com/moh-sso-dashboard/internal/keycloak"
 	"github.com/moh-sso-dashboard/internal/model"
@@ -34,7 +35,7 @@ func (s *Service) previewOnboarding(spec keycloak.OnboardingSpec) (*onboardingPr
 	if s.cfg == nil || s.cfg.KeycloakRealm == "" {
 		return nil, nil, fmt.Errorf("deployment Keycloak configuration is missing")
 	}
-	if err := keycloak.ValidateIdentityEnvironment(s.cfg.Environment, s.cfg.KeycloakRealm, s.cfg.IdentityEnvironmentRealm); err != nil {
+	if err := keycloak.ValidateIdentityEnvironment(s.cfg.Environment, s.cfg.KeycloakRealm, s.cfg.IdentityEnvironmentRealm, keycloakURLs(s.cfg)...); err != nil {
 		return nil, nil, err
 	}
 	client, err := keycloak.BuildOnboardingClient(spec, s.cfg.Environment)
@@ -88,7 +89,7 @@ func (h *Handler) OnboardingContext(c *gin.Context) {
 		return
 	}
 	cfg := h.service.cfg
-	if err := keycloak.ValidateIdentityEnvironment(cfg.Environment, cfg.KeycloakRealm, cfg.IdentityEnvironmentRealm); err != nil {
+	if err := keycloak.ValidateIdentityEnvironment(cfg.Environment, cfg.KeycloakRealm, cfg.IdentityEnvironmentRealm, keycloakURLs(cfg)...); err != nil {
 		response.Fail(c, 503, "ENVIRONMENT_MISMATCH", err.Error())
 		return
 	}
@@ -129,4 +130,9 @@ func (h *Handler) onboarding(c *gin.Context, apply bool) {
 	h.audit(c, "client.onboarding_applied", map[string]any{"client_id": req.Spec.ClientID, "environment": req.Spec.Environment, "realm": preview.Realm, "profile": req.Spec.Profile, "operation": preview.Operation})
 	h.invalidateClientsCache(c.Request.Context())
 	response.OK(c, http.StatusOK, gin.H{"client": toClientResponse(client), "issuer": preview.Issuer, "message": "Provisioned and verified. Client is disabled; complete integration checks and access mapping before enabling it."})
+}
+
+// keycloakURLs lists every address this deployment uses for Keycloak.
+func keycloakURLs(cfg *config.Config) []string {
+	return []string{cfg.KeycloakExternalURL, cfg.KeycloakBaseURL, cfg.KeycloakInternalURL}
 }

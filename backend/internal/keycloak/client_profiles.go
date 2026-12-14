@@ -4,6 +4,7 @@ import (
 	"embed"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/url"
 	"regexp"
 	"strings"
@@ -145,7 +146,10 @@ func BuildOnboardingClient(spec OnboardingSpec, environment string) (*model.Clie
 // ValidateIdentityEnvironment prevents a deployment administering another environment's realm.
 // override, when set, names this environment's realm instead of the default in
 // identity-environments.json; it may not be another environment's default realm.
-func ValidateIdentityEnvironment(environment, realm, override string) error {
+// The one exception is development against a Keycloak on this machine: every
+// keycloakURL is loopback or a container service name, so a local stack may keep
+// a realm named like production's without reaching the real one.
+func ValidateIdentityEnvironment(environment, realm, override string, keycloakURLs ...string) error {
 	data, _ := profileFiles.ReadFile("identity-environments.json")
 	var realms map[string]string
 	if err := json.Unmarshal(data, &realms); err != nil {
@@ -157,7 +161,7 @@ func ValidateIdentityEnvironment(environment, realm, override string) error {
 	}
 	if override = strings.TrimSpace(override); override != "" {
 		for other, otherRealm := range realms {
-			if other != environment && otherRealm == override {
+			if other != environment && otherRealm == override && !(environment == "development" && localKeycloak(keycloakURLs)) {
 				return fmt.Errorf("IDENTITY_ENVIRONMENT_REALM %q belongs to the %s environment", override, other)
 			}
 		}
@@ -167,4 +171,31 @@ func ValidateIdentityEnvironment(environment, realm, override string) error {
 		return fmt.Errorf("identity environment/realm mismatch: configure this deployment's isolated realm")
 	}
 	return nil
+}
+
+// localKeycloak reports whether every configured Keycloak URL points at this
+// machine: a loopback address or a single-label container service name such as
+// "keycloak". A public host like auth.health.go.ug is never local.
+func localKeycloak(urls []string) bool {
+	seen := false
+	for _, raw := range urls {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			continue
+		}
+		parsed, err := url.Parse(raw)
+		if err != nil || parsed.Hostname() == "" {
+			return false
+		}
+		host := parsed.Hostname()
+		if ip := net.ParseIP(host); ip != nil {
+			if !ip.IsLoopback() {
+				return false
+			}
+		} else if host != "localhost" && strings.Contains(host, ".") {
+			return false
+		}
+		seen = true
+	}
+	return seen
 }

@@ -92,3 +92,29 @@ func TestPartnersPortalOnboardingDrafts(t *testing.T) {
 		}
 	}
 }
+
+// A local development stack may keep a realm named like production's, but only
+// when every Keycloak URL is on this machine.
+func TestValidateIdentityEnvironmentLocalDevelopmentRealm(t *testing.T) {
+	for _, tc := range []struct {
+		name, environment, realm, override string
+		urls                               []string
+		ok                                 bool
+	}{
+		{"local keycloak", "development", "moh-realm", "moh-realm", []string{"https://localhost:8443", "https://keycloak:8443"}, true},
+		{"loopback address", "development", "moh-realm", "moh-realm", []string{"http://127.0.0.1:8081"}, true},
+		{"real keycloak", "development", "moh-realm", "moh-realm", []string{"https://auth.health.go.ug"}, false},
+		{"one url is remote", "development", "moh-realm", "moh-realm", []string{"https://localhost:8443", "https://auth.health.go.ug"}, false},
+		{"no urls", "development", "moh-realm", "moh-realm", nil, false},
+		{"override still required", "development", "moh-realm", "", []string{"https://localhost:8443"}, false},
+		{"override must match the realm", "development", "moh-realm", "moh-staging", []string{"https://localhost:8443"}, false},
+		{"only development", "staging", "moh-realm", "moh-realm", []string{"https://localhost:8443"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := ValidateIdentityEnvironment(tc.environment, tc.realm, tc.override, tc.urls...)
+			if (err == nil) != tc.ok {
+				t.Fatalf("ValidateIdentityEnvironment(%q, %q, %q, %v) = %v, want ok=%v", tc.environment, tc.realm, tc.override, tc.urls, err, tc.ok)
+			}
+		})
+	}
+}
