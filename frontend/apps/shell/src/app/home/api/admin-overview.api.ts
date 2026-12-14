@@ -40,6 +40,31 @@ export type FailedSignInsSummary = {
   items: FailedSignIn[];
 };
 
+// API types do not validate runtime payloads. Keep a malformed summary from
+// crashing the dashboard or appearing as a confirmed zero failures.
+function parseFailedSignInsSummary(value: unknown): FailedSignInsSummary | null {
+  if (!value || typeof value !== "object") return null;
+  const summary = value as Partial<FailedSignInsSummary>;
+  if (
+    !Number.isSafeInteger(summary.count) ||
+    typeof summary.count !== "number" ||
+    summary.count < 0 ||
+    typeof summary.from !== "string" ||
+    typeof summary.to !== "string" ||
+    !Array.isArray(summary.items) ||
+    summary.items.length > summary.count ||
+    !summary.items.every((item: unknown) => {
+      if (!item || typeof item !== "object") return false;
+      const attempt = item as Partial<FailedSignIn>;
+      return [attempt.id, attempt.createdAt, attempt.username, attempt.clientId, attempt.ip].every(
+        (field) => typeof field === "string",
+      );
+    })
+  )
+    return null;
+  return summary as FailedSignInsSummary;
+}
+
 const summarise = (records: EnabledRecord[] | null | undefined): EnabledSummary => {
   const list = Array.isArray(records) ? records : [];
   return {
@@ -60,17 +85,18 @@ export const adminOverviewApi = baseApi.injectEndpoints({
       transformResponse: (res: ApiEnvelope<EnabledRecord[]>) => summarise(res?.data),
       providesTags: [{ type: "Client", id: "LIST" }],
     }),
-    getAdminOverviewFailedLogins: builder.query<FailedSignInsSummary, { from: string; to: string }>(
-      {
-        query: ({ from, to }) => ({
-          url: `${API.admin.base}/auth/failed-signins`,
-          params: { from, to },
-          credentials: "include",
-        }),
-        transformResponse: (res: ApiEnvelope<FailedSignInsSummary>) => res.data,
-        providesTags: ["Audit"],
-      },
-    ),
+    getAdminOverviewFailedLogins: builder.query<
+      FailedSignInsSummary | null,
+      { from: string; to: string }
+    >({
+      query: ({ from, to }) => ({
+        url: `${API.admin.base}/auth/failed-signins`,
+        params: { from, to },
+        credentials: "include",
+      }),
+      transformResponse: (res: ApiEnvelope<unknown> | null) => parseFailedSignInsSummary(res?.data),
+      providesTags: ["Audit"],
+    }),
   }),
 });
 

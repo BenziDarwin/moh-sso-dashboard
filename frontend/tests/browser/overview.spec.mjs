@@ -244,3 +244,47 @@ test("Overview does not request failed sign-ins without audit access", async ({ 
   await expect(page.locator(".home-failed-signins")).toHaveCount(0);
   expect(requested).toBe(false);
 });
+
+for (const [name, invalidData] of [
+  ["null", null],
+  ["array", []],
+  ["missing count", { items: [] }],
+  [
+    "invalid attempt",
+    { count: 1, from: "2026-12-13T12:00:00Z", to: "2026-12-14T12:00:00Z", items: [null] },
+  ],
+]) {
+  test(`Malformed sign-in history (${name}) keeps the dashboard usable and can recover`, async ({
+    page,
+  }) => {
+    const errors = await fixture(page, {
+      ...admin,
+      permissions: [...admin.permissions, "audit:read"],
+    });
+    let invalid = true;
+    await page.route("**/api/v1/admin/auth/failed-signins?*", async (route) => {
+      const url = new URL(route.request().url());
+      const data = invalid
+        ? invalidData
+        : {
+            count: 0,
+            from: url.searchParams.get("from"),
+            to: url.searchParams.get("to"),
+            items: [],
+          };
+      await route.fulfill({ json: { success: true, data } });
+    });
+    await page.goto("/admin/home");
+    const main = page.locator("#main-content");
+    await expect(main.getByRole("heading", { name: "Admin Overview", exact: true })).toBeVisible();
+    const tile = main.locator(".home-failed-signins");
+    await expect(tile.locator(".moh-stat-tile__value")).toHaveText("—");
+    const details = tile.getByRole("button", { name: "Failed sign-ins (24h)", exact: true });
+    await expect(details).toBeDisabled();
+    invalid = false;
+    await tile.getByRole("button", { name: "Retry", exact: true }).click();
+    await expect(tile.locator(".moh-stat-tile__value")).toHaveText("0");
+    await expect(details).toBeEnabled();
+    expect(errors).toEqual([]);
+  });
+}

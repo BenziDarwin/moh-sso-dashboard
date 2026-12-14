@@ -79,7 +79,8 @@ export function FailedSignInsTile() {
     range,
     { refetchOnMountOrArgChange: true },
   );
-  const available = !isError && data !== undefined;
+  const available = !isError && data != null;
+  const unavailable = isError || data === null;
   return (
     <Tile
       className={`moh-stat-tile home-failed-signins${available && data.count > 0 ? " home-failed-signins--warning" : ""}`}
@@ -106,7 +107,7 @@ export function FailedSignInsTile() {
       )}
       {!isLoading && (
         <div className="moh-stat-tile__helper">
-          {isError ? (
+          {unavailable ? (
             <>
               <span>Could not load sign-ins.</span>{" "}
               <Button kind="ghost" size="sm" disabled={isFetching} onClick={() => void refetch()}>
