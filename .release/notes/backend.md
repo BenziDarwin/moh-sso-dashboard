@@ -1,8 +1,8 @@
-# Backend 1.27.2
+# Backend 1.27.3
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `backend/v1.27.1`.
+Changes since `backend/v1.27.2`.
 
-- Show application clients without portal metadata to administrators (`6d07860a`)
+- Toggle Keycloak clients without requiring a local database row (`693bf873`)

@@ -1,9 +1,9 @@
 {
-  "sourceCommit": "6d07860a29b107b80b63cb812fc24c82a03fba83",
+  "sourceCommit": "693bf8739b106305366c90cbd0fbb65141dab0a9",
   "components": {
     "backend": {
-      "version": "1.27.2",
-      "previousTag": "backend/v1.27.1"
+      "version": "1.27.3",
+      "previousTag": "backend/v1.27.2"
     }
   }
 }
