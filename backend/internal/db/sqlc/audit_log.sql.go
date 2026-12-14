@@ -8,6 +8,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/lib/pq"
@@ -170,6 +171,67 @@ func (q *Queries) InactiveUsersSince(ctx context.Context) ([]User, error) {
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.LastLoginAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const recentFailedSignIns = `-- name: RecentFailedSignIns :many
+SELECT a.id, a.created_at,
+       COALESCE(NULLIF(u.username, ''), NULLIF(a.metadata->>'username', ''), 'Unknown user')::text AS username,
+       COALESCE(a.metadata->>'client_id', '')::text AS client_id,
+       COALESCE(a.metadata->>'ip', '')::text AS ip,
+       COUNT(*) OVER()::bigint AS total
+FROM audit_logs a
+LEFT JOIN users u ON u.id = a.user_id
+WHERE a.action IN ('auth.login', 'login')
+  AND a.metadata->>'success' = 'false'
+  AND a.created_at >= $1::timestamptz
+  AND a.created_at < $2::timestamptz
+ORDER BY a.created_at DESC, a.id DESC
+LIMIT 20
+`
+
+type RecentFailedSignInsParams struct {
+	StartTime time.Time `json:"start_time"`
+	EndTime   time.Time `json:"end_time"`
+}
+
+type RecentFailedSignInsRow struct {
+	ID        uuid.UUID    `json:"id"`
+	CreatedAt sql.NullTime `json:"created_at"`
+	Username  string       `json:"username"`
+	ClientID  string       `json:"client_id"`
+	Ip        string       `json:"ip"`
+	Total     int64        `json:"total"`
+}
+
+// Include the current event name and historical login events; require an explicit failure.
+func (q *Queries) RecentFailedSignIns(ctx context.Context, arg RecentFailedSignInsParams) ([]RecentFailedSignInsRow, error) {
+	rows, err := q.db.QueryContext(ctx, recentFailedSignIns, arg.StartTime, arg.EndTime)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RecentFailedSignInsRow{}
+	for rows.Next() {
+		var i RecentFailedSignInsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.CreatedAt,
+			&i.Username,
+			&i.ClientID,
+			&i.Ip,
+			&i.Total,
 		); err != nil {
 			return nil, err
 		}

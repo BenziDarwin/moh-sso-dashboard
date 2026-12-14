@@ -1,5 +1,11 @@
 # Curated descriptions and manual form semantics. Types, responses and route coverage come from Go source.
 paths:
+  /api/v1/admin/auth/failed-signins:
+    get:
+      summary: Recent failed portal sign-ins
+      description: >-
+        Requires administrator access and audit:read. Returns the total recorded failed sign-ins and up to 20 recent attempts in the same window, newest first. Includes current auth.login and historical login events with an explicit false success result. from and to must be RFC3339 timestamps delimiting a half-open window of at most 24 hours.
+      x-required-parameters: ["query from", "query to"]
   /api/v1/platform/identity:
     get:
       summary: Identify the calling machine client

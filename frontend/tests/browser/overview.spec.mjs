@@ -152,3 +152,95 @@ test("External application launch announces and opens a new tab", async ({ page 
   await tab.close();
   expect(errors).toEqual([]);
 });
+
+for (const [mode, width] of [
+  ["populated", 1440],
+  ["empty", 1440],
+  ["unavailable", 1440],
+  ["populated", 390],
+]) {
+  test(`Failed sign-ins tile handles ${mode} history at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 1000 });
+    const errors = await fixture(page, {
+      ...admin,
+      permissions: [...admin.permissions, "audit:read"],
+    });
+    let requestWindow;
+    let failed = mode === "unavailable";
+    await page.route("**/api/v1/admin/auth/failed-signins?*", async (route) => {
+      const url = new URL(route.request().url());
+      requestWindow = { from: url.searchParams.get("from"), to: url.searchParams.get("to") };
+      if (failed)
+        return route.fulfill({
+          status: 503,
+          json: { success: false, error: { message: "Unavailable" } },
+        });
+      return route.fulfill({
+        json: {
+          success: true,
+          data: {
+            ...requestWindow,
+            count: mode === "populated" ? 25 : 0,
+            items:
+              mode === "populated"
+                ? [
+                    {
+                      id: "failed-1",
+                      createdAt: requestWindow.from,
+                      username: "Unknown user",
+                      clientId: "dashboard-web",
+                      ip: "192.0.2.10",
+                    },
+                  ]
+                : [],
+          },
+        },
+      });
+    });
+    await page.goto("/admin/home");
+    const tile = page.locator(".home-failed-signins");
+    const details = tile.getByRole("button", { name: "Failed sign-ins (24h)", exact: true });
+    if (mode === "unavailable") {
+      await expect(tile.locator(".moh-stat-tile__value")).toHaveText("—");
+      await expect(details).toBeDisabled();
+      failed = false;
+      await tile.getByRole("button", { name: "Retry", exact: true }).click();
+    }
+    await expect(tile.locator(".moh-stat-tile__value")).toHaveText(
+      mode === "populated" ? "25" : "0",
+    );
+    expect(new Date(requestWindow.to) - new Date(requestWindow.from)).toBe(24 * 60 * 60 * 1000);
+    await details.click();
+    const panel = page.getByRole("dialog", { name: "Failed sign-ins (24h)", exact: true });
+    if (mode === "populated") {
+      await expect(
+        panel.getByText("Showing 1 of 25 failed attempts, most recent first."),
+      ).toBeVisible();
+      await expect(panel.getByRole("table", { name: "Recent failed sign-ins" })).toBeVisible();
+      await expect(panel.getByRole("cell", { name: "192.0.2.10", exact: true })).toBeVisible();
+      await expect(panel.getByRole("cell", { name: "Unknown user", exact: true })).toBeVisible();
+    } else {
+      await expect(
+        panel.getByRole("heading", { name: "No failed sign-ins", exact: true }),
+      ).toBeVisible();
+    }
+    await page.screenshot({
+      path: testInfo.outputPath("failed-signins-panel.png"),
+      fullPage: true,
+    });
+    expect(errors).toEqual([]);
+  });
+}
+
+test("Overview does not request failed sign-ins without audit access", async ({ page }) => {
+  let requested = false;
+  await fixture(page);
+  await page.route("**/api/v1/admin/auth/failed-signins?*", async (route) => {
+    requested = true;
+    await route.abort();
+  });
+  await page.goto("/admin/home");
+  await expect(page.getByRole("heading", { name: "Admin Overview", exact: true })).toBeVisible();
+  await expect(page.locator(".home-failed-signins")).toHaveCount(0);
+  expect(requested).toBe(false);
+});

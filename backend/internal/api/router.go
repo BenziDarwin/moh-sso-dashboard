@@ -157,6 +157,7 @@ func SetupRouter(deps RouterDependencies) *gin.Engine {
 	if deps.Handlers.RBAC != nil {
 		protected.GET("/applications/:clientId/manifest", deps.Handlers.RBAC.GetApplicationManifestRuntime)
 	}
+	authfeature.RegisterAdminRoutes(protected.Group("/admin"), deps.Handlers.Auth)
 	if deps.Config != nil && deps.Config.CoreOnly() {
 		sessionfeature.RegisterProtectedRoutes(protected, deps.Handlers.Sessions)
 		rbacfeature.RegisterProtectedRoutes(protected, deps.Handlers.RBAC)

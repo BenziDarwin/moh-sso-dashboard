@@ -286,6 +286,8 @@ type Querier interface {
 	MarkNotificationRead(ctx context.Context, id uuid.UUID) error
 	MarkSurveillanceImportRawRowFailed(ctx context.Context, arg MarkSurveillanceImportRawRowFailedParams) error
 	MarkSurveillanceImportRawRowProcessed(ctx context.Context, id uuid.UUID) error
+	// Include the current event name and historical login events; require an explicit failure.
+	RecentFailedSignIns(ctx context.Context, arg RecentFailedSignInsParams) ([]RecentFailedSignInsRow, error)
 	RemoveIHPPermissionFromRealmRole(ctx context.Context, arg RemoveIHPPermissionFromRealmRoleParams) error
 	RemoveIHPPermissionFromSystemRole(ctx context.Context, arg RemoveIHPPermissionFromSystemRoleParams) error
 	RemoveIHPSystemAccessRole(ctx context.Context, arg RemoveIHPSystemAccessRoleParams) error

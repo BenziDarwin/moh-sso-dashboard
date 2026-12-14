@@ -16,11 +16,11 @@ import { useNavigate } from "react-router-dom";
 import "./home.scss";
 
 import { EmptyState, PageShell, StatTile, StatTileGroup, useHeaderPanel } from "@moh-sso/ui";
+import { FailedSignInsTile } from "../components/FailedSignInsTile";
 import { ApplicationTile } from "@/app/home/components/app/ApplicationTile";
 import { QuickAction } from "@/app/home/components/quick-action/quick-action.component";
 import {
   useGetAdminOverviewClientsQuery,
-  useGetAdminOverviewFailedLoginsQuery,
   useGetAdminOverviewUsersQuery,
 } from "@/app/home/api/admin-overview.api";
 import { useGetUnreadNotificationsCountQuery } from "@/app/api";
@@ -183,17 +183,8 @@ export default function HomePage() {
     .filter((action) => action.allowed)
     .slice(0, MAX_QUICK_ACTIONS);
 
-  // Fixed for the lifetime of the page so the query key stays stable.
-  const [failedLoginsRange] = useState(() => {
-    const to = new Date();
-    const from = new Date(to.getTime() - 24 * 60 * 60 * 1000);
-    return { from: from.toISOString(), to: to.toISOString() };
-  });
   const usersSummary = useGetAdminOverviewUsersQuery(undefined, { skip: !canReadUsers });
   const clientsSummary = useGetAdminOverviewClientsQuery(undefined, { skip: !canReadClients });
-  const failedLogins = useGetAdminOverviewFailedLoginsQuery(failedLoginsRange, {
-    skip: !canReadAudit,
-  });
   const unreadNotifications = useGetUnreadNotificationsCountQuery(undefined, {
     skip: !canReadNotifications,
   });
@@ -229,14 +220,6 @@ export default function HomePage() {
           : undefined,
     },
     {
-      id: "failed-logins",
-      allowed: canReadAudit,
-      label: "Failed sign-ins (24h)",
-      href: "/admin/audit-logs",
-      loading: failedLogins.isLoading,
-      value: failedLogins.isError ? null : failedLogins.data,
-    },
-    {
       id: "unread",
       allowed: canReadNotifications,
       label: "Unread notifications",
@@ -245,7 +228,7 @@ export default function HomePage() {
     },
   ].filter((signal) => signal.allowed);
 
-  const hasAdminSections = actions.length > 0 || signals.length > 0;
+  const hasAdminSections = actions.length > 0 || signals.length > 0 || canReadAudit;
 
   const applicationsSection = (
     <section
@@ -357,7 +340,7 @@ export default function HomePage() {
 
         {!hasAdminSections && applicationsSection}
 
-        {signals.length > 0 && (
+        {(signals.length > 0 || canReadAudit) && (
           <section aria-labelledby="home-signals-title">
             <h4 id="home-signals-title" className="cds--visually-hidden">
               At a glance
@@ -373,6 +356,7 @@ export default function HomePage() {
                   helperText={"helperText" in rest ? rest.helperText : undefined}
                 />
               ))}
+              {canReadAudit && <FailedSignInsTile />}
             </StatTileGroup>
           </section>
         )}
