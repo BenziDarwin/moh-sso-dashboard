@@ -1,5 +1,45 @@
 # @moh-sso/shell
 
+## 1.27.1
+
+### Patch Changes
+
+- Automatic patch release of all frontend apps and shared packages.
+- 34821fe: Count recorded failed portal sign-ins using both current and legacy audit event names, and open recent attempts from the dashboard tile. Show empty and unavailable states separately, with retry for failed requests.
+- Updated dependencies
+- Updated dependencies [a193a9d]
+- Updated dependencies [7a69d98]
+  - @moh-sso/announcements@1.27.1
+  - @moh-sso/audit@1.27.1
+  - @moh-sso/clients@1.27.1
+  - @moh-sso/data-validation@1.27.1
+  - @moh-sso/data-visualizer@1.27.1
+  - @moh-sso/documents@1.27.1
+  - @moh-sso/e-services@1.27.1
+  - @moh-sso/email@1.27.1
+  - @moh-sso/issue-tracker@1.27.1
+  - @moh-sso/rbac@1.27.1
+  - @moh-sso/report-browser@1.27.1
+  - @moh-sso/report-scheduler@0.28.1
+  - @moh-sso/surveillance@1.27.1
+  - @moh-sso/users@1.27.1
+  - @moh-sso/utilities@1.27.1
+  - @moh-sso/api@1.28.1
+  - @moh-sso/auth@1.28.1
+  - @moh-sso/config@1.28.1
+  - @moh-sso/microfrontend@1.28.1
+  - @moh-sso/state@1.28.1
+  - @moh-sso/types@1.28.1
+  - @moh-sso/ui@1.28.1
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.27.0`.
+
+- Handle invalid sign-in summaries and update dashboard fixtures (`934a739c`)
+- Fix the dashboard failed sign-ins count and show recent attempts (`34821fe8`)
+
 ## 1.27.0
 
 ### Minor Changes
@@ -37,6 +77,7 @@
   - @moh-sso/ui@1.28.0
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.26.1`.
