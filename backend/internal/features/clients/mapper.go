@@ -14,12 +14,16 @@ func filterAccessibleClients(
 	filtered := make([]model.Client, 0)
 
 	for _, client := range clients {
-		if isTechnicalClient(client.ClientID) || !isPortalApplicationClient(client) {
+		if isTechnicalClient(client.ClientID) {
 			continue
 		}
 
 		if isAdmin {
 			filtered = append(filtered, client)
+			continue
+		}
+
+		if !isPortalApplicationClient(client) {
 			continue
 		}
 
