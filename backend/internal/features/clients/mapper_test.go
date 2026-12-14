@@ -1,10 +1,49 @@
 package clients
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/moh-sso-dashboard/internal/model"
 )
+
+func TestFilterAccessibleClientsAdminCanSeeClientsWithoutPortalMetadata(t *testing.T) {
+	clients := []model.Client{
+		{ClientID: "clims-portal", Name: "CLIMS in the portal", Enabled: true,
+			RootURL: "https://portals.health.go.ug/apps/extensions/clims",
+			BaseURL: "https://portals.health.go.ug/apps/extensions/clims"},
+		{ClientID: "external-app", Attributes: map[string]string{"ui.icon": "app"}},
+		{ClientID: "registered-app", Attributes: map[string]string{"portal.system": "true"}},
+		{ClientID: "account-console", Attributes: map[string]string{"portal.system": "true"}},
+		{ClientID: "dashboard-admin"},
+	}
+	roles := map[string][]string{
+		"clims-portal":   {"clims-portal_access"},
+		"external-app":   {"external-app_access"},
+		"registered-app": {"registered-app_access"},
+	}
+	for _, tc := range []struct {
+		name    string
+		admin   bool
+		roles   map[string][]string
+		wantIDs []string
+	}{
+		{"admin without client roles", true, nil, []string{"clims-portal", "external-app", "registered-app"}},
+		{"non-admin with access roles", false, roles, []string{"registered-app"}},
+		{"non-admin without access roles", false, nil, []string{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			filtered := filterAccessibleClients(clients, tc.roles, tc.admin)
+			ids := make([]string, 0, len(filtered))
+			for _, client := range filtered {
+				ids = append(ids, client.ClientID)
+			}
+			if !reflect.DeepEqual(ids, tc.wantIDs) {
+				t.Fatalf("client IDs = %v, want %v", ids, tc.wantIDs)
+			}
+		})
+	}
+}
 
 func TestFilterAccessibleClientsReturnsAssignedApplicationClients(t *testing.T) {
 	clients := []model.Client{
