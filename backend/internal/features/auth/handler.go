@@ -43,6 +43,7 @@ const (
 type sessionStore = core.SessionStore[authsession.Data]
 
 type Handler struct {
+	loginRecorder         LoginRecorder
 	authService           service.AuthService
 	auditService          *service.AuditService
 	notificationService   service.NotificationsService
@@ -399,6 +400,8 @@ func (h *Handler) HandleAuthCallback(c *gin.Context) {
 		)
 		return
 	}
+
+	h.recordLogin(c.Request.Context(), tokens.AccessToken)
 
 	h.clearLegacyTokenCookies(c)
 

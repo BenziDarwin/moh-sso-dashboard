@@ -198,3 +198,42 @@ test("An administrator ends one of a user's sessions, then signs them out everyw
   ]);
   expect(errors).toEqual([]);
 });
+
+test("Last login shows recorded sign-ins and filters users without history", async ({ page }) => {
+  const timestamp = "2026-12-14T08:30:00Z";
+  const { main, errors } = await usersPage(page, ({ path, users }) => {
+    if (path === "/admin/users") {
+      return {
+        data: users.map((user) => ({
+          ...user,
+          lastLoginAt: user.id === admin.id ? timestamp : null,
+        })),
+      };
+    }
+  });
+  const expectedDate = await page.evaluate(
+    (value) =>
+      new Intl.DateTimeFormat(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(new Date(value)),
+    timestamp,
+  );
+  await expect(
+    main
+      .getByRole("row")
+      .filter({ hasText: admin.username })
+      .getByText(expectedDate, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    main
+      .getByRole("row")
+      .filter({ hasText: nurse.username })
+      .getByText("Not recorded", { exact: true }),
+  ).toBeVisible();
+  await main.getByText("No recorded login", { exact: true }).click();
+  await expect(main.getByRole("checkbox", { name: "No recorded login" })).toBeChecked();
+  await expect(main.getByText(admin.username, { exact: true })).toHaveCount(0);
+  await expect(main.getByText(nurse.username, { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});

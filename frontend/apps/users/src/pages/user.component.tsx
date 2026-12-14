@@ -105,7 +105,15 @@ export default function UsersPage() {
   /* -----------------------------
    * Data
    * ----------------------------- */
-  const { data: users = [], isLoading, isError, error, refetch } = useListUsersQuery();
+  const {
+    data: users = [],
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useListUsersQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
 
   const [toggleUser] = useToggleUserMutation();
   const [resetUserPassword] = useResetUserPasswordMutation();
@@ -180,7 +188,7 @@ export default function UsersPage() {
     email: u.email ?? "—",
     status: (u.enabled ?? u.isActive) ? "Active" : "Disabled",
     verified: u.emailVerified ? "Verified" : "Not verified",
-    lastLogin: u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "Never",
+    lastLogin: u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "Not recorded",
     actions: "",
     raw: u,
   }));

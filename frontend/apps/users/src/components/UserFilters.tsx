@@ -78,7 +78,7 @@ export function UserFilters({
       <div className="user-filters__field--checkbox">
         <Checkbox
           id="user-never-logged-in-filter"
-          labelText="Never logged in"
+          labelText="No recorded login"
           checked={neverLoggedIn}
           onChange={() => onToggleNeverLoggedIn()}
         />

@@ -37,6 +37,7 @@ func buildCoreServices(deps serviceDependencies) services {
 }
 func buildCoreHandlers(deps handlerDependencies) handlers {
 	auth := authfeature.NewHandler(deps.Services.Auth, deps.Services.Audit, deps.Services.Notifications, deps.AuthSessions, deps.Config, deps.AuthzResolver)
+	auth.SetLoginRecorder(authfeature.NewLoginRecorder(deps.Store, deps.Cache))
 	auth.SetHealthContextResolver(deps.Services.HealthContexts)
 	health := handler.NewHealthHandler(
 		func(ctx context.Context) error { return db.PingDB(ctx, deps.Databases.Primary) },

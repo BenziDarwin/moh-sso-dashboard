@@ -107,3 +107,10 @@ GROUP BY roles;
 SELECT EXISTS (
   SELECT 1 FROM users WHERE id = $1
 );
+
+-- name: RecordUserLogin :exec
+-- Create a local row for a first sign-in; retain existing profile/access fields.
+INSERT INTO users (id, username, email, first_name, last_name, enabled, last_login_at)
+VALUES ($1, $2, $3, $4, $5, $6, NOW())
+ON CONFLICT (id) DO UPDATE
+SET last_login_at = GREATEST(users.last_login_at, EXCLUDED.last_login_at);
