@@ -57,6 +57,14 @@ const user = {
 };
 
 function fixtureData(path) {
+  if (path.endsWith("/admin/auth/failed-signins")) {
+    return {
+      count: 0,
+      from: "2026-12-13T12:00:00Z",
+      to: "2026-12-14T12:00:00Z",
+      items: [],
+    };
+  }
   return path.endsWith("/auth/me")
     ? { user }
     : path.endsWith("/admin/audit-logs/actions")

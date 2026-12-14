@@ -43,6 +43,7 @@ const (
 type sessionStore = core.SessionStore[authsession.Data]
 
 type Handler struct {
+	failedSignIns         failedSignInStore
 	loginRecorder         LoginRecorder
 	authService           service.AuthService
 	auditService          *service.AuditService

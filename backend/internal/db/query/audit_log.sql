@@ -100,3 +100,19 @@ ON audit_logs ((metadata->>'client_id'));
 
 CREATE INDEX IF NOT EXISTS idx_audit_logs_metadata_success
 ON audit_logs ((metadata->>'success'));
+
+-- name: RecentFailedSignIns :many
+-- Include the current event name and historical login events; require an explicit failure.
+SELECT a.id, a.created_at,
+       COALESCE(NULLIF(u.username, ''), NULLIF(a.metadata->>'username', ''), 'Unknown user')::text AS username,
+       COALESCE(a.metadata->>'client_id', '')::text AS client_id,
+       COALESCE(a.metadata->>'ip', '')::text AS ip,
+       COUNT(*) OVER()::bigint AS total
+FROM audit_logs a
+LEFT JOIN users u ON u.id = a.user_id
+WHERE a.action IN ('auth.login', 'login')
+  AND a.metadata->>'success' = 'false'
+  AND a.created_at >= sqlc.arg(start_time)::timestamptz
+  AND a.created_at < sqlc.arg(end_time)::timestamptz
+ORDER BY a.created_at DESC, a.id DESC
+LIMIT 20;
