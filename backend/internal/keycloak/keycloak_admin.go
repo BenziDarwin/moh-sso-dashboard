@@ -633,25 +633,9 @@ func (c *KeyAdminClient) UpdateClientEnabled(
 
 	path := "clients/" + url.PathEscape(clientUUID)
 
-	res, err := c.GetWithContext(ctx, path)
-	if err != nil {
-		return err
-	}
-	defer res.Body.Close()
-
-	if res.StatusCode != http.StatusOK {
-		b, _ := io.ReadAll(res.Body)
-		return fmt.Errorf("get client failed [%d]: %s", res.StatusCode, string(b))
-	}
-
-	var kcClient ClientInfo
-	if err := json.NewDecoder(res.Body).Decode(&kcClient); err != nil {
-		return fmt.Errorf("decode client failed: %w", err)
-	}
-
-	kcClient.Enabled = enabled
-
-	putRes, err := c.PutWithContext(ctx, path, kcClient)
+	// Keycloak merges supplied fields. Avoid round-tripping a partial client
+	// representation, which can overwrite settings or include a blank secret.
+	putRes, err := c.PutWithContext(ctx, path, map[string]bool{"enabled": enabled})
 	if err != nil {
 		return err
 	}
