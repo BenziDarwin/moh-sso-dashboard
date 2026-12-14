@@ -358,13 +358,9 @@ func (r *sqlcClientRepository) ToggleClientEnabled(
 	enabled bool,
 ) error {
 
-	dbClient, err := r.db.GetClientByID(ctx, clientID)
-	if err != nil {
-		return err
-	}
-
+	// Clients listed from Keycloak need not have a local database row.
 	if err := r.keycloakClient.UpdateClientEnabled(ctx,
-		dbClient.ClientID,
+		clientID.String(),
 		enabled,
 	); err != nil {
 		return fmt.Errorf("keycloak toggle client failed: %w", err)
@@ -376,7 +372,7 @@ func (r *sqlcClientRepository) ToggleClientEnabled(
 	}); err != nil {
 		r.logger.Warn(
 			"client enabled toggled in keycloak but db sync failed",
-			"clientId", dbClient.ClientID,
+			"clientId", clientID.String(),
 			"enabled", enabled,
 			"error", err,
 		)
