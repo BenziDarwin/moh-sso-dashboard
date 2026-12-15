@@ -80,7 +80,7 @@ Do not edit `/etc/hosts`. Map the names per command instead:
 |---|---|
 | `caddy` | Internal CA, TLS for every `*.e2e.test` host on 18443. Serves `generated/portal-root` |
 | `ca-export` | One-shot: copies Caddy's root certificate to the `e2e_ca` volume and `generated/` |
-| `realm-merge` | One-shot: `keycloak/merge-realm.py` merges `infra/keycloak/realm-export.json` with `keycloak/realm-e2e-overlay.json` |
+| `realm-merge` | One-shot: `keycloak/merge-realm.py` merges `infra/keycloak/realm-export.json` with `keycloak/realm-sample-apps.json` (the CLIMS and POES sample apps, which the checked-in exports no longer define) and then `keycloak/realm-e2e-overlay.json` |
 | `keycloak` | `start-dev --import-realm`, H2 on tmpfs, SMTP to mailpit |
 | `mailpit` | `axllent/mailpit:v1.27.0` |
 | `dashboard-backend` | Built by `dashboard.Dockerfile` (server plus `moh-sso` CLI). Runs all migrations at startup. Applies the RBAC seed and syncs from the merged realm and live Keycloak. `IDENTITY_SYNC_ALLOWED_PRIVATE_HOSTS=clims.e2e.test,poes.e2e.test` |

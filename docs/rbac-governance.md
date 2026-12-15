@@ -46,7 +46,7 @@ Newly discovered roles do not grant portal permissions until an admin maps them.
 
 ### Service-only roles
 
-Mark a system role held only by a Keycloak service account with `serviceOnly: true` in the seed, or set `serviceOnly` through the role API. Examples are `data-statistics/report_scheduler_service` and `clims`/`poesgo` `identity_sync`.
+Mark a system role held only by a Keycloak service account with `serviceOnly: true` in the seed, or set `serviceOnly` through the role API. An example is `data-statistics/report_scheduler_service`; an application's `identity_sync` role, such as `clims/identity_sync` or `poesgo/identity_sync`, is marked the same way in its own import files.
 
 ```yaml
       - name: identity_sync

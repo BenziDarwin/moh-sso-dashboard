@@ -5,29 +5,6 @@ import (
 	"testing"
 )
 
-func TestConfiguredSeedDeclaresTheIdentitySyncServiceClients(t *testing.T) {
-	seed, err := LoadSeedFile("../../../config/system-rbac.seed.yaml")
-	if err != nil {
-		t.Fatalf("LoadSeedFile: %v", err)
-	}
-	if err := ValidateSeed(seed); err != nil {
-		t.Fatalf("ValidateSeed: %v", err)
-	}
-	want := map[string]string{"clims-identity-sync": "clims", "poesgo-identity-sync": "poesgo"}
-	got := map[string]string{}
-	for _, client := range seed.ServiceClients {
-		got[client.ClientID] = client.Audience
-		if len(client.Roles) != 1 || client.Roles[0].System != client.Audience || client.Roles[0].Role != "identity_sync" {
-			t.Errorf("%s roles = %+v, want %s/identity_sync", client.ClientID, client.Roles, client.Audience)
-		}
-	}
-	for clientID, audience := range want {
-		if got[clientID] != audience {
-			t.Errorf("service client %s audience = %q, want %q", clientID, got[clientID], audience)
-		}
-	}
-}
-
 func serviceClientTestSeed(clients ...SeedServiceClient) SeedFile {
 	return SeedFile{
 		Systems: []SeedSystem{{

@@ -50,7 +50,6 @@ const BY_ICON: Record<string, Icon> = {
 const BY_CLIENT: Record<string, Icon> = {
   "data-statistics": ChartColumn,
   "outbreak-management": Activity,
-  clims: Chemistry,
   "digital-timesheets": UserMultiple,
   partners: Partnership,
 };

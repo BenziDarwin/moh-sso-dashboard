@@ -1,6 +1,8 @@
-"""Merge infra/keycloak/realm-export.json with the e2e overlay.
+"""Merge infra/keycloak/realm-export.json with the e2e overlays.
 
-Usage: python3 merge-realm.py <base.json> <overlay.json> <out.json>
+Usage: python3 merge-realm.py <base.json> <overlay.json>... <out.json>
+
+Overlays are applied in order, each on the result of the previous one.
 
 Rules (kept deliberately small):
 - clients are matched by clientId and users by username; an overlay entry is
@@ -44,11 +46,17 @@ def merge_list(base, overlay, key):
     return out
 
 
-def main(base_path, overlay_path, out_path):
+def main(base_path, *rest):
+    *overlay_paths, out_path = rest
     with open(base_path) as f:
         realm = json.load(f)
-    with open(overlay_path) as f:
-        overlay = strip_comments(json.load(f))
+    for overlay_path in overlay_paths:
+        with open(overlay_path) as f:
+            apply_overlay(realm, strip_comments(json.load(f)))
+    write(realm, out_path)
+
+
+def apply_overlay(realm, overlay):
     for key, value in overlay.items():
         if key == "clients":
             realm["clients"] = merge_list(realm.get("clients", []), value, "clientId")
@@ -66,12 +74,15 @@ def main(base_path, overlay_path, out_path):
                     realm["roles"][scope] = merge_list(realm["roles"].get(scope, []), roles, "name")
         else:
             realm[key] = value
+
+
+def write(realm, out_path):
     with open(out_path, "w") as f:
         json.dump(realm, f, indent=1)
     print(f"merged realm {realm['realm']}: {len(realm['clients'])} clients, {len(realm['users'])} users -> {out_path}")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
+    if len(sys.argv) < 4:
         sys.exit(__doc__)
     main(*sys.argv[1:])

@@ -97,10 +97,13 @@ backend; sync calls fail in between. Users are not affected either way.
 
 ## 4. Keycloak
 
-`infra/keycloak/realm-export.json` and `realm-export-prod.json` define all four
-clients: both access roles, both `identity_sync` roles, the audience mappers,
-the scope mappings and the service-account role assignments. A live realm does
-not pick changes up from the file, so check each item in the admin console:
+The portal's `infra/keycloak/realm-export.json` and `realm-export-prod.json` no
+longer define CLIMS or POES: the portal knows both only from their imported
+application manifests. Each application's four Keycloak pieces (interactive
+client, sync client, access and `identity_sync` roles with the audience mapper,
+scope mapping and service-account role assignment) come from that application
+repository's `infra/sso/` import files. A live realm does not pick changes up
+from any file, so check each item in the admin console:
 
 1. `clims` and `poesgo` exist with the redirect URI
    `<origin>/api/v1/auth/sso/callback`, PKCE S256, and a client-role mapper that
@@ -118,19 +121,9 @@ not pick changes up from the file, so check each item in the admin console:
 6. Keycloak runs with a fixed public hostname (`KC_HOSTNAME`), so tokens
    requested through an internal URL still carry the public issuer.
 
-A realm that wasn't created from the export has two ways to get the sync
-clients:
-
-- **Let the dashboard create them.** Both sync clients are listed under
-  `serviceClients:` in `backend/config/system-rbac.seed.yaml`. With
-  `RBAC_STARTUP_SYNC_PUSH_TO_KEYCLOAK=true`, backend startup creates any that
-  are missing and completes items 2 to 4 above (service account, role, scope
-  mapping, audience mapper). It never touches a client of another shape and
-  never sets a secret; Keycloak generates it. See
-  [Service clients](../rbac-keycloak-sync.md#service-clients).
-- **Import them.** Each application repository's `infra/sso/` folder has
-  import files that are copies of the export's definitions, and the
-  application guides list the manual steps that partial import can't carry.
+To add the clients to a realm, import them: each application repository's
+`infra/sso/` folder has the import files, and the application guides list the
+manual steps that partial import can't carry.
 
 Sync clients registered with `keycloak:<sync client>` need no further secret
 step. Any other secret that is created or regenerated (an application's own
@@ -240,8 +233,9 @@ application's emails are trusted, and keep it empty for the pilot.
    can be checked with the conformance suite
    ([adapter guide](identity-sync-adapter.md)).
 2. Add its interactive client, sync client, roles, audience mapper, scope
-   mapping and service-account role to the realm exports, following the CLIMS
-   and POES entries.
+   mapping and service-account role to import files in the application's own
+   repository, as CLIMS and POES do, and register it in the portal by importing
+   its application manifest.
 3. Add a column to the table in section 2, then connect it as in section 5.
 
 ## 7. Troubleshooting

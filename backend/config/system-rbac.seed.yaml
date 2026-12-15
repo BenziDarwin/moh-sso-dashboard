@@ -547,54 +547,6 @@ systems:
           - portal:access
           - systems:read
           - systems:launch
-  - clientId: clims
-    displayName: CLIMS
-    description: Laboratory orders, specimens and results.
-    launchUrl: https://clims.health.go.ug/api/v1/auth/sso/start
-    category: laboratory
-    systemType: external
-    displayInLauncher: true
-    displayInSideNav: false
-    launchMode: new_tab
-    enabled: true
-    accessRoles:
-      - clims_access
-    roles:
-      - name: clims_access
-        displayName: CLIMS Access
-        permissions:
-          - portal:access
-          - systems:read
-          - systems:launch
-      - name: identity_sync
-        displayName: CLIMS Identity Sync
-        description: Service-account access for the dashboard reconciler to list CLIMS accounts and record identity links; no portal user permissions
-        serviceOnly: true
-        permissions: []
-  - clientId: poesgo
-    displayName: Poesgo
-    description: Point-of-entry screening.
-    launchUrl: https://poes.health.go.ug/api/v1/auth/sso/start
-    category: surveillance
-    systemType: external
-    displayInLauncher: true
-    displayInSideNav: false
-    launchMode: new_tab
-    enabled: true
-    accessRoles:
-      - poesgo_access
-    roles:
-      - name: poesgo_access
-        displayName: Poesgo Access
-        permissions:
-          - portal:access
-          - systems:read
-          - systems:launch
-      - name: identity_sync
-        displayName: Poesgo Identity Sync
-        description: Service-account access for the dashboard reconciler to list Poesgo accounts and record identity links; no portal user permissions
-        serviceOnly: true
-        permissions: []
   - clientId: digital-timesheets
     displayName: Health Workforce Portal
     description: Digital timesheets and clinical training.
@@ -621,21 +573,7 @@ systems:
 # service account the listed service-only roles plus the matching scope mappings.
 # Keycloak generates the secret; register the integration with
 # keycloak:<clientId> and the dashboard reads it from Keycloak when needed.
-serviceClients:
-  - clientId: clims-identity-sync
-    displayName: clims identity sync
-    description: "MoH SSO Dashboard reconciler: lists clims accounts and records Keycloak identity links"
-    audience: clims
-    roles:
-      - system: clims
-        role: identity_sync
-  - clientId: poesgo-identity-sync
-    displayName: Poesgo identity sync
-    description: MoH SSO Dashboard service client for Poesgo identity reconciliation
-    audience: poesgo
-    roles:
-      - system: poesgo
-        role: identity_sync
+serviceClients: []
 realmRoles:
   - name: admin
     description: Administrator role with full access

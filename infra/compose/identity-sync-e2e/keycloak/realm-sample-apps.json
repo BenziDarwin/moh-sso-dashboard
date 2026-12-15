@@ -1,0 +1,242 @@
+{
+  "_comment": "CLIMS and POES sample applications for the identity-sync e2e stack. The checked-in realm exports no longer define them (the portal knows both only from their imported manifests), so this stack adds the clients, roles, service accounts and scope mappings it used to take from infra/keycloak/realm-export.json. realm-e2e-overlay.json is merged after this file.",
+  "clients": [
+    {
+      "clientId": "clims",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "implicitFlowEnabled": false,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "https://clims.health.go.ug/api/v1/auth/sso/callback"
+      ],
+      "webOrigins": [],
+      "defaultClientScopes": [],
+      "optionalClientScopes": [
+        "offline_access"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "portal.system": "true",
+        "portal.accessRoles": "clims_access",
+        "ui.systemType": "external",
+        "ui.displayInLauncher": "true",
+        "ui.displayInSideNav": "false",
+        "ui.launchMode": "new_tab",
+        "ui.category": "Laboratory",
+        "ui.launchUrl": "https://clims.health.go.ug/api/v1/auth/sso/start"
+      },
+      "name": "CLIMS",
+      "description": "Laboratory orders, specimens and results",
+      "baseUrl": "https://clims.health.go.ug/api/v1/auth/sso/start",
+      "protocolMappers": [
+        {
+          "name": "CLIMS access roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "userinfo.token.claim": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "claim.name": "clims_roles",
+            "jsonType.label": "String",
+            "usermodel.clientRoleMapping.clientId": "clims"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "clims-identity-sync",
+      "name": "clims identity sync",
+      "description": "MoH SSO Dashboard reconciler: lists clims accounts and records Keycloak identity links",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "defaultClientScopes": [
+        "roles"
+      ],
+      "protocolMappers": [
+        {
+          "name": "clims-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "clims",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ],
+      "attributes": {
+        "portal.system": "false",
+        "ui.displayInLauncher": "false",
+        "ui.displayInSideNav": "false"
+      }
+    },
+    {
+      "clientId": "poesgo",
+      "name": "Poesgo",
+      "description": "Point-of-Entry Screening",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "implicitFlowEnabled": false,
+      "fullScopeAllowed": true,
+      "baseUrl": "https://poes.health.go.ug/api/v1/auth/sso/start",
+      "redirectUris": [
+        "https://poes.health.go.ug/api/v1/auth/sso/callback"
+      ],
+      "webOrigins": [],
+      "defaultClientScopes": [],
+      "optionalClientScopes": [
+        "offline_access"
+      ],
+      "attributes": {
+        "ui.displayInSideNav": "false",
+        "portal.accessRoles": "poesgo_access",
+        "portal.onboarding.profile": "external",
+        "ui.systemType": "external",
+        "ui.category": "Surveillance",
+        "ui.launchUrl": "https://poes.health.go.ug/api/v1/auth/sso/start",
+        "portal.system": "true",
+        "ui.displayInLauncher": "true",
+        "ui.launchMode": "new_tab",
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "Poesgo access roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "userinfo.token.claim": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "claim.name": "poesgo_roles",
+            "jsonType.label": "String",
+            "usermodel.clientRoleMapping.clientId": "poesgo"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "poesgo-identity-sync",
+      "name": "Poesgo identity sync",
+      "description": "MoH SSO Dashboard service client for Poesgo identity reconciliation",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "defaultClientScopes": [
+        "roles"
+      ],
+      "protocolMappers": [
+        {
+          "name": "poesgo-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "poesgo",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ],
+      "attributes": {
+        "portal.system": "false",
+        "ui.displayInLauncher": "false",
+        "ui.displayInSideNav": "false"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-clims-identity-sync",
+      "enabled": true,
+      "serviceAccountClientId": "clims-identity-sync",
+      "clientRoles": {
+        "clims": [
+          "identity_sync"
+        ]
+      }
+    },
+    {
+      "username": "service-account-poesgo-identity-sync",
+      "enabled": true,
+      "serviceAccountClientId": "poesgo-identity-sync",
+      "clientRoles": {
+        "poesgo": [
+          "identity_sync"
+        ]
+      }
+    }
+  ],
+  "roles": {
+    "client": {
+      "clims": [
+        {
+          "name": "clims_access",
+          "description": "Portal access to CLIMS"
+        },
+        {
+          "name": "identity_sync",
+          "description": "Lets the dashboard reconciler list accounts and record identity links"
+        }
+      ],
+      "poesgo": [
+        {
+          "name": "poesgo_access"
+        },
+        {
+          "name": "identity_sync",
+          "description": "Lets the MoH SSO Dashboard call Poesgo's identity-sync API. Never assign to people."
+        }
+      ]
+    }
+  },
+  "clientScopeMappings": {
+    "clims": [
+      {
+        "client": "clims-identity-sync",
+        "roles": [
+          "identity_sync"
+        ]
+      }
+    ],
+    "poesgo": [
+      {
+        "client": "poesgo-identity-sync",
+        "roles": [
+          "identity_sync"
+        ]
+      }
+    ]
+  }
+}
