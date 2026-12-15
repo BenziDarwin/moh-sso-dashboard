@@ -1,8 +1,8 @@
-# Backend 1.27.3
+# Backend 1.27.4
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `backend/v1.27.2`.
+Changes since `backend/v1.27.3`.
 
-- Toggle Keycloak clients without requiring a local database row (`693bf873`)
+- Preserve unmanaged roles when saving user access (`3d53b8c8`)
