@@ -1,5 +1,32 @@
 # @moh-sso/framework
 
+## 1.28.2
+
+### Patch Changes
+
+- Automatic patch release of all frontend apps and shared packages.
+- 8ba3c71: Improve user and client panels with visible save/reset actions, clearer form feedback, searchable sessions and client roles, recoverable role-loading errors, and mobile-safe tables. Keep onboarding step actions in view while reviewing application settings. Primary actions use a dedicated footer outside the panel scroll area.
+- ad201f2: Render actions directly in the shared panel footer. Support actions in panel options and stateful registration through usePanelActions, with cleanup and restoration for nested tasks. Migrate user, client, system, manifest, announcement, and email forms to the shared action API.
+- Updated dependencies
+- Updated dependencies [8ba3c71]
+- Updated dependencies [ad201f2]
+  - @moh-sso/api@1.28.2
+  - @moh-sso/auth@1.28.2
+  - @moh-sso/config@1.28.2
+  - @moh-sso/microfrontend@1.28.2
+  - @moh-sso/state@1.28.2
+  - @moh-sso/types@1.28.2
+  - @moh-sso/ui@1.28.2
+  - @moh-sso/utils@1.28.2
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.27.1`.
+
+- Centralize form actions in the shared panel footer (`ad201f23`)
+- add actions to the bottom of every form and stick there (`ab643ac8`)
+
 ## 1.28.1
 
 ### Patch Changes
@@ -16,6 +43,7 @@
   - @moh-sso/utils@1.28.1
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.27.0`.

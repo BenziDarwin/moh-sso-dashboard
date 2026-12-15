@@ -1,450 +1,506 @@
-# Frontend 1.27.1
+# Frontend 1.27.2
 
-## @moh-sso/announcements 1.27.1
+## @moh-sso/announcements 1.27.2
+
+### Patch Changes
+
+- Automatic patch release of all frontend apps and shared packages.
+- ad201f2: Render actions directly in the shared panel footer. Support actions in panel options and stateful registration through usePanelActions, with cleanup and restoration for nested tasks. Migrate user, client, system, manifest, announcement, and email forms to the shared action API.
+- c9440fe: Keep announcement create/edit and email send/queue actions in the fixed panel footer while the form content scrolls. Preserve form submission, validation, reset, and retry behavior.
+- Updated dependencies
+- Updated dependencies [8ba3c71]
+- Updated dependencies [8a72bbc]
+- Updated dependencies [ad201f2]
+  - @moh-sso/rbac@1.27.2
+  - @moh-sso/users@1.27.2
+  - @moh-sso/framework@1.28.2
+  - @moh-sso/utils@1.28.2
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.27.1`.
+
+- Centralize form actions in the shared panel footer (`ad201f23`)
+- add actions to the bottom of every form and stick there (`c9440fe3`)
+
+## @moh-sso/audit 1.27.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-- Updated dependencies [a193a9d]
-- Updated dependencies [7a69d98]
-  - @moh-sso/rbac@1.27.1
-  - @moh-sso/users@1.27.1
-  - @moh-sso/framework@1.28.1
-  - @moh-sso/utils@1.28.1
+- Updated dependencies [8ba3c71]
+- Updated dependencies [ad201f2]
+  - @moh-sso/framework@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/audit 1.27.1
+## @moh-sso/clients 1.27.2
+
+### Patch Changes
+
+- Automatic patch release of all frontend apps and shared packages.
+- 8ba3c71: Improve user and client panels with visible save/reset actions, clearer form feedback, searchable sessions and client roles, recoverable role-loading errors, and mobile-safe tables. Keep onboarding step actions in view while reviewing application settings. Primary actions use a dedicated footer outside the panel scroll area.
+- ad201f2: Render actions directly in the shared panel footer. Support actions in panel options and stateful registration through usePanelActions, with cleanup and restoration for nested tasks. Migrate user, client, system, manifest, announcement, and email forms to the shared action API.
+- Updated dependencies
+- Updated dependencies [8ba3c71]
+- Updated dependencies [ad201f2]
+  - @moh-sso/rbac@1.27.2
+  - @moh-sso/framework@1.28.2
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.27.1`.
+
+- Centralize form actions in the shared panel footer (`ad201f23`)
+- add actions to the bottom of every form and stick there (`ab643ac8`)
+- Improve user and client panel navigation and form feedback (`8ba3c71a`)
+
+## @moh-sso/data-validation 1.27.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-  - @moh-sso/framework@1.28.1
+- Updated dependencies [8ba3c71]
+- Updated dependencies [ad201f2]
+  - @moh-sso/framework@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/clients 1.27.1
+## @moh-sso/data-visualizer 1.27.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-  - @moh-sso/rbac@1.27.1
-  - @moh-sso/framework@1.28.1
+- Updated dependencies [8ba3c71]
+- Updated dependencies [ad201f2]
+  - @moh-sso/framework@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/data-validation 1.27.1
+## @moh-sso/documents 1.27.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-  - @moh-sso/framework@1.28.1
+- Updated dependencies [8ba3c71]
+- Updated dependencies [8a72bbc]
+- Updated dependencies [ad201f2]
+  - @moh-sso/users@1.27.2
+  - @moh-sso/framework@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/data-visualizer 1.27.1
+## @moh-sso/e-services 1.27.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-  - @moh-sso/framework@1.28.1
+- Updated dependencies [8ba3c71]
+- Updated dependencies [ad201f2]
+  - @moh-sso/framework@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/documents 1.27.1
+## @moh-sso/email 1.27.2
+
+### Patch Changes
+
+- Automatic patch release of all frontend apps and shared packages.
+- ad201f2: Render actions directly in the shared panel footer. Support actions in panel options and stateful registration through usePanelActions, with cleanup and restoration for nested tasks. Migrate user, client, system, manifest, announcement, and email forms to the shared action API.
+- c9440fe: Keep announcement create/edit and email send/queue actions in the fixed panel footer while the form content scrolls. Preserve form submission, validation, reset, and retry behavior.
+- Updated dependencies
+- Updated dependencies [8ba3c71]
+- Updated dependencies [ad201f2]
+  - @moh-sso/rbac@1.27.2
+  - @moh-sso/framework@1.28.2
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.27.1`.
+
+- Centralize form actions in the shared panel footer (`ad201f23`)
+- add actions to the bottom of every form and stick there (`c9440fe3`)
+
+## @moh-sso/issue-tracker 1.27.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-- Updated dependencies [a193a9d]
-- Updated dependencies [7a69d98]
-  - @moh-sso/users@1.27.1
-  - @moh-sso/framework@1.28.1
+- Updated dependencies [8ba3c71]
+- Updated dependencies [ad201f2]
+  - @moh-sso/data-visualizer@1.27.2
+  - @moh-sso/framework@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/e-services 1.27.1
+## @moh-sso/rbac 1.27.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-  - @moh-sso/framework@1.28.1
+- Updated dependencies [8ba3c71]
+- Updated dependencies [8a72bbc]
+- Updated dependencies [ad201f2]
+  - @moh-sso/users@1.27.2
+  - @moh-sso/framework@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/email 1.27.1
+## @moh-sso/report-browser 1.27.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-  - @moh-sso/rbac@1.27.1
-  - @moh-sso/framework@1.28.1
+- Updated dependencies [8ba3c71]
+- Updated dependencies [ad201f2]
+  - @moh-sso/framework@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/issue-tracker 1.27.1
+## @moh-sso/report-scheduler 0.28.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-  - @moh-sso/data-visualizer@1.27.1
-  - @moh-sso/framework@1.28.1
+- Updated dependencies [8ba3c71]
+- Updated dependencies [ad201f2]
+  - @moh-sso/framework@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/rbac 1.27.1
+## @moh-sso/shell 1.27.2
+
+### Patch Changes
+
+- Automatic patch release of all frontend apps and shared packages.
+- ad201f2: Render actions directly in the shared panel footer. Support actions in panel options and stateful registration through usePanelActions, with cleanup and restoration for nested tasks. Migrate user, client, system, manifest, announcement, and email forms to the shared action API.
+- 092c2d0: Keep manifest validation/import and system creation/editing actions in the fixed panel footer. Preserve native form submission and show validation and save errors beside the system actions.
+- Updated dependencies
+- Updated dependencies [8ba3c71]
+- Updated dependencies [8a72bbc]
+- Updated dependencies [ad201f2]
+- Updated dependencies [c9440fe]
+  - @moh-sso/announcements@1.27.2
+  - @moh-sso/audit@1.27.2
+  - @moh-sso/clients@1.27.2
+  - @moh-sso/data-validation@1.27.2
+  - @moh-sso/data-visualizer@1.27.2
+  - @moh-sso/documents@1.27.2
+  - @moh-sso/e-services@1.27.2
+  - @moh-sso/email@1.27.2
+  - @moh-sso/issue-tracker@1.27.2
+  - @moh-sso/rbac@1.27.2
+  - @moh-sso/report-browser@1.27.2
+  - @moh-sso/report-scheduler@0.28.2
+  - @moh-sso/surveillance@1.27.2
+  - @moh-sso/users@1.27.2
+  - @moh-sso/utilities@1.27.2
+  - @moh-sso/api@1.28.2
+  - @moh-sso/auth@1.28.2
+  - @moh-sso/config@1.28.2
+  - @moh-sso/microfrontend@1.28.2
+  - @moh-sso/state@1.28.2
+  - @moh-sso/types@1.28.2
+  - @moh-sso/ui@1.28.2
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.27.1`.
+
+- Centralize form actions in the shared panel footer (`ad201f23`)
+- Keep manifest and system panel actions in the bottom footer (`092c2d0c`)
+
+## @moh-sso/surveillance 1.27.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-- Updated dependencies [a193a9d]
-- Updated dependencies [7a69d98]
-  - @moh-sso/users@1.27.1
-  - @moh-sso/framework@1.28.1
+- Updated dependencies [8ba3c71]
+- Updated dependencies [ad201f2]
+  - @moh-sso/documents@1.27.2
+  - @moh-sso/framework@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/report-browser 1.27.1
+## @moh-sso/users 1.27.2
+
+### Patch Changes
+
+- Automatic patch release of all frontend apps and shared packages.
+- 8ba3c71: Improve user and client panels with visible save/reset actions, clearer form feedback, searchable sessions and client roles, recoverable role-loading errors, and mobile-safe tables. Keep onboarding step actions in view while reviewing application settings. Primary actions use a dedicated footer outside the panel scroll area.
+- 8a72bbc: Make user role editing easier to navigate with searchable applications and roles, collapsible application sections, selected-role summaries, and separate inherited access. Keep save and reset controls visible, review pending changes, and preserve edits during refreshes or failed saves.
+- ad201f2: Render actions directly in the shared panel footer. Support actions in panel options and stateful registration through usePanelActions, with cleanup and restoration for nested tasks. Migrate user, client, system, manifest, announcement, and email forms to the shared action API.
+- Updated dependencies
+- Updated dependencies [8ba3c71]
+- Updated dependencies [ad201f2]
+  - @moh-sso/clients@1.27.2
+  - @moh-sso/rbac@1.27.2
+  - @moh-sso/framework@1.28.2
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.27.1`.
+
+- Centralize form actions in the shared panel footer (`ad201f23`)
+- add actions to the bottom of every form and stick there (`ab643ac8`)
+- Improve user and client panel navigation and form feedback (`8ba3c71a`)
+- improve user panel ui and experience (`8a72bbc1`)
+
+## @moh-sso/utilities 1.27.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-  - @moh-sso/framework@1.28.1
+- Updated dependencies [8ba3c71]
+- Updated dependencies [ad201f2]
+  - @moh-sso/framework@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/report-scheduler 0.28.1
+## @moh-sso/api 1.28.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-  - @moh-sso/framework@1.28.1
+  - @moh-sso/auth@1.28.2
+  - @moh-sso/config@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/shell 1.27.1
-
-### Patch Changes
-
-- Automatic patch release of all frontend apps and shared packages.
-- 34821fe: Count recorded failed portal sign-ins using both current and legacy audit event names, and open recent attempts from the dashboard tile. Show empty and unavailable states separately, with retry for failed requests.
-- Updated dependencies
-- Updated dependencies [a193a9d]
-- Updated dependencies [7a69d98]
-  - @moh-sso/announcements@1.27.1
-  - @moh-sso/audit@1.27.1
-  - @moh-sso/clients@1.27.1
-  - @moh-sso/data-validation@1.27.1
-  - @moh-sso/data-visualizer@1.27.1
-  - @moh-sso/documents@1.27.1
-  - @moh-sso/e-services@1.27.1
-  - @moh-sso/email@1.27.1
-  - @moh-sso/issue-tracker@1.27.1
-  - @moh-sso/rbac@1.27.1
-  - @moh-sso/report-browser@1.27.1
-  - @moh-sso/report-scheduler@0.28.1
-  - @moh-sso/surveillance@1.27.1
-  - @moh-sso/users@1.27.1
-  - @moh-sso/utilities@1.27.1
-  - @moh-sso/api@1.28.1
-  - @moh-sso/auth@1.28.1
-  - @moh-sso/config@1.28.1
-  - @moh-sso/microfrontend@1.28.1
-  - @moh-sso/state@1.28.1
-  - @moh-sso/types@1.28.1
-  - @moh-sso/ui@1.28.1
-
-<!-- scoped-source-changes -->
-### Source changes
-
-Changes since `frontend/v1.27.0`.
-
-- Handle invalid sign-in summaries and update dashboard fixtures (`934a739c`)
-- Fix the dashboard failed sign-ins count and show recent attempts (`34821fe8`)
-
-## @moh-sso/surveillance 1.27.1
+## @moh-sso/auth 1.28.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-  - @moh-sso/documents@1.27.1
-  - @moh-sso/framework@1.28.1
+  - @moh-sso/api@1.28.2
+  - @moh-sso/config@1.28.2
+  - @moh-sso/state@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/users 1.27.1
-
-### Patch Changes
-
-- Automatic patch release of all frontend apps and shared packages.
-- a193a9d: Show the latest recorded portal sign-in in the Last login column, refresh user data when opening the list, and label missing history as Not recorded.
-- 7a69d98: Refine the Users list with compact filters, names and initials, clearer email verification indicators, and responsive table columns.
-- Updated dependencies
-  - @moh-sso/clients@1.27.1
-  - @moh-sso/rbac@1.27.1
-  - @moh-sso/framework@1.28.1
-
-<!-- scoped-source-changes -->
-### Source changes
-
-Changes since `frontend/v1.27.0`.
-
-- Record successful portal sign-ins and show the last login (`a193a9d0`)
-- Refine the Users list layout and responsive table (`7a69d985`)
-
-## @moh-sso/utilities 1.27.1
+## @moh-sso/config 1.28.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-  - @moh-sso/framework@1.28.1
+  - @moh-sso/types@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/api 1.28.1
+## @moh-sso/extensions 1.28.2
+
+### Patch Changes
+
+- Automatic patch release of all frontend apps and shared packages.
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.27.1`.
+
+- No direct source changes; this release updates version or dependency metadata.
+
+## @moh-sso/framework 1.28.2
+
+### Patch Changes
+
+- Automatic patch release of all frontend apps and shared packages.
+- 8ba3c71: Improve user and client panels with visible save/reset actions, clearer form feedback, searchable sessions and client roles, recoverable role-loading errors, and mobile-safe tables. Keep onboarding step actions in view while reviewing application settings. Primary actions use a dedicated footer outside the panel scroll area.
+- ad201f2: Render actions directly in the shared panel footer. Support actions in panel options and stateful registration through usePanelActions, with cleanup and restoration for nested tasks. Migrate user, client, system, manifest, announcement, and email forms to the shared action API.
+- Updated dependencies
+- Updated dependencies [8ba3c71]
+- Updated dependencies [ad201f2]
+  - @moh-sso/api@1.28.2
+  - @moh-sso/auth@1.28.2
+  - @moh-sso/config@1.28.2
+  - @moh-sso/microfrontend@1.28.2
+  - @moh-sso/state@1.28.2
+  - @moh-sso/types@1.28.2
+  - @moh-sso/ui@1.28.2
+  - @moh-sso/utils@1.28.2
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.27.1`.
+
+- Centralize form actions in the shared panel footer (`ad201f23`)
+- add actions to the bottom of every form and stick there (`ab643ac8`)
+
+## @moh-sso/microfrontend 1.28.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-  - @moh-sso/auth@1.28.1
-  - @moh-sso/config@1.28.1
+- Updated dependencies [8ba3c71]
+- Updated dependencies [ad201f2]
+  - @moh-sso/auth@1.28.2
+  - @moh-sso/config@1.28.2
+  - @moh-sso/extensions@1.28.2
+  - @moh-sso/state@1.28.2
+  - @moh-sso/ui@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/auth 1.28.1
+## @moh-sso/state 1.28.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-  - @moh-sso/api@1.28.1
-  - @moh-sso/config@1.28.1
-  - @moh-sso/state@1.28.1
+  - @moh-sso/api@1.28.2
+  - @moh-sso/auth@1.28.2
+  - @moh-sso/types@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/config 1.28.1
+## @moh-sso/types 1.28.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-  - @moh-sso/types@1.28.1
+- Updated dependencies [8ba3c71]
+- Updated dependencies [ad201f2]
+  - @moh-sso/ui@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
 
-## @moh-sso/extensions 1.28.1
+## @moh-sso/ui 1.28.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
+- 8ba3c71: Improve user and client panels with visible save/reset actions, clearer form feedback, searchable sessions and client roles, recoverable role-loading errors, and mobile-safe tables. Keep onboarding step actions in view while reviewing application settings. Primary actions use a dedicated footer outside the panel scroll area.
+- ad201f2: Render actions directly in the shared panel footer. Support actions in panel options and stateful registration through usePanelActions, with cleanup and restoration for nested tasks. Migrate user, client, system, manifest, announcement, and email forms to the shared action API.
+- Updated dependencies
+  - @moh-sso/types@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
-- No direct source changes; this release updates version or dependency metadata.
+- Centralize form actions in the shared panel footer (`ad201f23`)
+- add actions to the bottom of every form and stick there (`ab643ac8`)
+- Improve user and client panel navigation and form feedback (`8ba3c71a`)
 
-## @moh-sso/framework 1.28.1
+## @moh-sso/utils 1.28.2
 
 ### Patch Changes
 
 - Automatic patch release of all frontend apps and shared packages.
 - Updated dependencies
-  - @moh-sso/api@1.28.1
-  - @moh-sso/auth@1.28.1
-  - @moh-sso/config@1.28.1
-  - @moh-sso/microfrontend@1.28.1
-  - @moh-sso/state@1.28.1
-  - @moh-sso/types@1.28.1
-  - @moh-sso/ui@1.28.1
-  - @moh-sso/utils@1.28.1
+  - @moh-sso/types@1.28.2
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `frontend/v1.27.0`.
-
-- No direct source changes; this release updates version or dependency metadata.
-
-## @moh-sso/microfrontend 1.28.1
-
-### Patch Changes
-
-- Automatic patch release of all frontend apps and shared packages.
-- Updated dependencies
-  - @moh-sso/auth@1.28.1
-  - @moh-sso/config@1.28.1
-  - @moh-sso/extensions@1.28.1
-  - @moh-sso/state@1.28.1
-  - @moh-sso/ui@1.28.1
-
-<!-- scoped-source-changes -->
-### Source changes
-
-Changes since `frontend/v1.27.0`.
-
-- No direct source changes; this release updates version or dependency metadata.
-
-## @moh-sso/state 1.28.1
-
-### Patch Changes
-
-- Automatic patch release of all frontend apps and shared packages.
-- Updated dependencies
-  - @moh-sso/api@1.28.1
-  - @moh-sso/auth@1.28.1
-  - @moh-sso/types@1.28.1
-
-<!-- scoped-source-changes -->
-### Source changes
-
-Changes since `frontend/v1.27.0`.
-
-- No direct source changes; this release updates version or dependency metadata.
-
-## @moh-sso/types 1.28.1
-
-### Patch Changes
-
-- Automatic patch release of all frontend apps and shared packages.
-- Updated dependencies
-  - @moh-sso/ui@1.28.1
-
-<!-- scoped-source-changes -->
-### Source changes
-
-Changes since `frontend/v1.27.0`.
-
-- No direct source changes; this release updates version or dependency metadata.
-
-## @moh-sso/ui 1.28.1
-
-### Patch Changes
-
-- Automatic patch release of all frontend apps and shared packages.
-- Updated dependencies
-  - @moh-sso/types@1.28.1
-
-<!-- scoped-source-changes -->
-### Source changes
-
-Changes since `frontend/v1.27.0`.
-
-- No direct source changes; this release updates version or dependency metadata.
-
-## @moh-sso/utils 1.28.1
-
-### Patch Changes
-
-- Automatic patch release of all frontend apps and shared packages.
-- Updated dependencies
-  - @moh-sso/types@1.28.1
-
-<!-- scoped-source-changes -->
-### Source changes
-
-Changes since `frontend/v1.27.0`.
+Changes since `frontend/v1.27.1`.
 
 - No direct source changes; this release updates version or dependency metadata.
