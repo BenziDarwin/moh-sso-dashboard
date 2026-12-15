@@ -24,6 +24,7 @@ import { CreateClientRoleForm } from "./create-client-role-form";
 type Props = {
   clientUuid: string;
   clientId: string;
+  active?: boolean;
 };
 
 const headers = [
@@ -33,9 +34,10 @@ const headers = [
   { key: "roleName", header: "" },
 ];
 
-export function ClientRolesPanel({ clientUuid, clientId }: Props) {
+export function ClientRolesPanel({ clientUuid, clientId, active = true }: Props) {
   const toast = useToast();
   const [search, setSearch] = useState("");
+  const [adding, setAdding] = useState(false);
   const { openModal, closeModal } = useModal();
 
   const { data: roles = [], isLoading, isError, refetch } = useListClientRolesQuery(clientUuid);
@@ -90,6 +92,21 @@ export function ClientRolesPanel({ clientUuid, clientId }: Props) {
         </Button>
       </Stack>
     );
+  if (adding)
+    return (
+      <div className="moh-panel-content">
+        <div className="moh-panel-intro">
+          <strong>Add a role to {clientId}</strong>
+          <p>Define a role name and description. Assign it to users separately.</p>
+        </div>
+        <CreateClientRoleForm
+          clientUuid={clientUuid}
+          actionsActive={active}
+          onCancel={() => setAdding(false)}
+          onSuccess={() => setAdding(false)}
+        />
+      </div>
+    );
   const query = search.trim().toLowerCase();
   const visibleRoles = roles.filter((role) =>
     [role.name, role.description].some((value) => value?.toLowerCase().includes(query)),
@@ -103,12 +120,9 @@ export function ClientRolesPanel({ clientUuid, clientId }: Props) {
         <strong>{clientId}</strong>
         <p>Manage the application's role catalog. Creating a role does not assign it to users.</p>
       </div>
-      <details className="moh-panel-disclosure">
-        <summary>Add a role</summary>
-        <div>
-          <CreateClientRoleForm clientUuid={clientUuid} />
-        </div>
-      </details>
+      <Button kind="tertiary" size="sm" onClick={() => setAdding(true)}>
+        Add a role
+      </Button>
 
       {/* -----------------------------
        * Roles list
@@ -131,7 +145,7 @@ export function ClientRolesPanel({ clientUuid, clientId }: Props) {
             <p>
               {query
                 ? "Try another name or description."
-                : "Expand Add a role to create the first role."}
+                : "Select Add a role to create the first role."}
             </p>
             {query && (
               <Button kind="ghost" size="sm" onClick={() => setSearch("")}>

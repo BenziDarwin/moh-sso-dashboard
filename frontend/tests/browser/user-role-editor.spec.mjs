@@ -1,3 +1,4 @@
+import { expectPinnedPanelActions } from "./panel-assertions.mjs";
 import { test, expect } from "@playwright/test";
 import { URL } from "node:url";
 
@@ -114,6 +115,7 @@ async function openRoles(page) {
 }
 test("Role search, reset, and save retry preserve direct and unmanaged roles", async ({ page }) => {
   const { panel, requests } = await openRoles(page);
+  await expectPinnedPanelActions(panel);
   const save = panel.getByRole("button", { name: "Save access", exact: true });
   await expect(save).toBeDisabled();
   await panel.getByText("Selected applications only", { exact: true }).click();
@@ -157,6 +159,7 @@ test("Role editor fits mobile and keeps save controls visible", async ({ page })
   const { panel } = await openRoles(page);
   await expect.poll(async () => Math.round((await panel.boundingBox()).x)).toBe(0);
   await expect(panel.getByRole("button", { name: "Save access", exact: true })).toBeInViewport();
+  await expectPinnedPanelActions(panel);
   const bounds = await panel.boundingBox();
   expect(Math.round(bounds.width)).toBeLessThanOrEqual(390);
   expect(await panel.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(false);

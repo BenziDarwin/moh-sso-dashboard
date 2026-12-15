@@ -1,3 +1,4 @@
+import { expectPinnedPanelActions } from "./panel-assertions.mjs";
 // Row actions on the Clients page.
 import { test, expect } from "@playwright/test";
 import { URL } from "node:url";
@@ -145,6 +146,9 @@ test("A client's sessions are listed and everyone is signed out", async ({ page 
   const table = page.getByRole("table", { name: "Sessions using clims" });
   await expect(table.getByRole("row")).toHaveCount(3);
   await expect(table.getByText("dr.okello")).toBeVisible();
+  await expectPinnedPanelActions(
+    page.getByRole("dialog", { name: "Application sessions", exact: true }),
+  );
   expect(
     await page
       .getByRole("dialog", { name: "Application sessions", exact: true })
@@ -174,7 +178,9 @@ test("Client settings can be reset and role catalog failures can be retried and 
   page,
 }) => {
   let attempts = 0;
-  const { openMenu, errors } = await clientsPage(page, ({ path }) => {
+  const { openMenu, errors, requests } = await clientsPage(page, ({ path, request }) => {
+    if (request.method() === "POST" && path === `/admin/clients/${clims.id}/roles`)
+      return { status: 204 };
     if (path === `/clients/${clims.id}/roles`) {
       attempts++;
       if (attempts === 1)
@@ -190,6 +196,7 @@ test("Client settings can be reset and role catalog failures can be retried and 
   await openMenu("CLIMS");
   await page.getByRole("menuitem", { name: "Edit client", exact: true }).click();
   const panel = page.getByRole("dialog", { name: "Edit client", exact: true });
+  await expectPinnedPanelActions(panel);
   const save = panel.getByRole("button", { name: "Save changes", exact: true });
   await expect(save).toBeDisabled();
   await panel.getByRole("textbox", { name: "Client name", exact: false }).fill("Changed name");
@@ -215,5 +222,17 @@ test("Client settings can be reset and role catalog failures can be retried and 
   await expect(panel.getByText("No matching roles", { exact: true })).toBeVisible();
   await panel.getByRole("button", { name: "Clear search", exact: true }).click();
   await expect(panel.getByText("2 of 2 roles")).toBeVisible();
+  await panel.getByRole("button", { name: "Add a role", exact: true }).click();
+  await expectPinnedPanelActions(panel);
+  await expect(panel.getByRole("button", { name: "Save changes", exact: true })).not.toBeVisible();
+  await panel.getByRole("textbox", { name: "Role name", exact: true }).fill("new-viewer");
+  await expect(panel.getByRole("button", { name: "Add role", exact: true })).toBeEnabled();
+  await panel.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Add role", exact: true })).toHaveCount(0);
+  await panel.getByRole("button", { name: "Add a role", exact: true }).click();
+  await panel.getByRole("textbox", { name: "Role name", exact: true }).fill("new-viewer");
+  await panel.getByRole("button", { name: "Add role", exact: true }).click();
+  await expect(page.getByText('Role "new-viewer" added', { exact: true })).toBeVisible();
+  expect(requests).toEqual([{ method: "POST", path: `/admin/clients/${clims.id}/roles` }]);
   expect(errors).toEqual([]);
 });

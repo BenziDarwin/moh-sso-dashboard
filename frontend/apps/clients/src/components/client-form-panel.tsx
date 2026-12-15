@@ -19,7 +19,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { useCreateClientMutation, useUpdateClientMutation } from "../api";
 import { ClientRolesPanel } from "./roles/client-roles-panel";
-import { FormInlineAlert, useToast } from "@moh-sso/framework";
+import { PanelActions, FormInlineAlert, useToast } from "@moh-sso/framework";
 import type { Client, CreateClientPayload } from "@moh-sso/framework";
 
 export type ClientFormMode = "create" | "edit";
@@ -69,6 +69,8 @@ export function ClientFormPanel(props: Props) {
 
 function LegacyClientFormPanel({ mode, initialClient, onSuccess }: Props) {
   const toast = useToast();
+  const [activeTab, setActiveTab] = useState(0);
+  const formId = `client-settings-${initialClient?.id ?? "new"}`;
 
   const [createdClient, setCreatedClient] = useState<Client | null>(null);
 
@@ -170,7 +172,7 @@ function LegacyClientFormPanel({ mode, initialClient, onSuccess }: Props) {
   };
 
   return (
-    <Tabs>
+    <Tabs selectedIndex={activeTab} onChange={({ selectedIndex }) => setActiveTab(selectedIndex)}>
       <TabList aria-label="Client configuration">
         <Tab>{dirty ? "Settings · Unsaved" : "Settings"}</Tab>
         <Tab>Client roles</Tab>
@@ -178,6 +180,7 @@ function LegacyClientFormPanel({ mode, initialClient, onSuccess }: Props) {
       <TabPanels>
         <TabPanel>
           <Form
+            id={formId}
             className="moh-panel-form"
             onSubmit={(event) => {
               event.preventDefault();
@@ -330,7 +333,7 @@ function LegacyClientFormPanel({ mode, initialClient, onSuccess }: Props) {
               {/* -----------------------------
                * Actions
                * ----------------------------- */}
-              <div className="moh-panel-actions">
+              <PanelActions active={activeTab === 0}>
                 {error && <FormInlineAlert title="Unable to save client" subtitle={error} />}
                 <small role="status">
                   {!isValid
@@ -353,13 +356,14 @@ function LegacyClientFormPanel({ mode, initialClient, onSuccess }: Props) {
                   </Button>
                   <Button
                     kind="primary"
+                    form={formId}
                     type="submit"
                     disabled={!isValid || submitting || (mode === "edit" && !dirty)}
                   >
                     {submitting ? <InlineLoading description="Saving changes…" /> : "Save changes"}
                   </Button>
                 </div>
-              </div>
+              </PanelActions>
 
               {/* -----------------------------
                * Client roles (post-create / edit)
@@ -369,7 +373,11 @@ function LegacyClientFormPanel({ mode, initialClient, onSuccess }: Props) {
         </TabPanel>
         <TabPanel>
           {effectiveClientUuid && effectiveClientId && (
-            <ClientRolesPanel clientUuid={effectiveClientUuid} clientId={effectiveClientId} />
+            <ClientRolesPanel
+              clientUuid={effectiveClientUuid}
+              clientId={effectiveClientId}
+              active={activeTab === 1}
+            />
           )}
         </TabPanel>
       </TabPanels>

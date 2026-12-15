@@ -148,6 +148,24 @@ $panel-widths: (
   margin-top: 1rem;
 }
 
+.app-side-panel__action-host {
+  flex: 0 0 auto;
+  min-width: 0;
+  background: var(--cds-layer-01);
+  &:empty {
+    display: none;
+  }
+  > .moh-panel-actions {
+    position: static;
+    margin: 0;
+    box-shadow: none;
+  }
+  // A nested task (such as adding a client role) owns the footer until closed.
+  > .moh-panel-actions:not(:last-child) {
+    display: none;
+  }
+}
+
 /* Shared patterns for forms and lists rendered inside a side panel. */
 .moh-panel-content,
 .moh-panel-form {

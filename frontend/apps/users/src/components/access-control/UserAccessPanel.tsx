@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { useGetUserAccessProfileQuery, useUpdateUserAccessMutation } from "@moh-sso/rbac/api";
 import type { RbacPermission, RbacUserAccessProfile } from "@moh-sso/rbac/types";
-import { FormInlineAlert, useToast } from "@moh-sso/framework";
+import { PanelActions, FormInlineAlert, useToast } from "@moh-sso/framework";
 import "../user-components.scss";
 
 type Props = { userId: string; userLabel?: string };
@@ -337,25 +337,26 @@ export function UserAccessPanel({ userId, userLabel }: Props) {
           )}
         </div>
       </details>
-      <div className="user-role-editor__footer">
+      {dirty && (
+        <details className="user-role-editor__review">
+          <summary>Review changes</summary>
+          <ul>
+            {changes.map((change) => (
+              <li key={`${change.added}-${change.label}`}>
+                <strong>{change.added ? "Add" : "Remove"}</strong> {change.label}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <PanelActions className="user-role-editor__footer">
         {saveError && <FormInlineAlert title="Access update failed" subtitle={saveError} />}
         <div className="user-role-editor__save-status" role="status">
           {dirty
             ? `${countLabel(added, "role")} to add · ${countLabel(removed, "role")} to remove`
             : "No unsaved changes"}
         </div>
-        {dirty && (
-          <details className="user-role-editor__review">
-            <summary>Review changes</summary>
-            <ul>
-              {changes.map((change) => (
-                <li key={`${change.added}-${change.label}`}>
-                  <strong>{change.added ? "Add" : "Remove"}</strong> {change.label}
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
+
         <div className="user-role-editor__actions">
           <Button kind="secondary" disabled={!dirty || saving} onClick={reset}>
             Reset changes
@@ -364,7 +365,7 @@ export function UserAccessPanel({ userId, userLabel }: Props) {
             {saving ? "Saving access…" : "Save access"}
           </Button>
         </div>
-      </div>
+      </PanelActions>
     </div>
   );
 }

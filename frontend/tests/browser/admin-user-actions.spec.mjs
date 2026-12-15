@@ -1,3 +1,4 @@
+import { expectPinnedPanelActions } from "./panel-assertions.mjs";
 // Row actions on the Users page: each asks before doing anything that cannot
 // be undone, sends one request, and says what happened.
 import { test, expect } from "@playwright/test";
@@ -178,6 +179,7 @@ test("An administrator ends one of a user's sessions, then signs them out everyw
   const table = page.getByRole("table", { name: `Sessions of ${nurse.username}` });
   await expect(table.getByRole("row")).toHaveCount(3);
   await expect(table.getByText("clims")).toBeVisible();
+  await expectPinnedPanelActions(page.getByRole("dialog", { name: "User sessions", exact: true }));
   expect(
     await page
       .getByRole("dialog", { name: "User sessions", exact: true })
@@ -282,6 +284,7 @@ test("Edit user keeps actions visible on mobile and preserves a failed submissio
   const save = panel.getByRole("button", { name: "Save changes", exact: true });
   await expect(save).toBeDisabled();
   await expect(save).toBeInViewport();
+  await expectPinnedPanelActions(panel);
   await panel.getByRole("textbox", { name: "First name", exact: false }).fill("Updated");
   await save.click();
   await expect(panel.getByText("Please retry saving this user.")).toBeVisible();

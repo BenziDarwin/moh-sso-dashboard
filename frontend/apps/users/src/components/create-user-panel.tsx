@@ -11,7 +11,7 @@ import {
 } from "@carbon/react";
 import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
-import { FormInlineAlert, selectUser, useToast } from "@moh-sso/framework";
+import { PanelActions, FormInlineAlert, selectUser, useToast } from "@moh-sso/framework";
 
 import { useCreateUserMutation, useUpdateUserMutation } from "../api";
 import { useGetAssignableUserAccessQuery } from "@moh-sso/rbac/api";
@@ -62,6 +62,7 @@ export function UserFormPanel({ mode, initialUser, onSuccess }: Props) {
   const { data: assignableAccess, isLoading: loadingAssignableAccess } =
     useGetAssignableUserAccessQuery();
 
+  const formId = `user-details-${initialUser?.id ?? "new"}`;
   const submitting = creating || updating;
   const dirty = JSON.stringify(form) !== JSON.stringify(createFormState(initialUser));
 
@@ -147,6 +148,7 @@ export function UserFormPanel({ mode, initialUser, onSuccess }: Props) {
 
   return (
     <Form
+      id={formId}
       className="moh-panel-form"
       onSubmit={(event) => {
         event.preventDefault();
@@ -270,7 +272,7 @@ export function UserFormPanel({ mode, initialUser, onSuccess }: Props) {
         {/* -----------------------------
          * Actions
          * ----------------------------- */}
-        <div className="moh-panel-actions">
+        <PanelActions>
           {error && <FormInlineAlert title="Unable to save user" subtitle={error} />}
           <small role="status">
             {!isValid
@@ -295,6 +297,7 @@ export function UserFormPanel({ mode, initialUser, onSuccess }: Props) {
             </Button>
             <Button
               kind="primary"
+              form={formId}
               type="submit"
               disabled={!isValid || submitting || (mode === "edit" && !dirty)}
             >
@@ -309,7 +312,7 @@ export function UserFormPanel({ mode, initialUser, onSuccess }: Props) {
               )}
             </Button>
           </div>
-        </div>
+        </PanelActions>
       </Stack>
     </Form>
   );

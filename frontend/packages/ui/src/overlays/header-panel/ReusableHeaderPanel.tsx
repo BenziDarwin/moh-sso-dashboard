@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useFocusTrap } from "../../accessibility/useFocusTrap";
 import type { PanelSize } from "./header-panel.context";
+import { PanelFooterContext } from "./PanelActions";
 import "./reusable-header-panel.scss";
 
 const DESKTOP_DOCK_QUERY = "(min-width: 80rem)";
@@ -54,6 +55,7 @@ export function ReusableHeaderPanel({
   const isDocked = dockOnDesktop && isDesktop && !isMaximized;
   const drawerRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [footerHost, setFooterHost] = useState<HTMLDivElement | null>(null);
 
   useFocusTrap({
     active: isOpen,
@@ -181,7 +183,10 @@ export function ReusableHeaderPanel({
           </div>
         </div>
 
-        <div className="app-side-panel__body">{content}</div>
+        <PanelFooterContext.Provider value={footerHost}>
+          <div className="app-side-panel__body">{content}</div>
+          <div className="app-side-panel__action-host" ref={setFooterHost} />
+        </PanelFooterContext.Provider>
 
         {(primaryActionLabel || secondaryActionLabel) && (
           <div className="app-side-panel__footer">

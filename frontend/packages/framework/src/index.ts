@@ -275,6 +275,7 @@ export {
   NotificationsPanel,
   PageLoading,
   PageShell,
+  PanelActions,
   PublicFooter,
   PublicHeader,
   ReusableHeaderPanel,

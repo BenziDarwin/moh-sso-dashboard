@@ -14,7 +14,7 @@ import {
   TableRow,
   Tag,
 } from "@carbon/react";
-import { formatDateTime, useToast } from "@moh-sso/framework";
+import { PanelActions, formatDateTime, useToast } from "@moh-sso/framework";
 
 import {
   useEndUserSessionMutation,
@@ -203,7 +203,7 @@ export function UserSessionsPanel({ user, canWrite }: UserSessionsPanelProps) {
             </div>
           )}
           {canWrite && (
-            <div className="moh-panel-actions">
+            <PanelActions>
               <small>
                 Signs out all {sessions.length} sessions, including sessions hidden by search.
               </small>
@@ -215,7 +215,7 @@ export function UserSessionsPanel({ user, canWrite }: UserSessionsPanelProps) {
               >
                 Sign out everywhere
               </Button>
-            </div>
+            </PanelActions>
           )}
         </>
       )}

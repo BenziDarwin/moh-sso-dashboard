@@ -11,7 +11,7 @@ import {
   TextInput,
   Tag,
 } from "@carbon/react";
-import { FormInlineAlert, useHeaderPanel, useToast } from "@moh-sso/framework";
+import { PanelActions, FormInlineAlert, useHeaderPanel, useToast } from "@moh-sso/framework";
 import type { Client } from "@moh-sso/framework";
 import {
   useApplyOnboardingMutation,
@@ -84,6 +84,7 @@ export function ClientOnboardingPanel({
   } = useOnboardingContextQuery();
   const [draft, setDraft] = useState(() => initialDraft(initialClient));
   const [step, setStep] = useState(0);
+  const [showRoles, setShowRoles] = useState(false);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<OnboardingPreview | null>(null);
   const [result, setResult] = useState<{ client: Client; issuer: string; message: string } | null>(
@@ -176,18 +177,22 @@ export function ClientOnboardingPanel({
           Test sign-in, token validation and logout. Configure portal access roles in RBAC if this
           application has a launcher entry, then enable the client from Clients.
         </p>
-        <details>
+        <details open={showRoles} onToggle={(event) => setShowRoles(event.currentTarget.open)}>
           <summary>Configure client roles (optional)</summary>
-          <ClientRolesPanel clientUuid={result.client.id} clientId={result.client.clientId} />
+          <ClientRolesPanel
+            clientUuid={result.client.id}
+            clientId={result.client.clientId}
+            active={showRoles}
+          />
         </details>
-        <div className="moh-panel-actions">
+        <PanelActions>
           <div className="moh-panel-actions__buttons">
             <Button kind="secondary" onClick={download}>
               Export onboarding draft
             </Button>
             <Button onClick={onSuccess ?? closePanel}>Done</Button>
           </div>
-        </div>
+        </PanelActions>
       </Stack>
     );
   return (
@@ -445,7 +450,7 @@ export function ClientOnboardingPanel({
             />
           </>
         )}
-        <div className="moh-panel-actions">
+        <PanelActions>
           {error && <FormInlineAlert title="Review required" subtitle={error} />}
 
           <small>
@@ -496,7 +501,7 @@ export function ClientOnboardingPanel({
           <Button kind="ghost" size="sm" disabled={applying} onClick={download}>
             Export onboarding draft
           </Button>
-        </div>
+        </PanelActions>
       </Stack>
     </div>
   );

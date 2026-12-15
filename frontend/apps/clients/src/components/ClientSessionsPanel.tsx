@@ -14,7 +14,7 @@ import {
   TableRow,
   Tag,
 } from "@carbon/react";
-import { formatDateTime, useToast } from "@moh-sso/framework";
+import { PanelActions, formatDateTime, useToast } from "@moh-sso/framework";
 import type { Client } from "@moh-sso/framework";
 
 import { useEndClientSessionsMutation, useListClientSessionsQuery } from "../api";
@@ -185,7 +185,7 @@ export function ClientSessionsPanel({ client, canWrite }: ClientSessionsPanelPro
             </div>
           )}
           {canWrite && (
-            <div className="moh-panel-actions">
+            <PanelActions>
               <small>
                 Signs out all {sessions.length} sessions, including sessions hidden by search.
               </small>
@@ -197,7 +197,7 @@ export function ClientSessionsPanel({ client, canWrite }: ClientSessionsPanelPro
               >
                 Sign everyone out
               </Button>
-            </div>
+            </PanelActions>
           )}
         </>
       )}
