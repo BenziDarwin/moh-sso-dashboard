@@ -16,12 +16,16 @@ import (
 )
 
 // TestEnsureServiceClientAgainstKeycloak runs against a disposable Keycloak
-// whose realm was imported from infra/keycloak/realm-export.json:
+// whose realm defines the POES sample clients, such as the identity-sync e2e
+// stack's (infra/keycloak/realm-export.json merged with
+// infra/compose/identity-sync-e2e/keycloak/realm-sample-apps.json; the
+// checked-in exports alone no longer define POES):
 //
 //	KEYCLOAK_IT_URL=http://localhost:18080 go test -tags=integration -run AgainstKeycloak ./internal/keycloak/
 //
 // It deletes poesgo-identity-sync, recreates it, reads its generated secret
-// with ServiceClientSecret, and checks that a client-credentials token carries aud=poesgo and poesgo/identity_sync. Never
+// with ServiceClientSecret, and checks that a client-credentials token carries
+// aud=poesgo and poesgo/identity_sync. Never
 // point it at a shared realm.
 func TestEnsureServiceClientAgainstKeycloak(t *testing.T) {
 	baseURL := os.Getenv("KEYCLOAK_IT_URL")

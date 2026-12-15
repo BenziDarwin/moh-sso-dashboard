@@ -547,30 +547,6 @@ systems:
           - portal:access
           - systems:read
           - systems:launch
-  - clientId: poesgo
-    displayName: Poesgo
-    description: Point-of-entry screening.
-    launchUrl: https://poes.health.go.ug/api/v1/auth/sso/start
-    category: surveillance
-    systemType: external
-    displayInLauncher: true
-    displayInSideNav: false
-    launchMode: new_tab
-    enabled: true
-    accessRoles:
-      - poesgo_access
-    roles:
-      - name: poesgo_access
-        displayName: Poesgo Access
-        permissions:
-          - portal:access
-          - systems:read
-          - systems:launch
-      - name: identity_sync
-        displayName: Poesgo Identity Sync
-        description: Service-account access for the dashboard reconciler to list Poesgo accounts and record identity links; no portal user permissions
-        serviceOnly: true
-        permissions: []
   - clientId: digital-timesheets
     displayName: Health Workforce Portal
     description: Digital timesheets and clinical training.
@@ -597,14 +573,7 @@ systems:
 # service account the listed service-only roles plus the matching scope mappings.
 # Keycloak generates the secret; register the integration with
 # keycloak:<clientId> and the dashboard reads it from Keycloak when needed.
-serviceClients:
-  - clientId: poesgo-identity-sync
-    displayName: Poesgo identity sync
-    description: MoH SSO Dashboard service client for Poesgo identity reconciliation
-    audience: poesgo
-    roles:
-      - system: poesgo
-        role: identity_sync
+serviceClients: []
 realmRoles:
   - name: admin
     description: Administrator role with full access

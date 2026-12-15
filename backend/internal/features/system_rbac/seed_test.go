@@ -298,21 +298,26 @@ func TestNormalizeSystemBehaviorMapsLegacyPortalPaths(t *testing.T) {
 	}
 }
 
-// CLIMS is registered only from its imported manifest, never by the startup
-// seed, so deleting or changing it in the portal is not undone at the next start.
-func TestConfiguredSeedDoesNotRegisterCLIMS(t *testing.T) {
+// CLIMS and POES are registered only from their imported manifests, never by
+// the startup seed, so deleting or changing them in the portal is not undone at
+// the next start.
+func TestConfiguredSeedDoesNotRegisterManifestApplications(t *testing.T) {
 	seed, err := LoadSeedFile("../../../config/system-rbac.seed.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := ValidateSeed(seed); err != nil {
+		t.Fatal(err)
+	}
+	manifestOnly := map[string]bool{"clims": true, "poesgo": true}
 	for _, system := range seed.Systems {
-		if system.ClientID == "clims" {
-			t.Fatal("the seed must not register clims; it comes from its application manifest")
+		if manifestOnly[system.ClientID] {
+			t.Errorf("the seed must not register %s; it comes from its application manifest", system.ClientID)
 		}
 	}
 	for _, client := range seed.ServiceClients {
-		if client.Audience == "clims" || client.ClientID == "clims-identity-sync" {
-			t.Fatalf("the seed must not create %s", client.ClientID)
+		if manifestOnly[client.Audience] {
+			t.Errorf("the seed must not create %s; it comes from the application's repository", client.ClientID)
 		}
 	}
 }

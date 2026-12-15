@@ -78,16 +78,16 @@ Group membership can grant inherited realm roles, client roles, and portal group
 
 ### Service clients
 
-Some Keycloak clients only obtain tokens with the client-credentials grant and are never launched by people, for example `poesgo-identity-sync`, which the dashboard uses to call the POES identity-sync API. They are not portal systems, so they are listed under `serviceClients:` in `backend/config/system-rbac.seed.yaml`, not under `systems:`. CLIMS is not in the seed at all: it is registered only from its imported application manifest, and its `clims-identity-sync` client and `clims/identity_sync` role come from the CLIMS repository's `infra/sso/` import files.
+Some Keycloak clients only obtain tokens with the client-credentials grant and are never launched by people, for example an application's identity-sync client, which the dashboard uses to call that application's identity-sync API. They are not portal systems, so when the seed owns one it is listed under `serviceClients:` in `backend/config/system-rbac.seed.yaml`, not under `systems:`. The checked-in seed declares none: CLIMS and POES are registered only from their imported application manifests, and their `clims-identity-sync` and `poesgo-identity-sync` clients and `identity_sync` roles come from each application repository's `infra/sso/` import files. An entry looks like this (`example` stands for a seeded system):
 
 ```yaml
 serviceClients:
-  - clientId: poesgo-identity-sync
-    displayName: Poesgo identity sync
-    description: MoH SSO Dashboard service client for Poesgo identity reconciliation
-    audience: poesgo
+  - clientId: example-identity-sync
+    displayName: Example identity sync
+    description: MoH SSO Dashboard service client for Example identity reconciliation
+    audience: example
     roles:
-      - system: poesgo
+      - system: example
         role: identity_sync
 ```
 
@@ -100,19 +100,19 @@ serviceClients:
 
 `system-rbac validate` and startup reject an entry that breaks these rules.
 
-When push-to-Keycloak runs (step 6 above), `EnsureServiceClient` (`backend/internal/keycloak/service_clients.go`) brings each entry into line with the shape used in `infra/keycloak/realm-export.json`:
+When push-to-Keycloak runs (step 6 above), `EnsureServiceClient` (`backend/internal/keycloak/service_clients.go`) brings each entry into line with the shape the applications' identity-sync clients use:
 
 - **Missing client:** created confidential (`client-secret`), with only service accounts enabled, no browser or password flows, `fullScopeAllowed` off, the `roles` default client scope, the audience mapper, and `portal.system=false` so it never appears in the launcher or the RBAC system list.
 - **Existing service-account-only client:** a missing audience mapper, service-account role or dedicated-scope mapping is added. Nothing is removed or renamed, and a client that is already complete is left untouched.
 - **Existing client of another kind** (public, bearer-only, without a service account, or with a browser or password flow): left unchanged, reported as a startup warning and in the `rbac.keycloak_service_clients_pushed` audit event. An administrator has to resolve the conflict.
 
-The roles come from the dashboard database through the role push. For a system imported from an application manifest, the startup seed adds only the seed's missing `serviceOnly` roles and leaves the rest to the manifest, so a manifest-imported POES still gets `poesgo/identity_sync`. CLIMS has no seed entry, so startup adds nothing to it.
+The roles come from the dashboard database through the role push. For a system imported from an application manifest, the startup seed adds only the seed's missing `serviceOnly` roles and leaves the rest to the manifest, so a manifest-imported Health BI still gets `data-statistics/report_scheduler_service`. CLIMS and POES have no seed entry, so startup adds nothing to them.
 
 If one entry fails for any other reason (for example Keycloak can't find a role), the remaining entries are still pushed. The failures are listed in the startup log's `failed` field and in the audit event, and startup then reports the error (stopping only when `RBAC_STARTUP_SYNC_FAIL_ON_ERROR=true`).
 
 Each role is assigned to the service account and also added to the client's dedicated scope (`<client>-dedicated` → Scope). Because `fullScopeAllowed` is off, the role reaches the token only through that scope mapping.
 
-The push never reads or writes a client secret: Keycloak generates one when it creates the client. Register the identity-sync integration with `keycloak:poesgo-identity-sync` (or `keycloak:clims-identity-sync` once that client is imported from the CLIMS repository) and the dashboard reads that secret from Keycloak when it needs it, so it never has to be copied. To use `env:` instead, copy it without displaying it into the dashboard's `CLIMS_SYNC_CLIENT_SECRET_FILE` or `POESGO_SYNC_CLIENT_SECRET_FILE`, as described in [Connected applications](integrations/connected-applications.md#3-credentials-who-holds-what).
+The push never reads or writes a client secret: Keycloak generates one when it creates the client. Register the identity-sync integration with `keycloak:clims-identity-sync` or `keycloak:poesgo-identity-sync`, once that client is imported from the application's repository, and the dashboard reads that secret from Keycloak when it needs it, so it never has to be copied. To use `env:` instead, copy it without displaying it into the dashboard's `CLIMS_SYNC_CLIENT_SECRET_FILE` or `POESGO_SYNC_CLIENT_SECRET_FILE`, as described in [Connected applications](integrations/connected-applications.md#3-credentials-who-holds-what).
 
 Service clients exist only in the seed file. `system-rbac export-db` keeps the `serviceClients:` already in the target file, because the database does not store them.
 

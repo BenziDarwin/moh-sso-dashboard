@@ -138,7 +138,7 @@ services:
   realm-merge:
     image: python:3.13-alpine
     logging: *logging
-    command: [python3, -I, /overlay/merge-realm.py, /base/realm-export.json, /overlay/realm-clims.json, /overlay/realm-e2e-overlay.json, /out/realm-export.json]
+    command: [python3, -I, /overlay/merge-realm.py, /base/realm-export.json, /overlay/realm-sample-apps.json, /overlay/realm-e2e-overlay.json, /out/realm-export.json]
     volumes:
       - ../../keycloak/realm-export.json:/base/realm-export.json:ro
       - ./keycloak:/overlay:ro

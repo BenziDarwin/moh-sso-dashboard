@@ -12,7 +12,6 @@ func TestServiceAccountRolesAreServiceOnly(t *testing.T) {
 	}
 	want := map[string]string{
 		"data-statistics": "report_scheduler_service",
-		"poesgo":          "identity_sync",
 	}
 	found := map[string]bool{}
 	for _, system := range seed.Systems {
