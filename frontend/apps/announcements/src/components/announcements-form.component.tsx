@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import {
   Button,
   Checkbox,
@@ -25,7 +25,7 @@ import type {
   CreateAnnouncementRequest,
   UpdateAnnouncementRequest,
 } from "../types";
-import { useAvailableHealthContexts, useToast } from "@moh-sso/framework";
+import { PanelActions, useAvailableHealthContexts, useToast } from "@moh-sso/framework";
 import {
   useListRbacGroupsQuery,
   useListRbacSystemsQuery,
@@ -148,9 +148,14 @@ export function AnnouncementForm({
   submitLabel,
 }: AnnouncementFormProps) {
   const toast = useToast();
+  const formId = useId();
   const healthContexts = useAvailableHealthContexts();
   const [form, setForm] = useState<AnnouncementFormValues>(normalizeInitialValues(initialValues));
-  const { data: systems = [], isLoading: systemsLoading, isError: systemsError } = useListRbacSystemsQuery();
+  const {
+    data: systems = [],
+    isLoading: systemsLoading,
+    isError: systemsError,
+  } = useListRbacSystemsQuery();
   const {
     data: realmRoles = [],
     isLoading: rolesLoading,
@@ -190,9 +195,7 @@ export function AnnouncementForm({
     () =>
       users.map((user) => ({
         id: user.id,
-        text: user.email
-          ? `${user.username} (${user.email})`
-          : user.username,
+        text: user.email ? `${user.username} (${user.email})` : user.username,
       })),
     [users],
   );
@@ -356,7 +359,7 @@ export function AnnouncementForm({
   };
 
   return (
-    <Form onSubmit={handleSubmit}>
+    <Form id={formId} onSubmit={handleSubmit}>
       <Stack gap={6}>
         <TextInput
           id="announcement-title"
@@ -642,10 +645,7 @@ export function AnnouncementForm({
                     type="button"
                     kind="tertiary"
                     size="sm"
-                    disabled={
-                      form.health_context_ids.length === 0 ||
-                      audiencePreview.isLoading
-                    }
+                    disabled={form.health_context_ids.length === 0 || audiencePreview.isLoading}
                     onClick={async () => {
                       try {
                         const request: AnnouncementAudiencePreviewRequest = {
@@ -722,35 +722,38 @@ export function AnnouncementForm({
           </p>
         </div>
 
-        <div className="announcement-form__actions">
-          <Button
-            type="submit"
-            renderIcon={mode === "create" ? Send : Save}
-            disabled={!isValid || isSubmitting}
-          >
-            {isSubmitting
-              ? mode === "create"
-                ? "Saving..."
-                : "Updating..."
-              : (submitLabel ?? (mode === "create" ? "Create announcement" : "Save changes"))}
-          </Button>
-
-          <Button
-            type="button"
-            kind="secondary"
-            renderIcon={Add}
-            onClick={resetForm}
-            disabled={isSubmitting}
-          >
-            Reset form
-          </Button>
-
-          {onCancel ? (
-            <Button type="button" kind="ghost" onClick={onCancel} disabled={isSubmitting}>
-              Cancel
+        <PanelActions>
+          <div className="moh-panel-actions__buttons">
+            <Button
+              type="submit"
+              form={formId}
+              renderIcon={mode === "create" ? Send : Save}
+              disabled={!isValid || isSubmitting}
+            >
+              {isSubmitting
+                ? mode === "create"
+                  ? "Saving..."
+                  : "Updating..."
+                : (submitLabel ?? (mode === "create" ? "Create announcement" : "Save changes"))}
             </Button>
-          ) : null}
-        </div>
+
+            <Button
+              type="button"
+              kind="secondary"
+              renderIcon={Add}
+              onClick={resetForm}
+              disabled={isSubmitting}
+            >
+              Reset form
+            </Button>
+
+            {onCancel ? (
+              <Button type="button" kind="ghost" onClick={onCancel} disabled={isSubmitting}>
+                Cancel
+              </Button>
+            ) : null}
+          </div>
+        </PanelActions>
       </Stack>
     </Form>
   );

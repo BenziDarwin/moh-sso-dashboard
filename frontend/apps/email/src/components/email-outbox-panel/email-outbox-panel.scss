@@ -50,14 +50,6 @@
   letter-spacing: 0.04em;
 }
 
-.email-form__actions {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  flex-wrap: wrap;
-  padding-top: 0.5rem;
-}
-
 .email-form__path-attachment {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
@@ -103,13 +95,11 @@
 }
 
 @media (max-width: 672px) {
-  .email-form__actions,
   .email-form__mode {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .email-form__actions .cds--btn,
   .email-form__mode .cds--btn {
     width: 100%;
     max-width: none;
