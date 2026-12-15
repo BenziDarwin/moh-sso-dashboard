@@ -1,5 +1,21 @@
 # @moh-sso/issue-tracker
 
+## 1.27.3
+
+### Patch Changes
+
+- Automatic patch release of all frontend apps and shared packages.
+- Updated dependencies
+  - @moh-sso/data-visualizer@1.27.3
+  - @moh-sso/framework@1.28.3
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.27.2`.
+
+- No direct source changes; this release updates version or dependency metadata.
+
 ## 1.27.2
 
 ### Patch Changes
@@ -12,6 +28,7 @@
   - @moh-sso/framework@1.28.2
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.27.1`.
