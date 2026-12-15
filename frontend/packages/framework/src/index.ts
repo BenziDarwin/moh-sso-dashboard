@@ -275,6 +275,7 @@ export {
   NotificationsPanel,
   PageLoading,
   PageShell,
+  PanelActions,
   PublicFooter,
   PublicHeader,
   ReusableHeaderPanel,
@@ -291,6 +292,7 @@ export {
   useFocusTrap,
   useHeaderPanel,
   useModal,
+  usePanelActions,
   UserHeader,
   useToast,
 } from "@moh-sso/ui";

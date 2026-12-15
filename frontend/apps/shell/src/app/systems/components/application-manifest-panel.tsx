@@ -1,5 +1,6 @@
 import { Button, Checkbox, InlineNotification, Stack, TextArea } from "@carbon/react";
 import { useState } from "react";
+import { usePanelActions } from "@moh-sso/ui";
 import {
   useImportApplicationManifestMutation,
   usePreviewApplicationManifestMutation,
@@ -46,6 +47,56 @@ export function ApplicationManifestPanel() {
     setError("");
   };
 
+  usePanelActions(
+    <>
+      {error && (
+        <InlineNotification
+          kind="error"
+          title="Manifest request failed"
+          subtitle={error}
+          hideCloseButton
+        />
+      )}
+      <div className="moh-panel-actions__buttons">
+        <Button
+          kind={preview ? "secondary" : "primary"}
+          disabled={busy || !document.trim()}
+          onClick={async () => {
+            setError("");
+            setPreview(null);
+            setReviewed(false);
+            setImported(false);
+            try {
+              setPreview(await previewManifest(document).unwrap());
+            } catch (failure) {
+              setError(errorMessage(failure));
+            }
+          }}
+        >
+          {previewing ? "Validating…" : "Validate and preview"}
+        </Button>
+        {preview && (
+          <Button
+            disabled={busy || !reviewed || imported}
+            onClick={async () => {
+              setError("");
+              try {
+                await importManifest({ document, reviewToken: preview.reviewToken }).unwrap();
+                setImported(true);
+              } catch (failure) {
+                setError(errorMessage(failure));
+                setPreview(null);
+                setReviewed(false);
+              }
+            }}
+          >
+            {importing ? "Importing…" : "Import reviewed manifest"}
+          </Button>
+        )}
+      </div>
+    </>,
+  );
+
   return (
     <Stack gap={5} className="application-manifest-panel">
       <p>Upload or paste one application manifest, then review its registry and access changes.</p>
@@ -82,30 +133,6 @@ export function ApplicationManifestPanel() {
         disabled={busy}
         onChange={(event) => changeDocument(event.target.value)}
       />
-      {error && (
-        <InlineNotification
-          kind="error"
-          title="Manifest request failed"
-          subtitle={error}
-          hideCloseButton
-        />
-      )}
-      <Button
-        disabled={busy || !document.trim()}
-        onClick={async () => {
-          setError("");
-          setPreview(null);
-          setReviewed(false);
-          setImported(false);
-          try {
-            setPreview(await previewManifest(document).unwrap());
-          } catch (failure) {
-            setError(errorMessage(failure));
-          }
-        }}
-      >
-        {previewing ? "Validating…" : "Validate and preview"}
-      </Button>
       {preview && (
         <>
           <h3>
@@ -140,22 +167,6 @@ export function ApplicationManifestPanel() {
             disabled={busy || imported}
             onChange={(_, { checked }) => setReviewed(checked)}
           />
-          <Button
-            disabled={busy || !reviewed || imported}
-            onClick={async () => {
-              setError("");
-              try {
-                await importManifest({ document, reviewToken: preview.reviewToken }).unwrap();
-                setImported(true);
-              } catch (failure) {
-                setError(errorMessage(failure));
-                setPreview(null);
-                setReviewed(false);
-              }
-            }}
-          >
-            {importing ? "Importing…" : "Import reviewed manifest"}
-          </Button>
         </>
       )}
       {imported && (

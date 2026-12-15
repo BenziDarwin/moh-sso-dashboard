@@ -1,3 +1,4 @@
+import { expectPinnedPanelActions } from "./panel-assertions.mjs";
 // Row actions on the Users page: each asks before doing anything that cannot
 // be undone, sends one request, and says what happened.
 import { test, expect } from "@playwright/test";
@@ -139,6 +140,7 @@ test("Onboarding and verification emails are sent from the row menu", async ({ p
 test("An administrator ends one of a user's sessions, then signs them out everywhere", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   const sessions = [
     {
       id: "session-laptop",
@@ -177,6 +179,19 @@ test("An administrator ends one of a user's sessions, then signs them out everyw
   const table = page.getByRole("table", { name: `Sessions of ${nurse.username}` });
   await expect(table.getByRole("row")).toHaveCount(3);
   await expect(table.getByText("clims")).toBeVisible();
+  await expectPinnedPanelActions(page.getByRole("dialog", { name: "User sessions", exact: true }));
+  expect(
+    await page
+      .getByRole("dialog", { name: "User sessions", exact: true })
+      .locator(".app-side-panel__body")
+      .evaluate((element) => element.scrollWidth > element.clientWidth),
+  ).toBe(false);
+  await page.getByRole("searchbox", { name: "Search sessions" }).fill("10.0.0.9");
+  await expect(table.getByRole("row")).toHaveCount(2);
+  await expect(
+    page.getByText("Signs out all 2 sessions, including sessions hidden by search."),
+  ).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search sessions" }).fill("");
 
   await table
     .getByRole("row")
@@ -235,5 +250,53 @@ test("Last login shows recorded sign-ins and filters users without history", asy
   await expect(main.getByRole("checkbox", { name: "No recorded login" })).toBeChecked();
   await expect(main.getByText(admin.username, { exact: true })).toHaveCount(0);
   await expect(main.getByText(nurse.username, { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("Edit user keeps actions visible on mobile and preserves a failed submission", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const payloads = [];
+  const { openMenu, errors } = await usersPage(page, ({ path, request, users }) => {
+    if (path === "/admin/users" && request.method() === "GET")
+      return {
+        data: users.map((person) => ({
+          ...person,
+          firstName: "Nurse",
+          lastName: "Akello",
+          realmRoles: ["default-roles-moh"],
+        })),
+      };
+    if (path.endsWith("/user-access/assignable"))
+      return { data: { realmRoles: [], systems: [], permissions: [] } };
+    if (request.method() === "PUT") {
+      payloads.push(request.postDataJSON());
+      return {
+        status: 500,
+        json: { success: false, error: { message: "Please retry saving this user." } },
+      };
+    }
+  });
+  await openMenu(nurse.username);
+  await page.getByRole("menuitem", { name: "Edit user", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "Edit user", exact: true });
+  const save = panel.getByRole("button", { name: "Save changes", exact: true });
+  await expect(save).toBeDisabled();
+  await expect(save).toBeInViewport();
+  await expectPinnedPanelActions(panel);
+  await panel.getByRole("textbox", { name: "First name", exact: false }).fill("Updated");
+  await save.click();
+  await expect(panel.getByText("Please retry saving this user.")).toBeVisible();
+  await expect(panel.getByRole("textbox", { name: "First name", exact: false })).toHaveValue(
+    "Updated",
+  );
+  await expect(save).toBeEnabled();
+  expect(payloads[0].realm_roles).toEqual(["default-roles-moh"]);
+  await panel.getByRole("button", { name: "Reset changes" }).click();
+  await expect(panel.getByRole("textbox", { name: "First name", exact: false })).toHaveValue(
+    "Nurse",
+  );
+  await expect(save).toBeDisabled();
   expect(errors).toEqual([]);
 });

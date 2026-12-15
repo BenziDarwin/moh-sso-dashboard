@@ -79,6 +79,201 @@
   gap: 0.25rem;
 }
 
+.user-role-editor {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+
+  h3 {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  p {
+    color: var(--cds-text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .cds--tag {
+    margin-left: 0;
+    max-width: 100%;
+    height: auto;
+    min-height: 1.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  .cds--tag__label {
+    white-space: normal;
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 600;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &::after {
+      content: "";
+      flex: 0 0 0.4rem;
+      width: 0.4rem;
+      height: 0.4rem;
+      margin-left: auto;
+      border-right: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+      transform: rotate(45deg);
+    }
+    &:hover {
+      background: var(--cds-layer-hover-01);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--cds-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  details[open] > summary::after {
+    transform: rotate(225deg);
+  }
+}
+
+.user-role-editor__intro,
+.user-role-editor__section,
+.user-role-editor__applications,
+.user-role-editor__reference-body {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.user-role-editor__intro {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--cds-border-subtle-01);
+}
+
+.user-role-editor__identity {
+  overflow-wrap: anywhere;
+}
+.user-role-editor__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.user-role-editor__section {
+  padding: 1rem;
+  background: var(--cds-layer-01);
+}
+.user-role-editor__results {
+  font-size: 0.75rem !important;
+}
+
+.user-role-editor__application,
+.user-role-editor__reference {
+  min-width: 0;
+  border: 1px solid var(--cds-border-subtle-01);
+  background: var(--cds-layer-01);
+}
+
+.user-role-editor__application summary {
+  > span:first-child {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  small {
+    color: var(--cds-text-secondary);
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+  > .cds--tag {
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+  &::after {
+    margin-left: 0;
+  }
+}
+
+.user-role-editor__application-body,
+.user-role-editor__reference-body {
+  padding: 0 1rem 1rem;
+}
+.user-role-editor__role-description {
+  margin-top: 0.5rem;
+}
+.user-role-editor__empty {
+  font-style: italic;
+}
+
+.user-role-editor__footer {
+  position: sticky;
+  bottom: -1rem;
+  z-index: 3;
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 -1rem -1rem;
+  padding: 1rem;
+  border-top: 1px solid var(--cds-border-subtle-01);
+  background: var(--cds-layer-01);
+  box-shadow: 0 -4px 12px rgb(0 0 0 / 5%);
+}
+
+.user-role-editor__save-status {
+  font-size: 0.875rem;
+  color: var(--cds-text-secondary);
+}
+.user-role-editor__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  .cds--btn {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.user-role-editor__review {
+  summary {
+    padding: 0.5rem 0;
+    font-size: 0.875rem;
+  }
+  ul {
+    max-height: 9rem;
+    overflow: auto;
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+  li {
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 672px) {
+  .user-role-editor__footer {
+    bottom: -0.75rem;
+    margin: 0 -0.75rem -0.75rem;
+    padding: 0.75rem;
+  }
+}
+
+@media (max-width: 479px) {
+  .user-role-editor__actions {
+    grid-template-columns: 1fr;
+  }
+  .user-role-editor__reference > summary {
+    flex-wrap: wrap;
+  }
+}
+
 @media (max-width: 672px) {
   .user-filters {
     flex-wrap: wrap;

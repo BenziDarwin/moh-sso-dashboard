@@ -1,9 +1,11 @@
 import { Button } from "@carbon/react";
 import { Close, Maximize, Minimize } from "@carbon/react/icons";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useFocusTrap } from "../../accessibility/useFocusTrap";
 import type { PanelSize } from "./header-panel.context";
+import { PanelActionsContext } from "./PanelActions";
+import type { PanelActionRegistration } from "./PanelActions";
 import "./reusable-header-panel.scss";
 
 const DESKTOP_DOCK_QUERY = "(min-width: 80rem)";
@@ -15,6 +17,7 @@ type Props = {
   dockOnDesktop?: boolean;
   title?: string;
   content?: React.ReactNode;
+  actions?: React.ReactNode;
   onClose: () => void;
   size: PanelSize;
   primaryActionLabel?: string;
@@ -32,6 +35,7 @@ export function ReusableHeaderPanel({
   dockOnDesktop = false,
   title,
   content,
+  actions,
   onClose,
   size,
   primaryActionLabel,
@@ -54,6 +58,22 @@ export function ReusableHeaderPanel({
   const isDocked = dockOnDesktop && isDesktop && !isMaximized;
   const drawerRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [registeredActions, setRegisteredActions] = useState<PanelActionRegistration[]>([]);
+  const register = useCallback((entry: PanelActionRegistration) => {
+    setRegisteredActions((current) => {
+      const index = current.findIndex((item) => item.id === entry.id);
+      if (index < 0) return [...current, entry];
+      return current.map((item) => (item.id === entry.id ? entry : item));
+    });
+  }, []);
+  const unregister = useCallback((id: symbol) => {
+    setRegisteredActions((current) =>
+      current.some((item) => item.id === id) ? current.filter((item) => item.id !== id) : current,
+    );
+  }, []);
+  const actionRegistry = useMemo(() => ({ register, unregister }), [register, unregister]);
+  const currentActions = registeredActions.at(-1);
+  const footerContent = currentActions?.content ?? actions;
 
   useFocusTrap({
     active: isOpen,
@@ -181,9 +201,17 @@ export function ReusableHeaderPanel({
           </div>
         </div>
 
-        <div className="app-side-panel__body">{content}</div>
+        <PanelActionsContext.Provider value={actionRegistry}>
+          <div className="app-side-panel__body">{content}</div>
+        </PanelActionsContext.Provider>
 
-        {(primaryActionLabel || secondaryActionLabel) && (
+        {footerContent != null ? (
+          <div className="app-side-panel__action-host">
+            <div className={`moh-panel-actions ${currentActions?.className ?? ""}`}>
+              {footerContent}
+            </div>
+          </div>
+        ) : primaryActionLabel || secondaryActionLabel ? (
           <div className="app-side-panel__footer">
             {secondaryActionLabel && (
               <Button
@@ -206,7 +234,7 @@ export function ReusableHeaderPanel({
               </Button>
             )}
           </div>
-        )}
+        ) : null}
       </aside>
     </div>
   );

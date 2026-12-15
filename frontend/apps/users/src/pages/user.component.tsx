@@ -464,20 +464,21 @@ export default function UsersPage() {
                                     }}
                                     onManageRoles={() => {
                                       openPanel({
-                                        title: `Roles: ${user.username}`,
-                                        size: "md",
+                                        title: "Roles and access",
+                                        size: "lg",
                                         content: (
                                           <UserAccessPanel
                                             key={`user-access-${user.id}`}
                                             userId={user.id}
+                                            userLabel={user.username}
                                           />
                                         ),
                                       });
                                     }}
                                     onViewSessions={() => {
                                       openPanel({
-                                        title: `Sessions: ${user.username}`,
-                                        size: "md",
+                                        title: "User sessions",
+                                        size: "lg",
                                         content: (
                                           <UserSessionsPanel
                                             key={`user-sessions-${user.id}`}

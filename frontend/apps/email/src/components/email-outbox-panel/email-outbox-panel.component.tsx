@@ -17,7 +17,7 @@ import { TrashCan } from "@carbon/react/icons";
 
 import { useQueueEmailMutation, useSendEmailMutation } from "../../api";
 import type { EmailAttachment } from "../../types";
-import { useAvailableHealthContexts, useToast } from "@moh-sso/framework";
+import { usePanelActions, useAvailableHealthContexts, useToast } from "@moh-sso/framework";
 import { useListRbacGroupsQuery } from "@moh-sso/rbac";
 import "./email-outbox-panel.scss";
 
@@ -249,6 +249,7 @@ function buildTemplateData(args: {
 const EmailPanelComponent: React.FC<EmailPanelComponentProps> = ({ onSuccess }) => {
   const toast = useToast();
   const attachmentIdPrefix = useId();
+  const formId = useId();
   const nextAttachmentId = useRef(0);
 
   const [recipient, setRecipient] = useState("");
@@ -552,6 +553,28 @@ const EmailPanelComponent: React.FC<EmailPanelComponentProps> = ({ onSuccess }) 
     }
   };
 
+  usePanelActions(
+    <>
+      <div className="moh-panel-actions__buttons">
+        <Button type="submit" form={formId} disabled={isSubmitting}>
+          {isSubmitting
+            ? deliveryMode === "send"
+              ? "Sending..."
+              : "Queueing..."
+            : deliveryMode === "send"
+              ? "Send email"
+              : "Queue email"}
+        </Button>
+
+        <Button type="button" kind="secondary" disabled={isSubmitting} onClick={resetForm}>
+          Clear
+        </Button>
+      </div>
+
+      {isSubmitting && <Loading small withOverlay={false} />}
+    </>,
+  );
+
   return (
     <div className="email-panel">
       <Tile className="email-panel__tile">
@@ -564,7 +587,7 @@ const EmailPanelComponent: React.FC<EmailPanelComponentProps> = ({ onSuccess }) 
             </p>
           </div>
 
-          <Form onSubmit={handleSubmit} className="email-form">
+          <Form id={formId} onSubmit={handleSubmit} className="email-form">
             <Stack gap={5}>
               <div className="email-form__mode">
                 <Button
@@ -946,24 +969,6 @@ const EmailPanelComponent: React.FC<EmailPanelComponentProps> = ({ onSuccess }) 
                   )}
                 </Stack>
               </div>
-
-              <div className="email-form__actions">
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting
-                    ? deliveryMode === "send"
-                      ? "Sending..."
-                      : "Queueing..."
-                    : deliveryMode === "send"
-                      ? "Send email"
-                      : "Queue email"}
-                </Button>
-
-                <Button type="button" kind="secondary" disabled={isSubmitting} onClick={resetForm}>
-                  Clear
-                </Button>
-              </div>
-
-              {isSubmitting && <Loading small withOverlay={false} />}
             </Stack>
           </Form>
         </Stack>

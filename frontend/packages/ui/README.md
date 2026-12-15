@@ -74,3 +74,29 @@ This is a shared UI package change. Publish the shared-package release recorded
 in the Changeset and update the production module pins before deploying the
 rail through npm-backed builds. Workspace builds use the change immediately;
 older pinned UI packages retain their existing navigation behavior.
+
+## Panel actions
+
+The shared panel renders its footer outside the scrolling body. Pass static
+controls with `openPanel({ title, content, actions })`. Existing primary and
+secondary action options remain supported as a fallback.
+
+Stateful forms register their controls with `usePanelActions(actions, options)`
+from `@moh-sso/ui` (also exported by `@moh-sso/framework`). Call the hook
+unconditionally and use `options.active` for hidden tabs or loading states.
+Give a form an ID and use the button's `form` attribute for native submission:
+
+```tsx
+const formId = useId();
+usePanelActions(
+  <Button type="submit" form={formId} disabled={saving}>Save</Button>,
+  { active: !loading },
+);
+return <Form id={formId} onSubmit={handleSubmit}>{fields}</Form>;
+```
+
+The most recently activated task owns the footer. Updating its controls does
+not change task order; deactivating or unmounting it restores the previous
+active task. `PanelActions` remains a compatibility registration component for
+existing consumers, but new forms should use the hook. Neither API renders
+footer controls inside the form body.

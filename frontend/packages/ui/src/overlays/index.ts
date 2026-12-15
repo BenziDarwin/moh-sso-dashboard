@@ -1,4 +1,5 @@
 export { ReusableHeaderPanel } from "./header-panel/ReusableHeaderPanel";
+export { PanelActions, usePanelActions } from "./header-panel/PanelActions";
 export {
   HeaderPanelProvider,
   useHeaderPanel,

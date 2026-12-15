@@ -20,6 +20,7 @@ type HeaderPanelState = {
   isOpen: boolean;
   title?: string;
   content?: React.ReactNode;
+  actions?: React.ReactNode;
   size: PanelSize;
   primaryActionLabel?: string;
   secondaryActionLabel?: string;
@@ -34,6 +35,7 @@ type OpenPanelOptions = {
   dockOnDesktop?: boolean;
   title?: string;
   content: React.ReactNode;
+  actions?: React.ReactNode;
   size?: PanelSize;
   primaryActionLabel?: string;
   secondaryActionLabel?: string;
@@ -69,6 +71,7 @@ export function HeaderPanelProvider({
     dockOnDesktop: panelDocking,
     title,
     content,
+    actions,
     size = "md",
     primaryActionLabel,
     secondaryActionLabel,
@@ -85,6 +88,7 @@ export function HeaderPanelProvider({
       dockOnDesktop: panelDocking,
       title,
       content,
+      actions,
       size,
       primaryActionLabel,
       secondaryActionLabel,
@@ -121,6 +125,7 @@ export function HeaderPanelProvider({
           }
           title={state.title}
           content={state.content}
+          actions={state.actions}
           size={state.size}
           onClose={closePanel}
           primaryActionLabel={state.primaryActionLabel}

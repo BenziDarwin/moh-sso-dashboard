@@ -154,7 +154,7 @@ export default function ClientsPage() {
     openPanel({
       title: "Onboard application",
       content: <ClientFormPanel mode="create" onSuccess={closePanel} />,
-      size: "md",
+      size: "lg",
     });
 
   if (isLoading) return <PageLoading description="Loading clients…" />;
@@ -364,7 +364,7 @@ export default function ClientsPage() {
                                                 onSuccess={closePanel}
                                               />
                                             ),
-                                            size: "md",
+                                            size: "lg",
                                           });
                                         }}
                                         onDelete={
@@ -372,8 +372,8 @@ export default function ClientsPage() {
                                         }
                                         onViewSessions={() =>
                                           openPanel({
-                                            title: `Sessions: ${client.clientId}`,
-                                            size: "md",
+                                            title: "Application sessions",
+                                            size: "lg",
                                             content: (
                                               <ClientSessionsPanel
                                                 key={`client-sessions-${client.id}`}
