@@ -315,9 +315,32 @@ func (s *Service) UpdateUserAccess(
 	realmRoles := sortedStrings(input.RealmRoles)
 	clientRoles := sortedClientRoles(input.ClientRoles)
 
-	if err := validateAssignableUserAccess(assignable, realmRoles, clientRoles, input.Permissions); err != nil {
+	user, err := s.lookupUser(userID, "", "")
+	if err != nil {
 		return UserAccessProfileResponse{}, err
 	}
+	current := directUserAccess(user)
+	// The access profile includes Keycloak-managed roles as well as editable
+	// portal roles. Validate new grants, rather than rejecting existing roles
+	// echoed back by the editor.
+	newClientRoles, _ := diffClientRoles(current.ClientRoles, clientRoles)
+	if err := validateAssignableUserAccess(assignable, permissionDiff(realmRoles, current.RealmRoles), newClientRoles, input.Permissions); err != nil {
+		return UserAccessProfileResponse{}, err
+	}
+	editableRealmRoles := make([]string, 0, len(assignable.RealmRoles))
+	for _, role := range assignable.RealmRoles {
+		editableRealmRoles = append(editableRealmRoles, role.Name)
+	}
+	realmRoles = preserveUnmanagedRoles(current.RealmRoles, realmRoles, editableRealmRoles)
+	desiredClientRoles := sortedClientRoles(current.ClientRoles)
+	for _, system := range assignable.Systems {
+		editableRoles := make([]string, 0, len(system.Roles))
+		for _, role := range system.Roles {
+			editableRoles = append(editableRoles, role.Name)
+		}
+		desiredClientRoles[system.ClientID] = preserveUnmanagedRoles(current.ClientRoles[system.ClientID], clientRoles[system.ClientID], editableRoles)
+	}
+	clientRoles = desiredClientRoles
 
 	before, err := s.GetEffectiveAccess(ctx, userID, "", "")
 	if err != nil {
@@ -2021,6 +2044,20 @@ func intersectRoleNames(values []string, allowed map[string]bool) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// Saving portal access must not revoke roles outside its editable catalog,
+// including Keycloak default roles and roles belonging to other clients.
+func preserveUnmanagedRoles(current, requested, editable []string) []string {
+	editableSet := normalizeStringSet(editable)
+	desired := normalizeStringSet(requested)
+	for _, role := range current {
+		role = normalize(role)
+		if role != "" && !editableSet[role] {
+			desired[role] = true
+		}
+	}
+	return setToSortedStrings(desired)
 }
 
 func sortedStrings(values []string) []string {
