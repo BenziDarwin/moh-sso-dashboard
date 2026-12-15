@@ -160,10 +160,6 @@ $panel-widths: (
     margin: 0;
     box-shadow: none;
   }
-  // A nested task (such as adding a client role) owns the footer until closed.
-  > .moh-panel-actions:not(:last-child) {
-    display: none;
-  }
 }
 
 /* Shared patterns for forms and lists rendered inside a side panel. */

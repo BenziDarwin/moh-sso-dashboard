@@ -14,7 +14,7 @@ import {
   TableRow,
   Tag,
 } from "@carbon/react";
-import { PanelActions, formatDateTime, useToast } from "@moh-sso/framework";
+import { usePanelActions, formatDateTime, useToast } from "@moh-sso/framework";
 import type { Client } from "@moh-sso/framework";
 
 import { useEndClientSessionsMutation, useListClientSessionsQuery } from "../api";
@@ -72,6 +72,21 @@ export function ClientSessionsPanel({ client, canWrite }: ClientSessionsPanelPro
       setFailure(errorMessage(err, "The sessions could not be ended."));
     }
   };
+
+  usePanelActions(
+    <>
+      <small>Signs out all {sessions.length} sessions, including sessions hidden by search.</small>
+      <Button
+        kind="danger--tertiary"
+        size="md"
+        disabled={ending}
+        onClick={() => setConfirming(true)}
+      >
+        Sign everyone out
+      </Button>
+    </>,
+    { active: canWrite && !isLoading && !error && sessions.length > 0 },
+  );
 
   return (
     <div className="client-sessions moh-panel-content">
@@ -183,21 +198,6 @@ export function ClientSessionsPanel({ client, canWrite }: ClientSessionsPanelPro
                 Clear search
               </Button>
             </div>
-          )}
-          {canWrite && (
-            <PanelActions>
-              <small>
-                Signs out all {sessions.length} sessions, including sessions hidden by search.
-              </small>
-              <Button
-                kind="danger--tertiary"
-                size="md"
-                disabled={ending}
-                onClick={() => setConfirming(true)}
-              >
-                Sign everyone out
-              </Button>
-            </PanelActions>
           )}
         </>
       )}

@@ -17,7 +17,7 @@ import { TrashCan } from "@carbon/react/icons";
 
 import { useQueueEmailMutation, useSendEmailMutation } from "../../api";
 import type { EmailAttachment } from "../../types";
-import { PanelActions, useAvailableHealthContexts, useToast } from "@moh-sso/framework";
+import { usePanelActions, useAvailableHealthContexts, useToast } from "@moh-sso/framework";
 import { useListRbacGroupsQuery } from "@moh-sso/rbac";
 import "./email-outbox-panel.scss";
 
@@ -553,6 +553,28 @@ const EmailPanelComponent: React.FC<EmailPanelComponentProps> = ({ onSuccess }) 
     }
   };
 
+  usePanelActions(
+    <>
+      <div className="moh-panel-actions__buttons">
+        <Button type="submit" form={formId} disabled={isSubmitting}>
+          {isSubmitting
+            ? deliveryMode === "send"
+              ? "Sending..."
+              : "Queueing..."
+            : deliveryMode === "send"
+              ? "Send email"
+              : "Queue email"}
+        </Button>
+
+        <Button type="button" kind="secondary" disabled={isSubmitting} onClick={resetForm}>
+          Clear
+        </Button>
+      </div>
+
+      {isSubmitting && <Loading small withOverlay={false} />}
+    </>,
+  );
+
   return (
     <div className="email-panel">
       <Tile className="email-panel__tile">
@@ -947,31 +969,6 @@ const EmailPanelComponent: React.FC<EmailPanelComponentProps> = ({ onSuccess }) 
                   )}
                 </Stack>
               </div>
-
-              <PanelActions>
-                <div className="moh-panel-actions__buttons">
-                  <Button type="submit" form={formId} disabled={isSubmitting}>
-                    {isSubmitting
-                      ? deliveryMode === "send"
-                        ? "Sending..."
-                        : "Queueing..."
-                      : deliveryMode === "send"
-                        ? "Send email"
-                        : "Queue email"}
-                  </Button>
-
-                  <Button
-                    type="button"
-                    kind="secondary"
-                    disabled={isSubmitting}
-                    onClick={resetForm}
-                  >
-                    Clear
-                  </Button>
-                </div>
-
-                {isSubmitting && <Loading small withOverlay={false} />}
-              </PanelActions>
             </Stack>
           </Form>
         </Stack>

@@ -11,7 +11,7 @@ import {
 } from "@carbon/react";
 import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
-import { PanelActions, FormInlineAlert, selectUser, useToast } from "@moh-sso/framework";
+import { usePanelActions, FormInlineAlert, selectUser, useToast } from "@moh-sso/framework";
 
 import { useCreateUserMutation, useUpdateUserMutation } from "../api";
 import { useGetAssignableUserAccessQuery } from "@moh-sso/rbac/api";
@@ -146,6 +146,48 @@ export function UserFormPanel({ mode, initialUser, onSuccess }: Props) {
     }
   };
 
+  usePanelActions(
+    <>
+      {error && <FormInlineAlert title="Unable to save user" subtitle={error} />}
+      <small role="status">
+        {!isValid
+          ? "Complete all required fields with a valid email address."
+          : dirty
+            ? "You have unsaved changes."
+            : mode === "edit"
+              ? "No unsaved changes."
+              : "Ready for a new user."}
+      </small>
+      <div className="moh-panel-actions__buttons">
+        <Button
+          kind="secondary"
+          type="button"
+          disabled={!dirty || submitting}
+          onClick={() => {
+            setForm(createFormState(initialUser));
+            setError(null);
+          }}
+        >
+          Reset changes
+        </Button>
+        <Button
+          kind="primary"
+          form={formId}
+          type="submit"
+          disabled={!isValid || submitting || (mode === "edit" && !dirty)}
+        >
+          {submitting ? (
+            <InlineLoading description={mode === "create" ? "Creating user…" : "Saving changes…"} />
+          ) : mode === "create" ? (
+            "Create user"
+          ) : (
+            "Save changes"
+          )}
+        </Button>
+      </div>
+    </>,
+  );
+
   return (
     <Form
       id={formId}
@@ -272,47 +314,6 @@ export function UserFormPanel({ mode, initialUser, onSuccess }: Props) {
         {/* -----------------------------
          * Actions
          * ----------------------------- */}
-        <PanelActions>
-          {error && <FormInlineAlert title="Unable to save user" subtitle={error} />}
-          <small role="status">
-            {!isValid
-              ? "Complete all required fields with a valid email address."
-              : dirty
-                ? "You have unsaved changes."
-                : mode === "edit"
-                  ? "No unsaved changes."
-                  : "Ready for a new user."}
-          </small>
-          <div className="moh-panel-actions__buttons">
-            <Button
-              kind="secondary"
-              type="button"
-              disabled={!dirty || submitting}
-              onClick={() => {
-                setForm(createFormState(initialUser));
-                setError(null);
-              }}
-            >
-              Reset changes
-            </Button>
-            <Button
-              kind="primary"
-              form={formId}
-              type="submit"
-              disabled={!isValid || submitting || (mode === "edit" && !dirty)}
-            >
-              {submitting ? (
-                <InlineLoading
-                  description={mode === "create" ? "Creating user…" : "Saving changes…"}
-                />
-              ) : mode === "create" ? (
-                "Create user"
-              ) : (
-                "Save changes"
-              )}
-            </Button>
-          </div>
-        </PanelActions>
       </Stack>
     </Form>
   );

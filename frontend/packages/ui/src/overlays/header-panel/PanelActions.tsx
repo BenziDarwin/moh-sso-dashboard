@@ -1,10 +1,36 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useLayoutEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { createPortal } from "react-dom";
 
-export const PanelFooterContext = createContext<HTMLElement | null>(null);
+export type PanelActionRegistration = {
+  id: symbol;
+  content: ReactNode;
+  className: string;
+};
 
-/** Primary actions live outside the panel's scrolling content. */
+type PanelActionRegistry = {
+  register: (actions: PanelActionRegistration) => void;
+  unregister: (id: symbol) => void;
+};
+
+export const PanelActionsContext = createContext<PanelActionRegistry | null>(null);
+
+/** Register stateful actions; the shared panel owns and renders the footer. */
+export function usePanelActions(
+  content: ReactNode,
+  { active = true, className = "" }: { active?: boolean; className?: string } = {},
+) {
+  const registry = useContext(PanelActionsContext);
+  const [id] = useState(() => Symbol("panel-actions"));
+
+  useLayoutEffect(() => {
+    if (active) registry?.register({ id, content, className });
+    else registry?.unregister(id);
+  }, [registry, id, content, className, active]);
+
+  useLayoutEffect(() => () => registry?.unregister(id), [registry, id]);
+}
+
+/** Compatibility registration for existing consumers. Renders no footer itself. */
 export function PanelActions({
   children,
   className = "",
@@ -14,8 +40,6 @@ export function PanelActions({
   className?: string;
   active?: boolean;
 }) {
-  const host = useContext(PanelFooterContext);
-  if (!active) return null;
-  const actions = <div className={`moh-panel-actions ${className}`}>{children}</div>;
-  return host ? createPortal(actions, host) : actions;
+  usePanelActions(children, { className, active });
+  return null;
 }

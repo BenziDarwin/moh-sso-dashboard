@@ -11,7 +11,7 @@ import {
   TextInput,
   Tag,
 } from "@carbon/react";
-import { PanelActions, FormInlineAlert, useHeaderPanel, useToast } from "@moh-sso/framework";
+import { usePanelActions, FormInlineAlert, useHeaderPanel, useToast } from "@moh-sso/framework";
 import type { Client } from "@moh-sso/framework";
 import {
   useApplyOnboardingMutation,
@@ -139,6 +139,69 @@ export function ClientOnboardingPanel({
       setStep(1);
     }
   };
+  usePanelActions(
+    result ? (
+      <>
+        <div className="moh-panel-actions__buttons">
+          <Button kind="secondary" onClick={download}>
+            Export onboarding draft
+          </Button>
+          <Button onClick={onSuccess ?? closePanel}>Done</Button>
+        </div>
+      </>
+    ) : (
+      <>
+        {error && <FormInlineAlert title="Review required" subtitle={error} />}
+
+        <small>
+          Step {step + 1} of 3 ·{" "}
+          {["Application identity", "Sign-in URLs and access", "Review before provisioning"][step]}
+        </small>
+        <div className="moh-panel-actions__buttons">
+          {step > 0 && (
+            <Button
+              kind="secondary"
+              disabled={applying || previewing}
+              onClick={() => setStep(step - 1)}
+            >
+              Back
+            </Button>
+          )}
+          {step === 0 && (
+            <Button
+              disabled={!draft.clientId || !draft.name || !draft.owner || !draft.supportEmail}
+              onClick={() => setStep(1)}
+            >
+              Continue
+            </Button>
+          )}
+          {step === 1 && (
+            <Button
+              disabled={
+                previewing ||
+                applying ||
+                environment !== context?.environment ||
+                initialClient?.enabled
+              }
+              onClick={review}
+            >
+              {previewing ? "Validating…" : "Validate & preview"}
+            </Button>
+          )}
+          {step === 2 && (
+            <Button disabled={!reviewed || applying} onClick={provision}>
+              {applying ? "Provisioning…" : "Provision disabled client"}
+            </Button>
+          )}
+        </div>
+        <Button kind="ghost" size="sm" disabled={applying} onClick={download}>
+          Export onboarding draft
+        </Button>
+      </>
+    ),
+    { active: !isLoading && !contextError && !!context },
+  );
+
   if (isLoading) return <InlineLoading description="Loading this environment…" />;
   if (contextError || !context)
     return (
@@ -185,14 +248,6 @@ export function ClientOnboardingPanel({
             active={showRoles}
           />
         </details>
-        <PanelActions>
-          <div className="moh-panel-actions__buttons">
-            <Button kind="secondary" onClick={download}>
-              Export onboarding draft
-            </Button>
-            <Button onClick={onSuccess ?? closePanel}>Done</Button>
-          </div>
-        </PanelActions>
       </Stack>
     );
   return (
@@ -450,58 +505,6 @@ export function ClientOnboardingPanel({
             />
           </>
         )}
-        <PanelActions>
-          {error && <FormInlineAlert title="Review required" subtitle={error} />}
-
-          <small>
-            Step {step + 1} of 3 ·{" "}
-            {
-              ["Application identity", "Sign-in URLs and access", "Review before provisioning"][
-                step
-              ]
-            }
-          </small>
-          <div className="moh-panel-actions__buttons">
-            {step > 0 && (
-              <Button
-                kind="secondary"
-                disabled={applying || previewing}
-                onClick={() => setStep(step - 1)}
-              >
-                Back
-              </Button>
-            )}
-            {step === 0 && (
-              <Button
-                disabled={!draft.clientId || !draft.name || !draft.owner || !draft.supportEmail}
-                onClick={() => setStep(1)}
-              >
-                Continue
-              </Button>
-            )}
-            {step === 1 && (
-              <Button
-                disabled={
-                  previewing ||
-                  applying ||
-                  environment !== context.environment ||
-                  initialClient?.enabled
-                }
-                onClick={review}
-              >
-                {previewing ? "Validating…" : "Validate & preview"}
-              </Button>
-            )}
-            {step === 2 && (
-              <Button disabled={!reviewed || applying} onClick={provision}>
-                {applying ? "Provisioning…" : "Provision disabled client"}
-              </Button>
-            )}
-          </div>
-          <Button kind="ghost" size="sm" disabled={applying} onClick={download}>
-            Export onboarding draft
-          </Button>
-        </PanelActions>
       </Stack>
     </div>
   );

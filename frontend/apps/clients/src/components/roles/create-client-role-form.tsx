@@ -2,7 +2,7 @@ import { Stack, TextInput, Button, InlineLoading, Form } from "@carbon/react";
 import { useState } from "react";
 
 import { useCreateClientRoleMutation } from "../../api";
-import { FormInlineAlert, PanelActions, useToast } from "@moh-sso/framework";
+import { FormInlineAlert, usePanelActions, useToast } from "@moh-sso/framework";
 
 type Props = {
   clientUuid: string;
@@ -50,6 +50,23 @@ export function CreateClientRoleForm({
     }
   };
 
+  usePanelActions(
+    <>
+      {error && <FormInlineAlert title="Unable to add role" subtitle={error} />}
+      <div className="moh-panel-actions__buttons">
+        {onCancel && (
+          <Button type="button" kind="secondary" disabled={isLoading} onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+        <Button kind="primary" type="submit" form={formId} disabled={!isValid || isLoading}>
+          {isLoading ? <InlineLoading description="Creating…" /> : "Add role"}
+        </Button>
+      </div>
+    </>,
+    { active: actionsActive },
+  );
+
   return (
     <Form
       id={formId}
@@ -80,20 +97,6 @@ export function CreateClientRoleForm({
             setDescription(e.target.value);
           }}
         />
-
-        <PanelActions active={actionsActive}>
-          {error && <FormInlineAlert title="Unable to add role" subtitle={error} />}
-          <div className="moh-panel-actions__buttons">
-            {onCancel && (
-              <Button type="button" kind="secondary" disabled={isLoading} onClick={onCancel}>
-                Cancel
-              </Button>
-            )}
-            <Button kind="primary" type="submit" form={formId} disabled={!isValid || isLoading}>
-              {isLoading ? <InlineLoading description="Creating…" /> : "Add role"}
-            </Button>
-          </div>
-        </PanelActions>
       </Stack>
     </Form>
   );

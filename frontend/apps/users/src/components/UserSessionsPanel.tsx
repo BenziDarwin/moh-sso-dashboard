@@ -14,7 +14,7 @@ import {
   TableRow,
   Tag,
 } from "@carbon/react";
-import { PanelActions, formatDateTime, useToast } from "@moh-sso/framework";
+import { usePanelActions, formatDateTime, useToast } from "@moh-sso/framework";
 
 import {
   useEndUserSessionMutation,
@@ -77,6 +77,21 @@ export function UserSessionsPanel({ user, canWrite }: UserSessionsPanelProps) {
       setFailure(getApiErrorMessage(err, "The user could not be signed out."));
     }
   };
+
+  usePanelActions(
+    <>
+      <small>Signs out all {sessions.length} sessions, including sessions hidden by search.</small>
+      <Button
+        kind="danger--tertiary"
+        size="md"
+        disabled={ending || signingOut}
+        onClick={() => setConfirmAll(true)}
+      >
+        Sign out everywhere
+      </Button>
+    </>,
+    { active: canWrite && !isLoading && !error && sessions.length > 0 },
+  );
 
   return (
     <div className="user-sessions moh-panel-content">
@@ -201,21 +216,6 @@ export function UserSessionsPanel({ user, canWrite }: UserSessionsPanelProps) {
                 Clear search
               </Button>
             </div>
-          )}
-          {canWrite && (
-            <PanelActions>
-              <small>
-                Signs out all {sessions.length} sessions, including sessions hidden by search.
-              </small>
-              <Button
-                kind="danger--tertiary"
-                size="md"
-                disabled={ending || signingOut}
-                onClick={() => setConfirmAll(true)}
-              >
-                Sign out everywhere
-              </Button>
-            </PanelActions>
           )}
         </>
       )}

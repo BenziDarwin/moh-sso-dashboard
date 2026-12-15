@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { useGetUserAccessProfileQuery, useUpdateUserAccessMutation } from "@moh-sso/rbac/api";
 import type { RbacPermission, RbacUserAccessProfile } from "@moh-sso/rbac/types";
-import { PanelActions, FormInlineAlert, useToast } from "@moh-sso/framework";
+import { usePanelActions, FormInlineAlert, useToast } from "@moh-sso/framework";
 import "../user-components.scss";
 
 type Props = { userId: string; userLabel?: string };
@@ -121,6 +121,27 @@ export function UserAccessPanel({ userId, userLabel }: Props) {
       );
     }
   };
+
+  usePanelActions(
+    <>
+      {saveError && <FormInlineAlert title="Access update failed" subtitle={saveError} />}
+      <div className="user-role-editor__save-status" role="status">
+        {dirty
+          ? `${countLabel(added, "role")} to add · ${countLabel(removed, "role")} to remove`
+          : "No unsaved changes"}
+      </div>
+
+      <div className="user-role-editor__actions">
+        <Button kind="secondary" disabled={!dirty || saving} onClick={reset}>
+          Reset changes
+        </Button>
+        <Button kind="primary" disabled={!dirty || locked || isFetching} onClick={handleSave}>
+          {saving ? "Saving access…" : "Save access"}
+        </Button>
+      </div>
+    </>,
+    { className: "user-role-editor__footer", active: !isLoading && !isError && !!profile },
+  );
 
   if (isLoading) return <InlineLoading description="Loading user access…" />;
   if (isError || !profile)
@@ -349,23 +370,6 @@ export function UserAccessPanel({ userId, userLabel }: Props) {
           </ul>
         </details>
       )}
-      <PanelActions className="user-role-editor__footer">
-        {saveError && <FormInlineAlert title="Access update failed" subtitle={saveError} />}
-        <div className="user-role-editor__save-status" role="status">
-          {dirty
-            ? `${countLabel(added, "role")} to add · ${countLabel(removed, "role")} to remove`
-            : "No unsaved changes"}
-        </div>
-
-        <div className="user-role-editor__actions">
-          <Button kind="secondary" disabled={!dirty || saving} onClick={reset}>
-            Reset changes
-          </Button>
-          <Button kind="primary" disabled={!dirty || locked || isFetching} onClick={handleSave}>
-            {saving ? "Saving access…" : "Save access"}
-          </Button>
-        </div>
-      </PanelActions>
     </div>
   );
 }

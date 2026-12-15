@@ -19,7 +19,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { useCreateClientMutation, useUpdateClientMutation } from "../api";
 import { ClientRolesPanel } from "./roles/client-roles-panel";
-import { PanelActions, FormInlineAlert, useToast } from "@moh-sso/framework";
+import { usePanelActions, FormInlineAlert, useToast } from "@moh-sso/framework";
 import type { Client, CreateClientPayload } from "@moh-sso/framework";
 
 export type ClientFormMode = "create" | "edit";
@@ -170,6 +170,41 @@ function LegacyClientFormPanel({ mode, initialClient, onSuccess }: Props) {
       toast.error("Operation failed", "Please review the form and try again");
     }
   };
+
+  usePanelActions(
+    <>
+      {error && <FormInlineAlert title="Unable to save client" subtitle={error} />}
+      <small role="status">
+        {!isValid
+          ? "Enter an application name to continue."
+          : dirty
+            ? "You have unsaved changes."
+            : "No unsaved changes."}
+      </small>
+      <div className="moh-panel-actions__buttons">
+        <Button
+          kind="secondary"
+          type="button"
+          disabled={!dirty || submitting}
+          onClick={() => {
+            setForm(createFormState(initialClient));
+            setError(null);
+          }}
+        >
+          Reset changes
+        </Button>
+        <Button
+          kind="primary"
+          form={formId}
+          type="submit"
+          disabled={!isValid || submitting || (mode === "edit" && !dirty)}
+        >
+          {submitting ? <InlineLoading description="Saving changes…" /> : "Save changes"}
+        </Button>
+      </div>
+    </>,
+    { active: activeTab === 0 },
+  );
 
   return (
     <Tabs selectedIndex={activeTab} onChange={({ selectedIndex }) => setActiveTab(selectedIndex)}>
@@ -333,37 +368,6 @@ function LegacyClientFormPanel({ mode, initialClient, onSuccess }: Props) {
               {/* -----------------------------
                * Actions
                * ----------------------------- */}
-              <PanelActions active={activeTab === 0}>
-                {error && <FormInlineAlert title="Unable to save client" subtitle={error} />}
-                <small role="status">
-                  {!isValid
-                    ? "Enter an application name to continue."
-                    : dirty
-                      ? "You have unsaved changes."
-                      : "No unsaved changes."}
-                </small>
-                <div className="moh-panel-actions__buttons">
-                  <Button
-                    kind="secondary"
-                    type="button"
-                    disabled={!dirty || submitting}
-                    onClick={() => {
-                      setForm(createFormState(initialClient));
-                      setError(null);
-                    }}
-                  >
-                    Reset changes
-                  </Button>
-                  <Button
-                    kind="primary"
-                    form={formId}
-                    type="submit"
-                    disabled={!isValid || submitting || (mode === "edit" && !dirty)}
-                  >
-                    {submitting ? <InlineLoading description="Saving changes…" /> : "Save changes"}
-                  </Button>
-                </div>
-              </PanelActions>
 
               {/* -----------------------------
                * Client roles (post-create / edit)

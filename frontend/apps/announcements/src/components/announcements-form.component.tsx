@@ -25,7 +25,7 @@ import type {
   CreateAnnouncementRequest,
   UpdateAnnouncementRequest,
 } from "../types";
-import { PanelActions, useAvailableHealthContexts, useToast } from "@moh-sso/framework";
+import { usePanelActions, useAvailableHealthContexts, useToast } from "@moh-sso/framework";
 import {
   useListRbacGroupsQuery,
   useListRbacSystemsQuery,
@@ -357,6 +357,41 @@ export function AnnouncementForm({
       setForm(initialForm);
     }
   };
+
+  usePanelActions(
+    <>
+      <div className="moh-panel-actions__buttons">
+        <Button
+          type="submit"
+          form={formId}
+          renderIcon={mode === "create" ? Send : Save}
+          disabled={!isValid || isSubmitting}
+        >
+          {isSubmitting
+            ? mode === "create"
+              ? "Saving..."
+              : "Updating..."
+            : (submitLabel ?? (mode === "create" ? "Create announcement" : "Save changes"))}
+        </Button>
+
+        <Button
+          type="button"
+          kind="secondary"
+          renderIcon={Add}
+          onClick={resetForm}
+          disabled={isSubmitting}
+        >
+          Reset form
+        </Button>
+
+        {onCancel ? (
+          <Button type="button" kind="ghost" onClick={onCancel} disabled={isSubmitting}>
+            Cancel
+          </Button>
+        ) : null}
+      </div>
+    </>,
+  );
 
   return (
     <Form id={formId} onSubmit={handleSubmit}>
@@ -721,39 +756,6 @@ export function AnnouncementForm({
             until they are published.
           </p>
         </div>
-
-        <PanelActions>
-          <div className="moh-panel-actions__buttons">
-            <Button
-              type="submit"
-              form={formId}
-              renderIcon={mode === "create" ? Send : Save}
-              disabled={!isValid || isSubmitting}
-            >
-              {isSubmitting
-                ? mode === "create"
-                  ? "Saving..."
-                  : "Updating..."
-                : (submitLabel ?? (mode === "create" ? "Create announcement" : "Save changes"))}
-            </Button>
-
-            <Button
-              type="button"
-              kind="secondary"
-              renderIcon={Add}
-              onClick={resetForm}
-              disabled={isSubmitting}
-            >
-              Reset form
-            </Button>
-
-            {onCancel ? (
-              <Button type="button" kind="ghost" onClick={onCancel} disabled={isSubmitting}>
-                Cancel
-              </Button>
-            ) : null}
-          </div>
-        </PanelActions>
       </Stack>
     </Form>
   );

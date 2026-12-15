@@ -42,7 +42,7 @@ import type { RbacSystem, UpsertRbacSystemPayload } from "@moh-sso/rbac/types";
 import {
   DataTableShell,
   ErrorState,
-  PanelActions,
+  usePanelActions,
   formatCodeLabel,
   RowActionsCell,
   StatTile,
@@ -529,24 +529,12 @@ function SystemPanel({ clientId, onClose }: { clientId: string; onClose: () => v
 
   const currentDraft = draft ?? (system ? toDraft(system) : null);
 
-  if (isLoading) {
-    return <InlineLoading description="Loading system..." />;
-  }
-
-  if (isError || !system || !currentDraft) {
-    return (
-      <ErrorState
-        title="Unable to load system"
-        description={getApiErrorMessage(error, "Check RBAC sync and try again.")}
-      />
-    );
-  }
-
   const updateField = <K extends keyof SystemDraft>(key: K, value: SystemDraft[K]) => {
-    setDraft({ ...currentDraft, [key]: value });
+    if (currentDraft) setDraft({ ...currentDraft, [key]: value });
   };
 
   const handleSave = async () => {
+    if (!currentDraft) return;
     const validation = validateSystemDraft(currentDraft);
     if (validation) {
       setValidationError(validation);
@@ -563,6 +551,38 @@ function SystemPanel({ clientId, onClose }: { clientId: string; onClose: () => v
       toast.error("Save failed", message);
     }
   };
+
+  usePanelActions(
+    <>
+      {validationError && (
+        <p role="alert" className="system-panel__validation-error">
+          {validationError}
+        </p>
+      )}
+      <div className="moh-panel-actions__buttons">
+        <Button kind="secondary" disabled={saving} onClick={onClose}>
+          Cancel
+        </Button>
+        <Button type="submit" form="edit-system-form" renderIcon={Save} disabled={saving}>
+          {saving ? "Saving..." : "Save system"}
+        </Button>
+      </div>
+    </>,
+    { active: !isLoading && !isError && !!system && !!currentDraft },
+  );
+
+  if (isLoading) {
+    return <InlineLoading description="Loading system..." />;
+  }
+
+  if (isError || !system || !currentDraft) {
+    return (
+      <ErrorState
+        title="Unable to load system"
+        description={getApiErrorMessage(error, "Check RBAC sync and try again.")}
+      />
+    );
+  }
 
   return (
     <Form
@@ -754,22 +774,6 @@ function SystemPanel({ clientId, onClose }: { clientId: string; onClose: () => v
             {system.accessRoles.length === 0 && <span>No access roles configured.</span>}
           </div>
         </FormGroup>
-
-        <PanelActions>
-          {validationError && (
-            <p role="alert" className="system-panel__validation-error">
-              {validationError}
-            </p>
-          )}
-          <div className="moh-panel-actions__buttons">
-            <Button kind="secondary" disabled={saving} onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" form="edit-system-form" renderIcon={Save} disabled={saving}>
-              {saving ? "Saving..." : "Save system"}
-            </Button>
-          </div>
-        </PanelActions>
       </Stack>
     </Form>
   );
@@ -841,6 +845,24 @@ function CreateSystemPanel({ onClose }: { onClose: () => void }) {
       toast.error("Create failed", message);
     }
   };
+
+  usePanelActions(
+    <>
+      {validationError && (
+        <p role="alert" className="system-panel__validation-error">
+          {validationError}
+        </p>
+      )}
+      <div className="moh-panel-actions__buttons">
+        <Button kind="secondary" disabled={saving} onClick={onClose}>
+          Cancel
+        </Button>
+        <Button type="submit" form="create-system-form" renderIcon={Save} disabled={saving}>
+          {saving ? "Adding..." : "Add system"}
+        </Button>
+      </div>
+    </>,
+  );
 
   return (
     <Form
@@ -926,21 +948,6 @@ function CreateSystemPanel({ onClose }: { onClose: () => void }) {
             )}
           </>
         )}
-        <PanelActions>
-          {validationError && (
-            <p role="alert" className="system-panel__validation-error">
-              {validationError}
-            </p>
-          )}
-          <div className="moh-panel-actions__buttons">
-            <Button kind="secondary" disabled={saving} onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" form="create-system-form" renderIcon={Save} disabled={saving}>
-              {saving ? "Adding..." : "Add system"}
-            </Button>
-          </div>
-        </PanelActions>
       </Stack>
     </Form>
   );
