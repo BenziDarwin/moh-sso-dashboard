@@ -238,7 +238,8 @@ test("a contributor whose extensions entry fails to load leaves the page as it w
   page.on("console", (message) => {
     if (message.type() === "warning") warnings.push(message.text());
   });
-  await page.route("**/mf/report-scheduler/extensions.js", (route) => route.abort());
+  // The import map versions stable entries (extensions.js?v=<hash>).
+  await page.route(/\/mf\/report-scheduler\/extensions\.js(?:\?.*)?$/, (route) => route.abort());
   await page.goto("/admin/home");
   await expect(page.getByRole("heading", { name: "Admin Overview", exact: true })).toBeVisible();
   await expect.poll(() => warnings.some((text) => text.includes("could not be loaded"))).toBe(true);

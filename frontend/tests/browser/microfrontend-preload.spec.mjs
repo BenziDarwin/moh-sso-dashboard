@@ -1,11 +1,12 @@
 /* global document */
 import { test, expect } from "@playwright/test";
 
+// Hrefs without the ?v=<hash> the import map adds to stable module entries.
 function preloadedHrefs(page, rel) {
   return page.evaluate(
     (linkRel) =>
       Array.from(document.head.querySelectorAll(`link[rel="${linkRel}"]`), (link) =>
-        link.getAttribute("href"),
+        link.getAttribute("href").split("?")[0],
       ),
     rel,
   );
