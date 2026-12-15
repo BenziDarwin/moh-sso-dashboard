@@ -1,8 +1,9 @@
 /* global console, process */
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { dirname } from "node:path";
-import { fileURLToPath, URL } from "node:url";
+import { fileURLToPath, pathToFileURL, URL } from "node:url";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const distDir = join(root, "dist");
@@ -25,6 +26,35 @@ function sameOrigin(url) {
   return typeof url === "string" && url.startsWith("/") && !url.startsWith("//");
 }
 
+// The file behind a same-origin module URL, without its ?v= query.
+function filePath(url) {
+  return url.split(/[?#]/)[0];
+}
+
+// Vite's content-hashed file names (name-<hash>.ext) change with their content.
+const contentHashed = /-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$/;
+
+// Stable module entries such as /packages/ui/index.js and /mf/email/single-spa.js
+// keep their URL from one deploy to the next. Caches in front of the portal may
+// keep them for hours whatever the origin's Cache-Control says (Cloudflare's
+// Browser Cache TTL serves them with max-age=14400), so after a deploy a browser
+// could run a new microfrontend against an old shared package and fail on a
+// missing export. Adding a hash of each entry's content to its import-map URL
+// makes every changed entry a new URL. The map itself is inlined into
+// index.html, which is never cached. Entries are only imported through the map
+// (bare specifiers), never by relative path, so each still loads once.
+export function versionImportMap(importMap, dir = distDir) {
+  const imports = { ...(importMap.imports ?? {}) };
+  for (const [specifier, url] of Object.entries(imports)) {
+    if (!sameOrigin(url) || url.includes("?") || contentHashed.test(url)) continue;
+    const file = join(dir, url);
+    if (!existsSync(file)) continue;
+    const version = createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 12);
+    imports[specifier] = `${url}?v=${version}`;
+  }
+  return { ...importMap, imports };
+}
+
 function resolveUrl(specifier, fromUrl, imports) {
   if (specifier.startsWith("./") || specifier.startsWith("../")) {
     return new URL(specifier, `https://portal.invalid${fromUrl}`).pathname;
@@ -45,8 +75,8 @@ function staticGraph(startUrls, imports) {
 
   while (pending.length > 0) {
     const url = pending.pop();
-    const file = join(distDir, url);
-    if (modules.has(url) || !url.endsWith(".js") || !existsSync(file)) continue;
+    const file = join(distDir, filePath(url));
+    if (modules.has(url) || !filePath(url).endsWith(".js") || !existsSync(file)) continue;
     modules.add(url);
 
     const source = readFileSync(file, "utf8");
@@ -137,17 +167,24 @@ function inlineImportMap(indexPath, importMap) {
   return true;
 }
 
-const importMap = readImportMap();
-const targets = [join(distDir, "index.html")];
+function main() {
+  const importMap = versionImportMap(readImportMap());
+  writeFileSync(importMapPath, `${JSON.stringify(importMap, null, 2)}\n`);
+  const targets = [join(distDir, "index.html")];
 
-if (basePath && basePath !== "/") {
-  targets.push(join(distDir, basePath.slice(1), "index.html"));
+  if (basePath && basePath !== "/") {
+    targets.push(join(distDir, basePath.slice(1), "index.html"));
+  }
+
+  const updated = targets.filter((target) => inlineImportMap(target, importMap));
+
+  if (updated.length === 0) {
+    throw new Error("No index.html files were found for import-map injection.");
+  }
+
+  console.log(`Inlined production import map into ${updated.length} HTML file(s).`);
 }
 
-const updated = targets.filter((target) => inlineImportMap(target, importMap));
-
-if (updated.length === 0) {
-  throw new Error("No index.html files were found for import-map injection.");
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
 }
-
-console.log(`Inlined production import map into ${updated.length} HTML file(s).`);

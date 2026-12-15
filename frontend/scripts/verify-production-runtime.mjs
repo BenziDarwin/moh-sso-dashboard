@@ -101,7 +101,7 @@ if (existsSync(importMapPath)) {
     const app = name.split("/")[1];
     const file = join(root, "dist", "mf", app, "extensions.js");
     check(
-      url === `/mf/${app}/extensions.js`,
+      url.split("?")[0] === `/mf/${app}/extensions.js`,
       `import map should point ${name} at /mf/${app}/extensions.js`,
       failures,
     );
