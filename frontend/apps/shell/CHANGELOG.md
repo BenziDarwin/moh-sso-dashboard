@@ -1,5 +1,48 @@
 # @moh-sso/shell
 
+## 1.27.2
+
+### Patch Changes
+
+- Automatic patch release of all frontend apps and shared packages.
+- ad201f2: Render actions directly in the shared panel footer. Support actions in panel options and stateful registration through usePanelActions, with cleanup and restoration for nested tasks. Migrate user, client, system, manifest, announcement, and email forms to the shared action API.
+- 092c2d0: Keep manifest validation/import and system creation/editing actions in the fixed panel footer. Preserve native form submission and show validation and save errors beside the system actions.
+- Updated dependencies
+- Updated dependencies [8ba3c71]
+- Updated dependencies [8a72bbc]
+- Updated dependencies [ad201f2]
+- Updated dependencies [c9440fe]
+  - @moh-sso/announcements@1.27.2
+  - @moh-sso/audit@1.27.2
+  - @moh-sso/clients@1.27.2
+  - @moh-sso/data-validation@1.27.2
+  - @moh-sso/data-visualizer@1.27.2
+  - @moh-sso/documents@1.27.2
+  - @moh-sso/e-services@1.27.2
+  - @moh-sso/email@1.27.2
+  - @moh-sso/issue-tracker@1.27.2
+  - @moh-sso/rbac@1.27.2
+  - @moh-sso/report-browser@1.27.2
+  - @moh-sso/report-scheduler@0.28.2
+  - @moh-sso/surveillance@1.27.2
+  - @moh-sso/users@1.27.2
+  - @moh-sso/utilities@1.27.2
+  - @moh-sso/api@1.28.2
+  - @moh-sso/auth@1.28.2
+  - @moh-sso/config@1.28.2
+  - @moh-sso/microfrontend@1.28.2
+  - @moh-sso/state@1.28.2
+  - @moh-sso/types@1.28.2
+  - @moh-sso/ui@1.28.2
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.27.1`.
+
+- Centralize form actions in the shared panel footer (`ad201f23`)
+- Keep manifest and system panel actions in the bottom footer (`092c2d0c`)
+
 ## 1.27.1
 
 ### Patch Changes
@@ -33,6 +76,7 @@
   - @moh-sso/ui@1.28.1
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.27.0`.
