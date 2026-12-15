@@ -95,7 +95,7 @@ func systemRoles(t *testing.T, db *sql.DB, clientID string) map[string]seedTestR
 
 // A manifest-imported system is left to its manifest at startup, but still
 // gets the seed's service-only roles, which a manifest cannot declare and the
-// seed's service clients need (clims-identity-sync -> clims/identity_sync).
+// seed's service clients need (poesgo-identity-sync -> poesgo/identity_sync).
 func TestStartupSeedAddsServiceOnlyRolesToManifestManagedSystems(t *testing.T) {
 	db := seedTestDatabase(t)
 	ctx := context.Background()
@@ -104,13 +104,13 @@ func TestStartupSeedAddsServiceOnlyRolesToManifestManagedSystems(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// clims was imported from its manifest with only its access role.
-	var climsID string
+	// poesgo was imported from its manifest with only its access role.
+	var poesID string
 	if err := db.QueryRow(`INSERT INTO ihp_systems (client_id, display_name, metadata)
-		VALUES ('clims', 'CLIMS from manifest', '{"applicationManifest": {"id": "clims"}}'::jsonb) RETURNING id::text`).Scan(&climsID); err != nil {
+		VALUES ('poesgo', 'POES from manifest', '{"applicationManifest": {"id": "poesgo"}}'::jsonb) RETURNING id::text`).Scan(&poesID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(`INSERT INTO ihp_system_roles (system_id, role_name, display_name) VALUES ($1::uuid, 'clims_access', 'From manifest')`, climsID); err != nil {
+	if _, err := db.Exec(`INSERT INTO ihp_system_roles (system_id, role_name, display_name) VALUES ($1::uuid, 'poesgo_access', 'From manifest')`, poesID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -118,26 +118,26 @@ func TestStartupSeedAddsServiceOnlyRolesToManifestManagedSystems(t *testing.T) {
 		if err := ApplySeed(WithStartupDiscovery(ctx), db, seed); err != nil {
 			t.Fatalf("run %d: %v", run, err)
 		}
-		roles := systemRoles(t, db, "clims")
-		if got := roles["identity_sync"]; !got.ServiceOnly || got.DisplayName != "CLIMS Identity Sync" {
-			t.Fatalf("run %d: clims identity_sync = %+v, want the seed's service-only role", run, got)
+		roles := systemRoles(t, db, "poesgo")
+		if got := roles["identity_sync"]; !got.ServiceOnly || got.DisplayName != "Poesgo Identity Sync" {
+			t.Fatalf("run %d: poesgo identity_sync = %+v, want the seed's service-only role", run, got)
 		}
 		// The manifest still owns everything else.
-		if got := roles["clims_access"]; got.DisplayName != "From manifest" || got.ServiceOnly {
-			t.Fatalf("run %d: clims_access = %+v, want the manifest's role unchanged", run, got)
+		if got := roles["poesgo_access"]; got.DisplayName != "From manifest" || got.ServiceOnly {
+			t.Fatalf("run %d: poesgo_access = %+v, want the manifest's role unchanged", run, got)
 		}
 		if len(roles) != 2 {
-			t.Fatalf("run %d: clims roles = %v, want only clims_access and identity_sync", run, roles)
+			t.Fatalf("run %d: poesgo roles = %v, want only poesgo_access and identity_sync", run, roles)
 		}
 		var name string
-		if err := db.QueryRow(`SELECT display_name FROM ihp_systems WHERE client_id = 'clims'`).Scan(&name); err != nil || name != "CLIMS from manifest" {
-			t.Fatalf("run %d: clims display name = %q, %v", run, name, err)
+		if err := db.QueryRow(`SELECT display_name FROM ihp_systems WHERE client_id = 'poesgo'`).Scan(&name); err != nil || name != "POES from manifest" {
+			t.Fatalf("run %d: poesgo display name = %q, %v", run, name, err)
 		}
 	}
 
 	// A system the seed owns still gets its full role set, as before.
-	if got := systemRoles(t, db, "poesgo")["identity_sync"]; !got.ServiceOnly {
-		t.Fatalf("poesgo identity_sync = %+v", got)
+	if got := systemRoles(t, db, "data-statistics")["report_scheduler_service"]; !got.ServiceOnly {
+		t.Fatalf("data-statistics report_scheduler_service = %+v", got)
 	}
 }
 
@@ -147,18 +147,18 @@ func TestStartupSeedLeavesAManifestRoleOfTheSameNameAlone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var climsID string
+	var poesID string
 	if err := db.QueryRow(`INSERT INTO ihp_systems (client_id, display_name, metadata)
-		VALUES ('clims', 'CLIMS', '{"applicationManifest": {"id": "clims"}}'::jsonb) RETURNING id::text`).Scan(&climsID); err != nil {
+		VALUES ('poesgo', 'POES', '{"applicationManifest": {"id": "poesgo"}}'::jsonb) RETURNING id::text`).Scan(&poesID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(`INSERT INTO ihp_system_roles (system_id, role_name, display_name) VALUES ($1::uuid, 'identity_sync', 'Manifest role')`, climsID); err != nil {
+	if _, err := db.Exec(`INSERT INTO ihp_system_roles (system_id, role_name, display_name) VALUES ($1::uuid, 'identity_sync', 'Manifest role')`, poesID); err != nil {
 		t.Fatal(err)
 	}
 	if err := ApplySeed(WithStartupDiscovery(context.Background()), db, seed); err != nil {
 		t.Fatal(err)
 	}
-	if got := systemRoles(t, db, "clims")["identity_sync"]; got.ServiceOnly || !strings.EqualFold(got.DisplayName, "Manifest role") {
-		t.Fatalf("clims identity_sync = %+v, want the manifest's role unchanged", got)
+	if got := systemRoles(t, db, "poesgo")["identity_sync"]; got.ServiceOnly || !strings.EqualFold(got.DisplayName, "Manifest role") {
+		t.Fatalf("poesgo identity_sync = %+v, want the manifest's role unchanged", got)
 	}
 }

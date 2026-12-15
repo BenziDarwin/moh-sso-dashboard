@@ -121,8 +121,10 @@ not pick changes up from the file, so check each item in the admin console:
 A realm that wasn't created from the export has two ways to get the sync
 clients:
 
-- **Let the dashboard create them.** Both sync clients are listed under
-  `serviceClients:` in `backend/config/system-rbac.seed.yaml`. With
+- **Let the dashboard create them (POES).** `poesgo-identity-sync` is listed under
+  `serviceClients:` in `backend/config/system-rbac.seed.yaml`. CLIMS is not in
+  the seed: the portal registers it only from its imported application manifest,
+  so import `clims-identity-sync` from the CLIMS repository instead. With
   `RBAC_STARTUP_SYNC_PUSH_TO_KEYCLOAK=true`, backend startup creates any that
   are missing and completes items 2 to 4 above (service account, role, scope
   mapping, audience mapper). It never touches a client of another shape and

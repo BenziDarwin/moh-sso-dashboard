@@ -297,3 +297,22 @@ func TestNormalizeSystemBehaviorMapsLegacyPortalPaths(t *testing.T) {
 		}
 	}
 }
+
+// CLIMS is registered only from its imported manifest, never by the startup
+// seed, so deleting or changing it in the portal is not undone at the next start.
+func TestConfiguredSeedDoesNotRegisterCLIMS(t *testing.T) {
+	seed, err := LoadSeedFile("../../../config/system-rbac.seed.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, system := range seed.Systems {
+		if system.ClientID == "clims" {
+			t.Fatal("the seed must not register clims; it comes from its application manifest")
+		}
+	}
+	for _, client := range seed.ServiceClients {
+		if client.Audience == "clims" || client.ClientID == "clims-identity-sync" {
+			t.Fatalf("the seed must not create %s", client.ClientID)
+		}
+	}
+}

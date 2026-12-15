@@ -13,7 +13,7 @@ func TestConfiguredSeedDeclaresTheIdentitySyncServiceClients(t *testing.T) {
 	if err := ValidateSeed(seed); err != nil {
 		t.Fatalf("ValidateSeed: %v", err)
 	}
-	want := map[string]string{"clims-identity-sync": "clims", "poesgo-identity-sync": "poesgo"}
+	want := map[string]string{"poesgo-identity-sync": "poesgo"}
 	got := map[string]string{}
 	for _, client := range seed.ServiceClients {
 		got[client.ClientID] = client.Audience
