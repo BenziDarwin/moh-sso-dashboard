@@ -1,6 +1,11 @@
 // components/clients/panels/ClientFormPanel.tsx
 import {
   Stack,
+  Tabs,
+  TabList,
+  Tab,
+  TabPanels,
+  TabPanel,
   TextInput,
   Button,
   Checkbox,
@@ -78,6 +83,7 @@ function LegacyClientFormPanel({ mode, initialClient, onSuccess }: Props) {
   const [updateClient, { isLoading: updating }] = useUpdateClientMutation();
 
   const submitting = creating || updating;
+  const dirty = JSON.stringify(form) !== JSON.stringify(createFormState(initialClient));
 
   useEffect(() => {
     setForm(createFormState(initialClient));
@@ -121,6 +127,7 @@ function LegacyClientFormPanel({ mode, initialClient, onSuccess }: Props) {
   }, [form, mode, isClientIdValid]);
 
   const handleChange = <K extends keyof ClientFormState>(field: K, value: ClientFormState[K]) => {
+    setError(null);
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
@@ -128,7 +135,7 @@ function LegacyClientFormPanel({ mode, initialClient, onSuccess }: Props) {
    * Submit
    * ----------------------------- */
   const handleSubmit = async () => {
-    if (!isValid || submitting) return;
+    if (!isValid || submitting || (mode === "edit" && !dirty)) return;
 
     setError(null);
 
@@ -163,160 +170,210 @@ function LegacyClientFormPanel({ mode, initialClient, onSuccess }: Props) {
   };
 
   return (
-    <Form>
-      <Stack gap={7}>
-        {error && <FormInlineAlert title="Unable to save client" subtitle={error} />}
+    <Tabs>
+      <TabList aria-label="Client configuration">
+        <Tab>{dirty ? "Settings · Unsaved" : "Settings"}</Tab>
+        <Tab>Client roles</Tab>
+      </TabList>
+      <TabPanels>
+        <TabPanel>
+          <Form
+            className="moh-panel-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleSubmit();
+            }}
+          >
+            <Stack gap={7}>
+              <div className="moh-panel-intro">
+                <strong>{initialClient?.name || "Application details"}</strong>
+                <small>{initialClient?.clientId}</small>
+                <p>
+                  Update application identity, sign-in URLs and security settings. Client roles are
+                  managed separately below.
+                </p>
+              </div>
 
-        {/* -----------------------------
-         * Client details
-         * ----------------------------- */}
-        <FormGroup legendText="Client details">
-          <Stack gap={4}>
-            <TextInput
-              id="clientId"
-              labelText="Client ID"
-              helperText={
-                mode === "create"
-                  ? "Lowercase letters, numbers, and dashes only"
-                  : "Client ID cannot be changed"
-              }
-              required
-              disabled={mode === "edit"}
-              value={form.clientId}
-              invalid={mode === "create" && form.clientId.length > 0 && !isClientIdValid}
-              invalidText="Only lowercase letters, numbers, and dashes allowed"
-              onChange={(e) => {
-                handleChange("clientId", e.target.value.toLowerCase());
-              }}
-            />
+              {/* -----------------------------
+               * Client details
+               * ----------------------------- */}
+              <FormGroup legendText="Client details">
+                <Stack gap={4}>
+                  <TextInput
+                    id="clientId"
+                    labelText="Client ID"
+                    helperText={
+                      mode === "create"
+                        ? "Lowercase letters, numbers, and dashes only"
+                        : "Client ID cannot be changed"
+                    }
+                    required
+                    readOnly={mode === "edit"}
+                    disabled={submitting}
+                    value={form.clientId}
+                    invalid={mode === "create" && form.clientId.length > 0 && !isClientIdValid}
+                    invalidText="Only lowercase letters, numbers, and dashes allowed"
+                    onChange={(e) => {
+                      handleChange("clientId", e.target.value.toLowerCase());
+                    }}
+                  />
 
-            <TextInput
-              id="name"
-              labelText="Client name"
-              required
-              value={form.name}
-              onChange={(e) => {
-                handleChange("name", e.target.value);
-              }}
-            />
+                  <TextInput
+                    id="name"
+                    disabled={submitting}
+                    labelText="Client name *"
+                    required
+                    value={form.name}
+                    onChange={(e) => {
+                      handleChange("name", e.target.value);
+                    }}
+                  />
 
-            <TextArea
-              id="description"
-              labelText="Description"
-              value={form.description}
-              onChange={(e) => {
-                handleChange("description", e.target.value);
-              }}
-            />
+                  <TextArea
+                    id="description"
+                    disabled={submitting}
+                    labelText="Description"
+                    value={form.description}
+                    onChange={(e) => {
+                      handleChange("description", e.target.value);
+                    }}
+                  />
 
-            <TextInput
-              id="icon"
-              labelText="Icon (optional)"
-              value={form.icon}
-              onChange={(e) => {
-                handleChange("icon", e.target.value);
-              }}
-            />
-          </Stack>
-        </FormGroup>
+                  <TextInput
+                    id="icon"
+                    disabled={submitting}
+                    labelText="Icon (optional)"
+                    value={form.icon}
+                    onChange={(e) => {
+                      handleChange("icon", e.target.value);
+                    }}
+                  />
+                </Stack>
+              </FormGroup>
 
-        {/* -----------------------------
-         * URLs & Redirects
-         * ----------------------------- */}
-        <FormGroup legendText="URLs & redirects">
-          <Stack gap={4}>
-            <TextInput
-              id="rootUrl"
-              labelText="Root URL"
-              value={form.rootUrl}
-              onChange={(e) => {
-                handleChange("rootUrl", e.target.value);
-              }}
-            />
+              {/* -----------------------------
+               * URLs & Redirects
+               * ----------------------------- */}
+              <FormGroup legendText="URLs & redirects">
+                <Stack gap={4}>
+                  <TextInput
+                    id="rootUrl"
+                    disabled={submitting}
+                    labelText="Root URL"
+                    value={form.rootUrl}
+                    onChange={(e) => {
+                      handleChange("rootUrl", e.target.value);
+                    }}
+                  />
 
-            <TextInput
-              id="baseUrl"
-              labelText="Base URL"
-              value={form.baseUrl}
-              onChange={(e) => {
-                handleChange("baseUrl", e.target.value);
-              }}
-            />
+                  <TextInput
+                    id="baseUrl"
+                    disabled={submitting}
+                    labelText="Base URL"
+                    value={form.baseUrl}
+                    onChange={(e) => {
+                      handleChange("baseUrl", e.target.value);
+                    }}
+                  />
 
-            <TextArea
-              id="redirectUris"
-              labelText="Redirect URIs"
-              helperText="One per line"
-              value={form.redirectUrisText}
-              onChange={(e) => {
-                handleChange("redirectUrisText", e.target.value);
-              }}
-            />
+                  <TextArea
+                    id="redirectUris"
+                    disabled={submitting}
+                    labelText="Redirect URIs"
+                    helperText="One per line"
+                    value={form.redirectUrisText}
+                    onChange={(e) => {
+                      handleChange("redirectUrisText", e.target.value);
+                    }}
+                  />
 
-            <TextArea
-              id="webOrigins"
-              labelText="Web origins"
-              helperText="One per line"
-              value={form.webOriginsText}
-              onChange={(e) => {
-                handleChange("webOriginsText", e.target.value);
-              }}
-            />
-          </Stack>
-        </FormGroup>
+                  <TextArea
+                    id="webOrigins"
+                    disabled={submitting}
+                    labelText="Web origins"
+                    helperText="One per line"
+                    value={form.webOriginsText}
+                    onChange={(e) => {
+                      handleChange("webOriginsText", e.target.value);
+                    }}
+                  />
+                </Stack>
+              </FormGroup>
 
-        {/* -----------------------------
-         * Access & Security
-         * ----------------------------- */}
-        <FormGroup legendText="Access & security">
-          <Stack gap={4}>
-            <Checkbox
-              id="publicClient"
-              labelText="Public client (no client secret)"
-              checked={form.publicClient}
-              onChange={(_, { checked }) => {
-                handleChange("publicClient", checked);
-              }}
-            />
+              {/* -----------------------------
+               * Access & Security
+               * ----------------------------- */}
+              <FormGroup legendText="Access & security">
+                <Stack gap={4}>
+                  <Checkbox
+                    disabled={submitting}
+                    id="publicClient"
+                    labelText="Public client (no client secret)"
+                    checked={form.publicClient}
+                    onChange={(_, { checked }) => {
+                      handleChange("publicClient", checked);
+                    }}
+                  />
 
-            <Checkbox
-              id="enabled"
-              labelText="Client enabled"
-              checked={form.enabled}
-              onChange={(_, { checked }) => {
-                handleChange("enabled", checked);
-              }}
-            />
-          </Stack>
-        </FormGroup>
+                  <Checkbox
+                    disabled={submitting}
+                    id="enabled"
+                    labelText="Client enabled"
+                    checked={form.enabled}
+                    onChange={(_, { checked }) => {
+                      handleChange("enabled", checked);
+                    }}
+                  />
+                </Stack>
+              </FormGroup>
 
-        {/* -----------------------------
-         * Actions
-         * ----------------------------- */}
-        <Stack orientation="horizontal" gap={3}>
-          <Button kind="primary" disabled={!isValid || submitting} onClick={handleSubmit}>
-            {submitting ? (
-              <InlineLoading
-                description={mode === "create" ? "Creating client…" : "Updating client…"}
-              />
-            ) : mode === "create" ? (
-              "Create client"
-            ) : (
-              "Save changes"
-            )}
-          </Button>
-        </Stack>
+              {/* -----------------------------
+               * Actions
+               * ----------------------------- */}
+              <div className="moh-panel-actions">
+                {error && <FormInlineAlert title="Unable to save client" subtitle={error} />}
+                <small role="status">
+                  {!isValid
+                    ? "Enter an application name to continue."
+                    : dirty
+                      ? "You have unsaved changes."
+                      : "No unsaved changes."}
+                </small>
+                <div className="moh-panel-actions__buttons">
+                  <Button
+                    kind="secondary"
+                    type="button"
+                    disabled={!dirty || submitting}
+                    onClick={() => {
+                      setForm(createFormState(initialClient));
+                      setError(null);
+                    }}
+                  >
+                    Reset changes
+                  </Button>
+                  <Button
+                    kind="primary"
+                    type="submit"
+                    disabled={!isValid || submitting || (mode === "edit" && !dirty)}
+                  >
+                    {submitting ? <InlineLoading description="Saving changes…" /> : "Save changes"}
+                  </Button>
+                </div>
+              </div>
 
-        {/* -----------------------------
-         * Client roles (post-create / edit)
-         * ----------------------------- */}
-        {effectiveClientUuid && effectiveClientId && (
-          <FormGroup legendText="Client roles">
+              {/* -----------------------------
+               * Client roles (post-create / edit)
+               * ----------------------------- */}
+            </Stack>
+          </Form>
+        </TabPanel>
+        <TabPanel>
+          {effectiveClientUuid && effectiveClientId && (
             <ClientRolesPanel clientUuid={effectiveClientUuid} clientId={effectiveClientId} />
-          </FormGroup>
-        )}
-      </Stack>
-    </Form>
+          )}
+        </TabPanel>
+      </TabPanels>
+    </Tabs>
   );
 }
 
@@ -326,6 +383,16 @@ function getApiErrorMessage(error: unknown, fallback: string): string {
   }
 
   const data = "data" in error ? error.data : undefined;
+  if (
+    typeof data === "object" &&
+    data !== null &&
+    "error" in data &&
+    typeof data.error === "object" &&
+    data.error !== null &&
+    "message" in data.error &&
+    typeof data.error.message === "string"
+  )
+    return data.error.message;
   if (typeof data === "object" && data !== null && "message" in data) {
     const message = data.message;
     if (typeof message === "string" && message.trim() !== "") {

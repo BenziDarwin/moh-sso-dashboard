@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Button,
+  Search,
   InlineLoading,
   InlineNotification,
   Modal,
@@ -33,10 +34,23 @@ function errorMessage(error: unknown, fallback: string): string {
 /** Who is signed in through a client, with signing them all out. */
 export function ClientSessionsPanel({ client, canWrite }: ClientSessionsPanelProps) {
   const toast = useToast();
-  const { data: sessions = [], isLoading, error, refetch } = useListClientSessionsQuery(client.id);
+  const {
+    data: sessions = [],
+    isLoading,
+    isFetching,
+    error,
+    refetch,
+  } = useListClientSessionsQuery(client.id);
   const [endAll, { isLoading: ending }] = useEndClientSessionsMutation();
   const [confirming, setConfirming] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const visibleSessions = sessions.filter((session) =>
+    [session.username, session.userId, session.ipAddress, ...session.clients].some((value) =>
+      value?.toLowerCase().includes(query),
+    ),
+  );
 
   const handleEndAll = async () => {
     try {
@@ -60,11 +74,41 @@ export function ClientSessionsPanel({ client, canWrite }: ClientSessionsPanelPro
   };
 
   return (
-    <div className="client-sessions">
-      <p>
-        People signed in to <strong>{client.clientId}</strong> right now, at most 1000. A session
-        covers every application that browser signed in to.
-      </p>
+    <div className="client-sessions moh-panel-content">
+      <div className="moh-panel-intro">
+        <strong>{client.clientId}</strong>
+        <p>
+          People signed in to <strong>{client.clientId}</strong> right now, at most 1000. A session
+          covers every application that browser signed in to.
+        </p>
+      </div>
+      <div className="moh-panel-toolbar">
+        {!isLoading && !error && (
+          <Tag type="blue">
+            {sessions.length} {sessions.length === 1 ? "session" : "sessions"}
+          </Tag>
+        )}
+        <Button
+          size="sm"
+          kind="ghost"
+          disabled={isFetching || ending}
+          onClick={() => void refetch()}
+        >
+          {isFetching ? "Refreshing…" : "Refresh sessions"}
+        </Button>
+      </div>
+      {sessions.length > 0 && (
+        <Search
+          id="client-session-search"
+          size="md"
+          labelText="Search sessions"
+          placeholder="Search by user, IP address or application"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          onClear={() => setSearch("")}
+        />
+      )}
+
       {failure && (
         <InlineNotification
           kind="error"
@@ -93,41 +137,67 @@ export function ClientSessionsPanel({ client, canWrite }: ClientSessionsPanelPro
         <p className="client-sessions__empty">Nobody is signed in to {client.clientId}.</p>
       ) : (
         <>
-          <Table size="sm" aria-label={`Sessions using ${client.clientId}`}>
-            <TableHead>
-              <TableRow>
-                <TableHeader>User</TableHeader>
-                <TableHeader>IP address</TableHeader>
-                <TableHeader>Last active</TableHeader>
-                <TableHeader>Applications</TableHeader>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {sessions.map((session) => (
-                <TableRow key={session.id}>
-                  <TableCell>{session.username || session.userId}</TableCell>
-                  <TableCell>{session.ipAddress || "—"}</TableCell>
-                  <TableCell>{formatDateTime(session.lastAccess)}</TableCell>
-                  <TableCell>
-                    {session.clients.map((name) => (
-                      <Tag key={name} size="sm" type="cool-gray">
-                        {name}
-                      </Tag>
-                    ))}
-                  </TableCell>
+          {query && (
+            <small role="status">
+              {visibleSessions.length} of {sessions.length} sessions match your search.
+            </small>
+          )}
+          <div
+            className="moh-panel-table moh-panel-table--sessions"
+            role="region"
+            aria-label="Scrollable sessions table"
+            tabIndex={0}
+          >
+            <Table size="sm" aria-label={`Sessions using ${client.clientId}`}>
+              <TableHead>
+                <TableRow>
+                  <TableHeader>User</TableHeader>
+                  <TableHeader>IP address</TableHeader>
+                  <TableHeader>Last active</TableHeader>
+                  <TableHeader>Applications</TableHeader>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHead>
+              <TableBody>
+                {visibleSessions.map((session) => (
+                  <TableRow key={session.id}>
+                    <TableCell>{session.username || session.userId}</TableCell>
+                    <TableCell>{session.ipAddress || "—"}</TableCell>
+                    <TableCell>{formatDateTime(session.lastAccess)}</TableCell>
+                    <TableCell>
+                      {session.clients.map((name) => (
+                        <Tag key={name} size="sm" type="cool-gray">
+                          {name}
+                        </Tag>
+                      ))}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          {visibleSessions.length === 0 && (
+            <div className="moh-panel-empty">
+              <strong>No matching sessions</strong>
+              <p>Try a different name, address or application.</p>
+              <Button kind="ghost" size="sm" onClick={() => setSearch("")}>
+                Clear search
+              </Button>
+            </div>
+          )}
           {canWrite && (
-            <Button
-              kind="danger--tertiary"
-              size="md"
-              disabled={ending}
-              onClick={() => setConfirming(true)}
-            >
-              Sign everyone out
-            </Button>
+            <div className="moh-panel-actions">
+              <small>
+                Signs out all {sessions.length} sessions, including sessions hidden by search.
+              </small>
+              <Button
+                kind="danger--tertiary"
+                size="md"
+                disabled={ending}
+                onClick={() => setConfirming(true)}
+              >
+                Sign everyone out
+              </Button>
+            </div>
           )}
         </>
       )}

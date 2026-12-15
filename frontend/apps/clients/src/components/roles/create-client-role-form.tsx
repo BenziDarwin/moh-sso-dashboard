@@ -1,8 +1,8 @@
-import { Stack, TextInput, Button, InlineLoading } from "@carbon/react";
+import { Stack, TextInput, Button, InlineLoading, Form } from "@carbon/react";
 import { useState } from "react";
 
 import { useCreateClientRoleMutation } from "../../api";
-import { useToast } from "@moh-sso/framework";
+import { FormInlineAlert, useToast } from "@moh-sso/framework";
 
 type Props = {
   clientUuid: string;
@@ -12,6 +12,7 @@ type Props = {
 export function CreateClientRoleForm({ clientUuid, onSuccess }: Props) {
   const toast = useToast();
   const [name, setName] = useState("");
+  const [error, setError] = useState("");
   const [description, setDescription] = useState("");
 
   const [createRole, { isLoading }] = useCreateClientRoleMutation();
@@ -19,7 +20,8 @@ export function CreateClientRoleForm({ clientUuid, onSuccess }: Props) {
   const isValid = Boolean(name.trim());
 
   const handleSubmit = async () => {
-    if (!isValid) return;
+    if (!isValid || isLoading) return;
+    setError("");
 
     try {
       await createRole({
@@ -35,34 +37,46 @@ export function CreateClientRoleForm({ clientUuid, onSuccess }: Props) {
       setDescription("");
       onSuccess?.();
     } catch {
+      setError("The role could not be created. Your entries are preserved; try again.");
       toast.error("Failed to create role", `Please try again`);
     }
   };
 
   return (
-    <Stack gap={3}>
-      <TextInput
-        id="role-name"
-        labelText="Role name"
-        helperText="Format: resource:action (e.g. users:view)"
-        value={name}
-        onChange={(e) => {
-          setName(e.target.value);
-        }}
-      />
+    <Form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void handleSubmit();
+      }}
+    >
+      <Stack gap={3}>
+        {error && <FormInlineAlert title="Unable to add role" subtitle={error} />}
+        <TextInput
+          id={`role-name-${clientUuid}`}
+          disabled={isLoading}
+          required
+          labelText="Role name"
+          helperText="Use a stable name, such as viewer or records:edit."
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+          }}
+        />
 
-      <TextInput
-        id="role-description"
-        labelText="Description (optional)"
-        value={description}
-        onChange={(e) => {
-          setDescription(e.target.value);
-        }}
-      />
+        <TextInput
+          id={`role-description-${clientUuid}`}
+          disabled={isLoading}
+          labelText="Description (optional)"
+          value={description}
+          onChange={(e) => {
+            setDescription(e.target.value);
+          }}
+        />
 
-      <Button kind="primary" size="sm" disabled={!isValid || isLoading} onClick={handleSubmit}>
-        {isLoading ? <InlineLoading description="Creating…" /> : "Add role"}
-      </Button>
-    </Stack>
+        <Button kind="primary" type="submit" size="sm" disabled={!isValid || isLoading}>
+          {isLoading ? <InlineLoading description="Creating…" /> : "Add role"}
+        </Button>
+      </Stack>
+    </Form>
   );
 }

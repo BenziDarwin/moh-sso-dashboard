@@ -5,7 +5,7 @@ import {
   Button,
   Checkbox,
   InlineLoading,
-  MultiSelect,
+  FilterableMultiSelect,
   Form,
   FormGroup,
 } from "@carbon/react";
@@ -63,6 +63,7 @@ export function UserFormPanel({ mode, initialUser, onSuccess }: Props) {
     useGetAssignableUserAccessQuery();
 
   const submitting = creating || updating;
+  const dirty = JSON.stringify(form) !== JSON.stringify(createFormState(initialUser));
 
   const realmRoleItems = useMemo(
     () =>
@@ -104,6 +105,7 @@ export function UserFormPanel({ mode, initialUser, onSuccess }: Props) {
   }, [form]);
 
   const handleChange = <K extends keyof UserFormState>(field: K, value: UserFormState[K]) => {
+    setError(null);
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
@@ -111,7 +113,7 @@ export function UserFormPanel({ mode, initialUser, onSuccess }: Props) {
    * Submit
    * ----------------------------- */
   const handleSubmit = async () => {
-    if (!isValid || submitting) return;
+    if (!isValid || submitting || (mode === "edit" && !dirty)) return;
 
     setError(null);
 
@@ -144,9 +146,22 @@ export function UserFormPanel({ mode, initialUser, onSuccess }: Props) {
   };
 
   return (
-    <Form>
+    <Form
+      className="moh-panel-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void handleSubmit();
+      }}
+    >
       <Stack gap={6}>
-        {error && <FormInlineAlert title="Unable to save user" subtitle={error} />}
+        <div className="moh-panel-intro">
+          <strong>{mode === "edit" ? initialUser?.username : "Create a user account"}</strong>
+          <p>
+            {mode === "edit"
+              ? "Update identity and account settings. Manage application access from Roles and access."
+              : "Add identity details, then choose account settings. Required fields are marked with an asterisk."}
+          </p>
+        </div>
 
         {/* -----------------------------
          * User details
@@ -155,9 +170,10 @@ export function UserFormPanel({ mode, initialUser, onSuccess }: Props) {
           <Stack gap={4}>
             <TextInput
               id="username"
-              labelText="Username"
+              labelText="Username *"
               required
-              disabled={mode === "edit"}
+              readOnly={mode === "edit"}
+              disabled={submitting}
               helperText={mode === "edit" ? "Username cannot be changed" : undefined}
               value={form.username}
               onChange={(e) => {
@@ -167,7 +183,8 @@ export function UserFormPanel({ mode, initialUser, onSuccess }: Props) {
 
             <TextInput
               id="email"
-              labelText="Email"
+              disabled={submitting}
+              labelText="Email *"
               type="email"
               required
               value={form.email}
@@ -178,25 +195,29 @@ export function UserFormPanel({ mode, initialUser, onSuccess }: Props) {
               }}
             />
 
-            <TextInput
-              id="firstName"
-              labelText="First name"
-              required
-              value={form.firstName}
-              onChange={(e) => {
-                handleChange("firstName", e.target.value);
-              }}
-            />
+            <div className="moh-panel-field-pair">
+              <TextInput
+                id="firstName"
+                disabled={submitting}
+                labelText="First name *"
+                required
+                value={form.firstName}
+                onChange={(e) => {
+                  handleChange("firstName", e.target.value);
+                }}
+              />
 
-            <TextInput
-              id="lastName"
-              labelText="Last name"
-              required
-              value={form.lastName}
-              onChange={(e) => {
-                handleChange("lastName", e.target.value);
-              }}
-            />
+              <TextInput
+                id="lastName"
+                disabled={submitting}
+                labelText="Last name *"
+                required
+                value={form.lastName}
+                onChange={(e) => {
+                  handleChange("lastName", e.target.value);
+                }}
+              />
+            </div>
           </Stack>
         </FormGroup>
 
@@ -205,26 +226,29 @@ export function UserFormPanel({ mode, initialUser, onSuccess }: Props) {
          * ----------------------------- */}
         <FormGroup legendText="Access control">
           <Stack gap={4}>
-            <MultiSelect
+            <FilterableMultiSelect
               id="realmRoles"
-              titleText="Realm roles"
-              label={loadingAssignableAccess ? "Loading realm roles..." : "Realm roles"}
+              titleText="Portal roles"
+              autoAlign
+              placeholder={loadingAssignableAccess ? "Loading roles…" : "Find portal roles"}
               items={realmRoleItems}
               itemToString={(item) => item?.text ?? ""}
               selectedItems={realmRoleItems.filter((r) => form.realmRoles.includes(r.id))}
-              disabled={loadingAssignableAccess}
+              disabled={loadingAssignableAccess || submitting}
               onChange={({ selectedItems }) => {
-                handleChange(
-                  "realmRoles",
-                  (selectedItems ?? []).map((r) => r.id),
-                );
+                handleChange("realmRoles", [
+                  ...form.realmRoles.filter(
+                    (name) => !realmRoleItems.some((role) => role.id === name),
+                  ),
+                  ...(selectedItems ?? []).map((r) => r.id),
+                ]);
               }}
             />
 
             <Checkbox
               id="enabled"
               labelText="User enabled"
-              disabled={isCurrentUser}
+              disabled={isCurrentUser || submitting}
               checked={form.enabled}
               onChange={(_, { checked }) => {
                 handleChange("enabled", checked);
@@ -232,6 +256,7 @@ export function UserFormPanel({ mode, initialUser, onSuccess }: Props) {
             />
 
             <Checkbox
+              disabled={submitting}
               id="emailVerified"
               labelText="Email verified"
               checked={form.emailVerified}
@@ -245,19 +270,46 @@ export function UserFormPanel({ mode, initialUser, onSuccess }: Props) {
         {/* -----------------------------
          * Actions
          * ----------------------------- */}
-        <Stack orientation="horizontal" gap={3}>
-          <Button kind="primary" disabled={!isValid || submitting} onClick={handleSubmit}>
-            {submitting ? (
-              <InlineLoading
-                description={mode === "create" ? "Creating user…" : "Saving changes…"}
-              />
-            ) : mode === "create" ? (
-              "Create user"
-            ) : (
-              "Save changes"
-            )}
-          </Button>
-        </Stack>
+        <div className="moh-panel-actions">
+          {error && <FormInlineAlert title="Unable to save user" subtitle={error} />}
+          <small role="status">
+            {!isValid
+              ? "Complete all required fields with a valid email address."
+              : dirty
+                ? "You have unsaved changes."
+                : mode === "edit"
+                  ? "No unsaved changes."
+                  : "Ready for a new user."}
+          </small>
+          <div className="moh-panel-actions__buttons">
+            <Button
+              kind="secondary"
+              type="button"
+              disabled={!dirty || submitting}
+              onClick={() => {
+                setForm(createFormState(initialUser));
+                setError(null);
+              }}
+            >
+              Reset changes
+            </Button>
+            <Button
+              kind="primary"
+              type="submit"
+              disabled={!isValid || submitting || (mode === "edit" && !dirty)}
+            >
+              {submitting ? (
+                <InlineLoading
+                  description={mode === "create" ? "Creating user…" : "Saving changes…"}
+                />
+              ) : mode === "create" ? (
+                "Create user"
+              ) : (
+                "Save changes"
+              )}
+            </Button>
+          </div>
+        </div>
       </Stack>
     </Form>
   );

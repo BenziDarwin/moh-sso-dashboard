@@ -477,8 +477,8 @@ export default function UsersPage() {
                                     }}
                                     onViewSessions={() => {
                                       openPanel({
-                                        title: `Sessions: ${user.username}`,
-                                        size: "md",
+                                        title: "User sessions",
+                                        size: "lg",
                                         content: (
                                           <UserSessionsPanel
                                             key={`user-sessions-${user.id}`}
