@@ -1,4 +1,5 @@
 /* global window, PopStateEvent, process, getComputedStyle, CSSImportRule */
+import { expectPinnedPanelActions } from "./panel-assertions.mjs";
 import { test, expect } from "@playwright/test";
 import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
@@ -65,6 +66,8 @@ for (const width of [1280, 390]) {
     });
     await page.goto("/admin/systems");
     await page.getByRole("button", { name: "Import manifest", exact: true }).click();
+    const panel = page.getByRole("dialog");
+    await expectPinnedPanelActions(panel);
     await page.getByLabel("YAML or JSON manifest").setInputFiles({
       name: "app.yaml",
       mimeType: "application/yaml",
@@ -75,6 +78,7 @@ for (const width of [1280, 390]) {
     await page.getByRole("button", { name: "Validate and preview" }).click();
     const apply = page.getByRole("button", { name: "Import reviewed manifest" });
     await expect(apply).toBeDisabled();
+    await expectPinnedPanelActions(panel);
     await page
       .getByText("I reviewed the application, environment, URLs and access roles.", { exact: true })
       .click();
@@ -90,6 +94,70 @@ for (const width of [1280, 390]) {
     await expect(page.getByText("Manifest imported", { exact: true })).toBeVisible();
     expect(writes).toHaveLength(1);
     expect(writes[0]).toEqual({ document: document + "\n", reviewToken: "review-fixture" });
+    expect(failures).toEqual([]);
+  });
+}
+
+for (const width of [1280, 390]) {
+  test(`add system keeps actions pinned through validation and save retry at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const writes = [];
+    const failures = [];
+    page.on("pageerror", (error) => failures.push(error.message));
+    await page.route("http://127.0.0.1:5417/ssobackend/**", async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      let data = [];
+      if (path.endsWith("/auth/me")) data = { user: admin };
+      else if (path.endsWith("/admin/rbac/systems/health-bi") && request.method() === "PUT") {
+        writes.push(request.postDataJSON());
+        if (writes.length === 1)
+          return route.fulfill({
+            status: 500,
+            json: {
+              success: false,
+              error: { code: "INTERNAL_ERROR", message: "Registry temporarily unavailable" },
+            },
+          });
+        data = { clientId: "health-bi", ...writes.at(-1), roles: [], accessRoles: [] };
+      } else if (path.includes("unread")) data = { count: 0 };
+      await route.fulfill({ json: { success: true, data } });
+    });
+    await page.goto("/admin/systems");
+    await page.getByRole("button", { name: "Add system", exact: true }).first().click();
+    const panel = page.getByRole("dialog");
+    await expectPinnedPanelActions(panel);
+    await panel.getByRole("button", { name: "Add system", exact: true }).click();
+    await expect(
+      panel.getByRole("alert").filter({ hasText: "Client ID must use lowercase" }),
+    ).toBeVisible();
+    await expectPinnedPanelActions(panel);
+    expect(writes).toHaveLength(0);
+    await panel.getByRole("textbox", { name: "Client ID", exact: true }).fill("health-bi");
+    await panel.getByRole("textbox", { name: "Display name", exact: true }).fill("Health BI");
+    await panel.getByRole("button", { name: "Add system", exact: true }).click();
+    await expect(
+      panel.getByRole("alert").filter({ hasText: "Registry temporarily unavailable" }),
+    ).toBeVisible();
+    await expectPinnedPanelActions(panel);
+    await expect(panel.getByRole("textbox", { name: "Display name", exact: true })).toHaveValue(
+      "Health BI",
+    );
+    await panel.getByRole("button", { name: "Add system", exact: true }).click();
+    await expect(panel).toHaveCount(0);
+    expect(writes).toHaveLength(2);
+    expect(writes[1]).toEqual(writes[0]);
+    expect(writes[1]).toMatchObject({
+      displayName: "Health BI",
+      launchUrl: "/",
+      systemType: "platform",
+    });
+    await page.getByRole("button", { name: "Add system", exact: true }).first().click();
+    await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(writes).toHaveLength(2);
     expect(failures).toEqual([]);
   });
 }

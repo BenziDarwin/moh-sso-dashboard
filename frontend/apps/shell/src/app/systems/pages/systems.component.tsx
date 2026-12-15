@@ -42,6 +42,7 @@ import type { RbacSystem, UpsertRbacSystemPayload } from "@moh-sso/rbac/types";
 import {
   DataTableShell,
   ErrorState,
+  PanelActions,
   formatCodeLabel,
   RowActionsCell,
   StatTile,
@@ -557,12 +558,21 @@ function SystemPanel({ clientId, onClose }: { clientId: string; onClose: () => v
       toast.success("System updated", `${currentDraft.displayName} was saved.`);
       onClose();
     } catch (err) {
-      toast.error("Save failed", getApiErrorMessage(err, "Unable to update system."));
+      const message = getApiErrorMessage(err, "Unable to update system.");
+      setValidationError(message);
+      toast.error("Save failed", message);
     }
   };
 
   return (
-    <Form className="system-panel">
+    <Form
+      id="edit-system-form"
+      className="system-panel"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!saving) void handleSave();
+      }}
+    >
       <Stack gap={6}>
         <FormGroup legendText="System metadata">
           <Stack gap={4}>
@@ -745,10 +755,21 @@ function SystemPanel({ clientId, onClose }: { clientId: string; onClose: () => v
           </div>
         </FormGroup>
 
-        {validationError && <p className="system-panel__validation-error">{validationError}</p>}
-        <Button renderIcon={Save} disabled={saving} onClick={handleSave}>
-          {saving ? "Saving..." : "Save system"}
-        </Button>
+        <PanelActions>
+          {validationError && (
+            <p role="alert" className="system-panel__validation-error">
+              {validationError}
+            </p>
+          )}
+          <div className="moh-panel-actions__buttons">
+            <Button kind="secondary" disabled={saving} onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" form="edit-system-form" renderIcon={Save} disabled={saving}>
+              {saving ? "Saving..." : "Save system"}
+            </Button>
+          </div>
+        </PanelActions>
       </Stack>
     </Form>
   );
@@ -809,17 +830,27 @@ function CreateSystemPanel({ onClose }: { onClose: () => void }) {
       setValidationError(validation);
       return;
     }
+    setValidationError("");
     try {
       await updateSystem({ clientId: normalizedClientID, data: draft }).unwrap();
       toast.success("System added", `${draft.displayName} was added to the registry.`);
       onClose();
     } catch (error) {
-      toast.error("Create failed", getApiErrorMessage(error, "Unable to add system."));
+      const message = getApiErrorMessage(error, "Unable to add system.");
+      setValidationError(message);
+      toast.error("Create failed", message);
     }
   };
 
   return (
-    <Form className="system-panel">
+    <Form
+      id="create-system-form"
+      className="system-panel"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!saving) void handleCreate();
+      }}
+    >
       <Stack gap={5}>
         <TextInput
           id="new-system-client-id"
@@ -895,10 +926,21 @@ function CreateSystemPanel({ onClose }: { onClose: () => void }) {
             )}
           </>
         )}
-        {validationError && <p className="system-panel__validation-error">{validationError}</p>}
-        <Button renderIcon={Save} disabled={saving} onClick={handleCreate}>
-          {saving ? "Adding..." : "Add system"}
-        </Button>
+        <PanelActions>
+          {validationError && (
+            <p role="alert" className="system-panel__validation-error">
+              {validationError}
+            </p>
+          )}
+          <div className="moh-panel-actions__buttons">
+            <Button kind="secondary" disabled={saving} onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" form="create-system-form" renderIcon={Save} disabled={saving}>
+              {saving ? "Adding..." : "Add system"}
+            </Button>
+          </div>
+        </PanelActions>
       </Stack>
     </Form>
   );
