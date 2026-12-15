@@ -97,10 +97,14 @@ backend; sync calls fail in between. Users are not affected either way.
 
 ## 4. Keycloak
 
-`infra/keycloak/realm-export.json` and `realm-export-prod.json` define all four
-clients: both access roles, both `identity_sync` roles, the audience mappers,
-the scope mappings and the service-account role assignments. A live realm does
-not pick changes up from the file, so check each item in the admin console:
+`infra/keycloak/realm-export.json` and `realm-export-prod.json` define the POES
+clients (`poesgo` and `poesgo-identity-sync`): the access role, the
+`identity_sync` role, the audience mapper, the scope mapping and the
+service-account role assignment. They no longer define CLIMS: the portal knows
+CLIMS only from its imported application manifest, and its `clims` and
+`clims-identity-sync` clients come from the CLIMS repository's `infra/sso/`
+import files. A live realm does not pick changes up from the file, so check
+each item in the admin console:
 
 1. `clims` and `poesgo` exist with the redirect URI
    `<origin>/api/v1/auth/sso/callback`, PKCE S256, and a client-role mapper that
@@ -242,8 +246,8 @@ application's emails are trusted, and keep it empty for the pilot.
    can be checked with the conformance suite
    ([adapter guide](identity-sync-adapter.md)).
 2. Add its interactive client, sync client, roles, audience mapper, scope
-   mapping and service-account role to the realm exports, following the CLIMS
-   and POES entries.
+   mapping and service-account role to the realm exports, following the POES
+   entries, or keep them in the application's own repository as CLIMS does.
 3. Add a column to the table in section 2, then connect it as in section 5.
 
 ## 7. Troubleshooting

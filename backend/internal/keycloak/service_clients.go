@@ -24,7 +24,7 @@ type ServiceClientRole struct {
 }
 
 // ServiceClientSpec describes a confidential client that only obtains tokens
-// with the client-credentials grant, such as clims-identity-sync. Its shape
+// with the client-credentials grant, such as poesgo-identity-sync. Its shape
 // matches the sync clients in infra/keycloak/realm-export.json.
 type ServiceClientSpec struct {
 	ClientID    string

@@ -20,8 +20,8 @@ import (
 //
 //	KEYCLOAK_IT_URL=http://localhost:18080 go test -tags=integration -run AgainstKeycloak ./internal/keycloak/
 //
-// It deletes clims-identity-sync, recreates it, reads its generated secret
-// with ServiceClientSecret, and checks that a client-credentials token carries aud=clims and clims/identity_sync. Never
+// It deletes poesgo-identity-sync, recreates it, reads its generated secret
+// with ServiceClientSecret, and checks that a client-credentials token carries aud=poesgo and poesgo/identity_sync. Never
 // point it at a shared realm.
 func TestEnsureServiceClientAgainstKeycloak(t *testing.T) {
 	baseURL := os.Getenv("KEYCLOAK_IT_URL")
@@ -34,10 +34,10 @@ func TestEnsureServiceClientAgainstKeycloak(t *testing.T) {
 		envOr("KEYCLOAK_IT_ADMIN_CLIENT_SECRET", "dashboard-admin-secret"))
 	ctx := context.Background()
 	spec := ServiceClientSpec{
-		ClientID: "clims-identity-sync",
-		Name:     "clims identity sync",
-		Audience: "clims",
-		Roles:    []ServiceClientRole{{ClientID: "clims", Role: "identity_sync"}},
+		ClientID: "poesgo-identity-sync",
+		Name:     "Poesgo identity sync",
+		Audience: "poesgo",
+		Roles:    []ServiceClientRole{{ClientID: "poesgo", Role: "identity_sync"}},
 	}
 
 	// The imported realm already has the client complete: nothing to do.
@@ -76,8 +76,8 @@ func TestEnsureServiceClientAgainstKeycloak(t *testing.T) {
 	if err != nil || secret == "" {
 		t.Fatalf("read the generated secret: %v", err)
 	}
-	if _, err := admin.ServiceClientSecret(ctx, "clims"); !errors.Is(err, ErrNotServiceClient) {
-		t.Fatalf("clims secret: err = %v, want ErrNotServiceClient", err)
+	if _, err := admin.ServiceClientSecret(ctx, "poesgo"); !errors.Is(err, ErrNotServiceClient) {
+		t.Fatalf("poesgo secret: err = %v, want ErrNotServiceClient", err)
 	}
 
 	form := url.Values{
@@ -123,11 +123,11 @@ func TestEnsureServiceClientAgainstKeycloak(t *testing.T) {
 		_ = json.Unmarshal(claims.Aud, &single)
 		audiences = []string{single}
 	}
-	if claims.Azp != spec.ClientID || !slices.Contains(audiences, "clims") {
-		t.Errorf("azp = %q, aud = %v; want %s and clims", claims.Azp, audiences, spec.ClientID)
+	if claims.Azp != spec.ClientID || !slices.Contains(audiences, "poesgo") {
+		t.Errorf("azp = %q, aud = %v; want %s and poesgo", claims.Azp, audiences, spec.ClientID)
 	}
-	if !slices.Contains(claims.ResourceAccess["clims"].Roles, "identity_sync") {
-		t.Errorf("resource_access = %+v, want clims/identity_sync", claims.ResourceAccess)
+	if !slices.Contains(claims.ResourceAccess["poesgo"].Roles, "identity_sync") {
+		t.Errorf("resource_access = %+v, want poesgo/identity_sync", claims.ResourceAccess)
 	}
 }
 
