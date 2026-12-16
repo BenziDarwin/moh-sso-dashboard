@@ -1,5 +1,21 @@
 # @moh-sso/clients
 
+## 1.27.5
+
+### Patch Changes
+
+- Automatic patch release of all frontend apps and shared packages.
+- Updated dependencies
+  - @moh-sso/rbac@1.27.5
+  - @moh-sso/framework@1.28.5
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.27.4`.
+
+- Show client roles openly after onboarding (`33839ae4`)
+
 ## 1.27.4
 
 ### Patch Changes
@@ -10,6 +26,7 @@
   - @moh-sso/framework@1.28.4
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.27.3`.
