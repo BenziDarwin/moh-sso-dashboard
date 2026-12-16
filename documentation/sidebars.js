@@ -46,6 +46,7 @@ export default {
           id: 'docs/platform-onboarding',
           label: 'Onboarding handbook',
         },
+        'docs/onboarding-keycloak-and-portal',
         'docs/system-onboarding',
         'docs/application-manifests',
         'docs/hosted-modules',

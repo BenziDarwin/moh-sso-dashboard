@@ -379,8 +379,13 @@ one import map on a page, such as current Chrome or Edge (133 or later).
 
 ## Register and release
 
-1. Create the Keycloak client (`metadata.id`) and its access roles
-   ([system onboarding](system-onboarding.md#1-create-or-confirm-the-keycloak-client)).
+Each step is labelled with the system it changes; see
+[where each step happens](onboarding-keycloak-and-portal.md) for the full walkthrough.
+
+1. **Keycloak:** create the client (`metadata.id`) from **Admin → Clients →
+   Onboard application**, enable it, and create a client role for **each** role in
+   `spec.access.roles` (**Client roles** tab). The import in step 3 does not
+   create them.
 2. Check the deployed module against the target portal:
 
    ```sh
@@ -394,9 +399,10 @@ one import map on a page, such as current Chrome or Edge (133 or later).
    lifecycle exports. With `MOUNT=1` it also
    mounts and unmounts the module.
 
-3. In the portal: **Admin → Systems → Import manifest**. Review the preview, import,
+3. **Portal:** **Admin → Systems → Import manifest**. Review the preview, import,
    then move the application through configured → validated → approved → active.
-4. Assign the access roles to users or groups.
+4. **Keycloak:** grant the access roles to users or groups (**Admin → Users →**
+   user **→ Roles and access → Application roles**, which writes to Keycloak).
 
 To change the manifest later, suspend the application, import the new manifest
 and take it through review again. Releasing new module code at the same

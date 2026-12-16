@@ -65,6 +65,13 @@ be linked to Keycloak users by the dashboard (as CLIMS and POES are), follow
 [Onboarding a client application](integrations/client-onboarding.md), which
 covers the application-side build, identity sync and troubleshooting end to end.
 
+**Keycloak or portal?** Some steps change Keycloak (the client, its client roles,
+who holds them), others the portal database (the registry entry, lifecycle,
+access roles, permissions). Some portal screens are front ends for Keycloak. See
+[Keycloak or portal: where each onboarding step happens](onboarding-keycloak-and-portal.md)
+for every step labelled, and for the step most often missed: creating the client
+role in Keycloak.
+
 ### 1.2 Registration is not deployment
 
 **Registration, sign-in, authorization, and deployment are separate steps.** A
@@ -338,6 +345,12 @@ System roles say what a role can do; access roles say which roles permit entry
 to this system. Creating a role alone does not guarantee launcher visibility.
 
 ### 5.3 Give a pilot user the intended access
+
+The system roles and access roles above are **portal** records. The user also
+needs the matching **client role in Keycloak**: create it on the client
+(**Admin → Clients →** client **→ Client roles**, or in Keycloak's console) if it
+doesn't exist yet, then grant it. See
+[where each step happens](onboarding-keycloak-and-portal.md).
 
 Use the approved user-access/group workflow, or have the identity administrator
 assign the matching client role in Keycloak. For portal-managed access, the
