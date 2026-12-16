@@ -1,14 +1,16 @@
 # CLIMS
 
 CLIMS (condom distribution, stock and hotspot management) is registered in the
-portal only from the files in this folder. The portal's startup seed and realm
-exports no longer define it, so deleting or changing CLIMS in the portal sticks.
+portal only from the files in this folder, and only as a [hosted
+module](../../../docs/hosted-modules.md): users reach it inside the portal at
+`/apps/extensions/clims`, never through an external launcher tile. The portal's
+startup seed and realm exports no longer define it, so deleting or changing
+CLIMS in the portal sticks.
 
 | File | Use |
 | --- | --- |
-| [`production.yaml`](production.yaml) | The manifest for `portals.health.go.ug`: CLIMS as a [hosted module](../../../docs/hosted-modules.md) at `/apps/extensions/clims`, with its full navigation. |
-| [`external.production.yaml`](external.production.yaml) | The alternative: a launcher tile opening `https://clims.health.go.ug` in a new tab, as the seed used to register it. Same id, so importing one replaces the other. |
-| [`onboarding-draft.clims.production.json`](onboarding-draft.clims.production.json) | Creates the `clims` Keycloak client (confidential, CLIMS's API signs in with it) through **Admin → Clients → Onboard application → Import a draft**. |
+| [`production.yaml`](production.yaml) | The manifest for `portals.health.go.ug`: CLIMS as a hosted module at `/apps/extensions/clims`, with its full navigation. The only CLIMS manifest. |
+| [`onboarding-draft.clims.production.json`](onboarding-draft.clims.production.json) | Creates the `clims` Keycloak client through **Admin → Clients → Onboard application → Import a draft**. It holds the `clims_access` and `identity_sync` roles and is the audience CLIMS's API checks. |
 | [`onboarding-draft.clims-portal.production.json`](onboarding-draft.clims-portal.production.json) | Creates the `clims-portal` public client the hosted module signs in with. |
 | [`onboarding-draft.clims-identity-sync.production.json`](onboarding-draft.clims-identity-sync.production.json) | Creates the `clims-identity-sync` service client the dashboard's reconciler uses. |
 
@@ -24,9 +26,9 @@ ownership, access role and navigation; the rest is set by hand, as below.
 
 | Seed value | Now |
 | --- | --- |
-| System `clims`, external tile, `launchUrl` `https://clims.health.go.ug/api/v1/auth/sso/start`, category `laboratory`, launcher on, side navigation off, new tab | `external.production.yaml`. `production.yaml` replaces the tile with the hosted module. |
-| Description "Laboratory orders, specimens and results." | Outdated; both manifests use CLIMS's own: "Condom distribution, stock and hotspot management". |
-| Access role `clims_access` | `spec.access.roles` in both manifests. Import creates the role if missing. |
+| System `clims`, external tile, `launchUrl` `https://clims.health.go.ug/api/v1/auth/sso/start`, category `laboratory`, launcher on, side navigation off, new tab | Dropped: CLIMS is now a hosted module only. Importing `production.yaml` turns the seeded entry (same id) into the module. |
+| Description "Laboratory orders, specimens and results." | Outdated; the manifest uses CLIMS's own: "Condom distribution, stock and hotspot management". |
+| Access role `clims_access` | `spec.access.roles` in the manifest. Import creates the portal's copy of the role if missing; it does not create it in Keycloak. |
 | `clims_access` permissions `portal:access`, `systems:read`, `systems:launch` | **By hand:** a manifest can't set permissions. On **Admin → RBAC**, give `clims_access` these three, or a user whose only role is `clims_access` can't use the portal. |
 | Service-only role `identity_sync` ("CLIMS Identity Sync", no permissions) | **In Keycloak:** a client role of `clims`, held only by `service-account-clims-identity-sync` (in the CLIMS repository's `clims-identity-sync.keycloak-import.json`). A manifest can't declare service-only roles. |
 | Service client `clims-identity-sync`, audience `clims`, role `clims/identity_sync` | `onboarding-draft.clims-identity-sync.production.json` creates the client; then add the audience mapper and service-account role as in [Connected applications](../../../docs/integrations/connected-applications.md#4-keycloak). |
@@ -48,17 +50,29 @@ entries and import the manifest again.
 
 ## Keycloak
 
-- **`clims`** (confidential): redirect URI
-  `https://clims.health.go.ug/api/v1/auth/sso/callback`; client roles
-  `clims_access` and `identity_sync`; a mapper putting its client roles in the
-  `clims_roles` claim.
+- **`clims`** (confidential): client roles `clims_access` and `identity_sync`.
+  It is the audience CLIMS's API checks and the client users get
+  `clims_access` on. Its redirect URI
+  `https://clims.health.go.ug/api/v1/auth/sso/callback` serves only sign-in on
+  CLIMS's own site; the portal doesn't use it.
 - **`clims-portal`** (public, PKCE): redirect URIs
   `https://portals.health.go.ug/silent-check-sso.html` and
   `https://portals.health.go.ug/apps/extensions/clims`, web origin
-  `https://portals.health.go.ug`; mappers **CLIMS audience** (adds `clims` to
-  `aud`) and **CLIMS access roles** (`clims` client roles into `clims_roles`).
-  Onboarding can't add mappers: add them by hand or import the CLIMS
-  repository's `clims-portal.keycloak-client.json`. If the client already has
+  `https://portals.health.go.ug`. CLIMS's API accepts the module's token only
+  with `clims` in `aud` and `clims_access` in `clims_roles` (or
+  `resource_access.clims.roles`). Onboarding creates the client without
+  either, so on `clims-portal` → Client scopes → `clims-portal-dedicated`:
+  - **Scope:** turn on Full scope allowed, or assign the `clims` role
+    `clims_access`, so roles of `clims` can reach the token;
+  - **Mapper, User Client Role:** name `CLIMS access roles`, client ID
+    `clims`, multivalued, claim name `clims_roles`, access token only;
+  - **Mapper, Audience:** name `CLIMS audience`, included client audience
+    `clims`, access token only.
+
+  Or partial-import the CLIMS repository's `clims-portal.keycloak-client.json`
+  with **Overwrite**, which has all three. Check with Client scopes →
+  **Evaluate** → Generated access token: it should show `clims` in `aud`,
+  `azp` `clims-portal` and `"clims_roles": ["clims_access"]`. If the client already has
   the redirect `/apps/extensions/clims-portal/*` from an earlier trial, replace
   it with `/apps/extensions/clims`.
 - **CLIMS's API** needs `OIDC_CLIENT_ID=clims`, `OIDC_PORTAL_CLIENT_ID=clims-portal`
@@ -77,10 +91,9 @@ entries and import the manifest again.
      PORTAL=https://portals.health.go.ug MOUNT=1
    ```
 
-3. **Retire the old entry:** if the portal still has the seeded `clims` tile,
-   or a `clims-portal` entry from an earlier trial, suspend it first. An entry
-   the seed created is updated in place by the import; a `clims-portal` entry
-   has a different id, so retire it once the new one works.
+3. **Suspend the old entry:** if the portal still has the seeded `clims` tile,
+   suspend it; the import turns it into the hosted module in place. Retire any
+   `clims-portal` entry from an earlier trial once the new one works.
 4. **Import** `production.yaml` in **Admin → Systems → Import manifest**, check the
    preview (`clims_access` as the access role, the navigation tree), then take
    the application through configured → validated → approved → active.
