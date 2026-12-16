@@ -20,7 +20,6 @@ import (
 	documentRepository "github.com/moh-sso-dashboard/internal/features/documents"
 	"github.com/moh-sso-dashboard/internal/model"
 	processRepository "github.com/moh-sso-dashboard/internal/repository/processes"
-	"github.com/moh-sso-dashboard/internal/storage"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -29,7 +28,7 @@ type ExcelProcessor struct {
 	documentTemplateService documenttemplates.Service
 	fileRepository          documentRepository.FileRepository
 	processRepository       processRepository.ProcessRepository
-	storage                 storage.Storage
+	files                   DocumentFiles
 	remoteDB                *sql.DB
 }
 
@@ -38,7 +37,7 @@ func NewExcelProcessor(
 	fileRepository documentRepository.FileRepository,
 	processRepository processRepository.ProcessRepository,
 	documentTemplateService documenttemplates.Service,
-	storage storage.Storage,
+	files DocumentFiles,
 	remoteDB *sql.DB,
 ) *ExcelProcessor {
 	return &ExcelProcessor{
@@ -46,7 +45,7 @@ func NewExcelProcessor(
 		fileRepository:          fileRepository,
 		processRepository:       processRepository,
 		documentTemplateService: documentTemplateService,
-		storage:                 storage,
+		files:                   files,
 		remoteDB:                remoteDB,
 	}
 }
@@ -89,7 +88,7 @@ func (c *ExcelProcessor) Process(ctx context.Context, p db.Process) error {
 		log.Printf("[ExcelProcessor] WARNING: template %q has no sheets configured — no data will be imported", templateCode)
 	}
 
-	reader, err := c.storage.Download(ctx, document.ObjectKey)
+	reader, err := c.files.Open(ctx, document)
 	if err != nil {
 		return fmt.Errorf("download document: %w", err)
 	}

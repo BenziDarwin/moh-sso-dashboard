@@ -42,7 +42,7 @@ func NewService(documentRepo documentRepo.DocumentRepository,
 	facilityMetricsService *surveillancefeature.FacilityWeeklyMetricsService,
 	weeklyStatusService *surveillancefeature.WeeklyStatusService,
 	alertsService *surveillancefeature.AlertService,
-	storage storage.Storage, remote *sql.DB) *Service {
+	storage storage.Storage, files DocumentFiles, remote *sql.DB) *Service {
 	reg := NewRegistry()
 
 	s := &Service{
@@ -62,11 +62,11 @@ func NewService(documentRepo documentRepo.DocumentRepository,
 		facilityMetricsService,
 		alertsService))
 
-	reg.Register(model.ProcessTypeSurveillanceCSVImport, NewSurveillanceCSVProcessor(documentRepo, processRepo, importRepository, storage))
+	reg.Register(model.ProcessTypeSurveillanceCSVImport, NewSurveillanceCSVProcessor(documentRepo, processRepo, importRepository, files))
 
-	reg.Register(model.ProcessTypeCSVImport, NewCSVProcessor(documentRepo, processRepo, fileRepository, storage, remote))
+	reg.Register(model.ProcessTypeCSVImport, NewCSVProcessor(documentRepo, processRepo, fileRepository, files, remote))
 
-	reg.Register(model.ProcessTypeExcelImport, NewExcelProcessor(documentRepo, fileRepository, processRepo, documentTemplateService, storage, remote))
+	reg.Register(model.ProcessTypeExcelImport, NewExcelProcessor(documentRepo, fileRepository, processRepo, documentTemplateService, files, remote))
 
 	reg.Register(model.ProcessTypeFHIRImport, NewFhirBundlerProcessor(documentRepo, storage))
 

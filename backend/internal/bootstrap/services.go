@@ -1,8 +1,11 @@
 package bootstrap
 
 import (
+	"context"
 	"net/url"
 	"strings"
+
+	"github.com/google/uuid"
 
 	"github.com/moh-sso-dashboard/internal/cache"
 	"github.com/moh-sso-dashboard/internal/config"
@@ -58,15 +61,17 @@ type services struct {
 }
 
 type serviceDependencies struct {
-	Config        *config.Config
-	Store         storepkg.Store
-	Cache         *cache.RedisCache
-	CacheClient   *redis.Client
-	Databases     databases
-	Repositories  repositories
-	FileStorage   storage.Storage
-	Logger        *logger.Logger
-	AdminKeycloak *keycloak.KeyAdminClient
+	Config       *config.Config
+	Store        storepkg.Store
+	Cache        *cache.RedisCache
+	CacheClient  *redis.Client
+	Databases    databases
+	Repositories repositories
+	FileStorage  storage.Storage
+	// StorageFactory gives the storage of each storage location.
+	StorageFactory *storage.StorageFactory
+	Logger         *logger.Logger
+	AdminKeycloak  *keycloak.KeyAdminClient
 }
 
 func buildServices(deps serviceDependencies) services {
@@ -262,6 +267,7 @@ func buildServices(deps serviceDependencies) services {
 		weeklyStatusService,
 		alertsService,
 		deps.FileStorage,
+		newDocumentFiles(storageLocationService, deps.StorageFactory, deps.FileStorage),
 		deps.Databases.Remote,
 	)
 
@@ -304,4 +310,20 @@ func buildServices(deps serviceDependencies) services {
 		HealthContexts:          healthContextService,
 		ReportScheduler:         reportSchedulerService,
 	}
+}
+
+// newDocumentFiles lets import workers read each document from the storage
+// location it was uploaded to, not only from STORAGE_PROVIDER's storage.
+func newDocumentFiles(locations storagelocationfeature.Service, factory *storage.StorageFactory, fallback storage.Storage) importsvc.DocumentFiles {
+	if locations == nil || factory == nil {
+		return importsvc.NewDocumentFiles(nil, nil, fallback)
+	}
+	lookup := func(ctx context.Context, id uuid.UUID) (string, error) {
+		loc, err := locations.GetByID(ctx, id.String())
+		if err != nil {
+			return "", err
+		}
+		return loc.Provider, nil
+	}
+	return importsvc.NewDocumentFiles(lookup, factory, fallback)
 }

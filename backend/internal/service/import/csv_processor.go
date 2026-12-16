@@ -12,23 +12,22 @@ import (
 	db "github.com/moh-sso-dashboard/internal/db/sqlc"
 	documentRepository "github.com/moh-sso-dashboard/internal/features/documents"
 	processRepository "github.com/moh-sso-dashboard/internal/repository/processes"
-	"github.com/moh-sso-dashboard/internal/storage"
 )
 
 type CSVProcessor struct {
 	documentRepository documentRepository.DocumentRepository
 	processRepository  processRepository.ProcessRepository
 	fileRepository     documentRepository.FileRepository
-	storage            storage.Storage
+	files              DocumentFiles
 	remoteDB           *sql.DB
 }
 
-func NewCSVProcessor(documentRepository documentRepository.DocumentRepository, processRepository processRepository.ProcessRepository, fileRepository documentRepository.FileRepository, storage storage.Storage, remoteDB *sql.DB) *CSVProcessor {
+func NewCSVProcessor(documentRepository documentRepository.DocumentRepository, processRepository processRepository.ProcessRepository, fileRepository documentRepository.FileRepository, files DocumentFiles, remoteDB *sql.DB) *CSVProcessor {
 	return &CSVProcessor{
 		documentRepository: documentRepository,
 		processRepository:  processRepository,
 		fileRepository:     fileRepository,
-		storage:            storage,
+		files:              files,
 		remoteDB:           remoteDB,
 	}
 }
@@ -65,7 +64,7 @@ func (c *CSVProcessor) Process(
 	_ = c.processRepository.UpdateProgress(ctx, p.ID, 5, &msg)
 
 	// 2. Download file
-	fileReader, err := c.storage.Download(ctx, doc.ObjectKey)
+	fileReader, err := c.files.Open(ctx, doc)
 	if err != nil {
 		return err
 	}

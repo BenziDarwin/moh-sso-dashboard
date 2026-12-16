@@ -16,27 +16,26 @@ import (
 	"github.com/moh-sso-dashboard/internal/features/surveillance"
 	"github.com/moh-sso-dashboard/internal/model"
 	processRepository "github.com/moh-sso-dashboard/internal/repository/processes"
-	"github.com/moh-sso-dashboard/internal/storage"
 )
 
 type SurveillanceCSVProcessor struct {
 	documentRepository documentRepository.DocumentRepository
 	processRepository  processRepository.ProcessRepository
 	importRepository   surveillance.ImportRepository
-	storage            storage.Storage
+	files              DocumentFiles
 }
 
 func NewSurveillanceCSVProcessor(
 	documentRepository documentRepository.DocumentRepository,
 	processRepository processRepository.ProcessRepository,
 	importRepository surveillance.ImportRepository,
-	storage storage.Storage,
+	files DocumentFiles,
 ) *SurveillanceCSVProcessor {
 	return &SurveillanceCSVProcessor{
 		documentRepository: documentRepository,
 		processRepository:  processRepository,
 		importRepository:   importRepository,
-		storage:            storage,
+		files:              files,
 	}
 }
 
@@ -70,7 +69,7 @@ func (c *SurveillanceCSVProcessor) Process(ctx context.Context, p db.Process) er
 
 	updateProcessProgress(5, "Inspecting CSV")
 
-	headers, datasetType, totalRows, err := c.inspectCSV(ctx, doc.ObjectKey)
+	headers, datasetType, totalRows, err := c.inspectCSV(ctx, doc)
 	if err != nil {
 		return err
 	}
@@ -115,7 +114,7 @@ func (c *SurveillanceCSVProcessor) Process(ctx context.Context, p db.Process) er
 
 	updateProcessProgress(15, fmt.Sprintf("Importing %d rows", totalRows))
 
-	fileReader, err := c.storage.Download(ctx, doc.ObjectKey)
+	fileReader, err := c.files.Open(ctx, doc)
 	if err != nil {
 		return failBatch(err)
 	}
@@ -219,9 +218,9 @@ func (c *SurveillanceCSVProcessor) Process(ctx context.Context, p db.Process) er
 
 func (c *SurveillanceCSVProcessor) inspectCSV(
 	ctx context.Context,
-	objectKey string,
+	doc db.Document,
 ) ([]string, string, int, error) {
-	fileReader, err := c.storage.Download(ctx, objectKey)
+	fileReader, err := c.files.Open(ctx, doc)
 	if err != nil {
 		return nil, "", 0, fmt.Errorf("failed to open csv for inspection: %w", err)
 	}
