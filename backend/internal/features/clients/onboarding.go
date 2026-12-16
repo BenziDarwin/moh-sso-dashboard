@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 
@@ -123,7 +124,10 @@ func (h *Handler) onboarding(c *gin.Context, apply bool) {
 		err = h.service.repo.UpdateClient(client)
 	}
 	if err != nil {
-		h.audit(c, "client.onboarding_failed", map[string]any{"client_id": req.Spec.ClientID, "environment": req.Spec.Environment})
+		// The response stays generic; the reason (a Keycloak status or the
+		// verification that failed) goes to the server log and the audit trail.
+		log.Printf("[CLIENT ONBOARDING] %s %q failed: %v", preview.Operation, req.Spec.ClientID, err)
+		h.audit(c, "client.onboarding_failed", map[string]any{"client_id": req.Spec.ClientID, "environment": req.Spec.Environment, "operation": preview.Operation, "reason": err.Error()})
 		response.Fail(c, 502, "PROVISIONING_FAILED", "Provisioning did not complete. The client remains disabled; review its draft and retry.")
 		return
 	}
