@@ -2144,42 +2144,6 @@ components:
         updated_at:
           type: string
       type: object
-    document_templates.ColumnRuntimeResponse:
-      properties:
-        aliases:
-          items:
-            type: string
-          type: array
-        allowed_values:
-          items:
-            type: string
-          type: array
-        column_key:
-          type: string
-        column_name:
-          type: string
-        column_order:
-          format: int64
-          nullable: true
-          type: integer
-        configuration:
-          additionalProperties: {}
-          type: object
-        data_type:
-          type: string
-        default_value:
-          nullable: true
-          type: string
-        display_name:
-          type: string
-        id:
-          format: uuid
-          type: string
-        is_unique:
-          type: boolean
-        required:
-          type: boolean
-      type: object
     document_templates.ColumnStructureResponse:
       properties:
         aliases:
@@ -2260,41 +2224,6 @@ components:
         updated_at:
           type: string
       type: object
-    document_templates.SheetRuntimeResponse:
-      properties:
-        allow_duplicate_headers:
-          type: boolean
-        allow_extra_columns:
-          type: boolean
-        code:
-          type: string
-        columns:
-          additionalProperties:
-            $ref: '#/components/schemas/document_templates.ColumnRuntimeResponse'
-          type: object
-        configuration:
-          additionalProperties: {}
-          type: object
-        display_name:
-          type: string
-        header_row:
-          format: int64
-          type: integer
-        id:
-          format: uuid
-          type: string
-        name:
-          type: string
-        required:
-          type: boolean
-        sheet_order:
-          format: int64
-          nullable: true
-          type: integer
-        start_row:
-          format: int64
-          type: integer
-      type: object
     document_templates.SheetStructureResponse:
       properties:
         allow_duplicate_headers:
@@ -2365,23 +2294,6 @@ components:
           type: string
         updated_at:
           type: string
-        version:
-          format: int64
-          type: integer
-      type: object
-    document_templates.TemplateRuntimeResponse:
-      properties:
-        code:
-          type: string
-        id:
-          format: uuid
-          type: string
-        is_active:
-          type: boolean
-        sheets:
-          additionalProperties:
-            $ref: '#/components/schemas/document_templates.SheetRuntimeResponse'
-          type: object
         version:
           format: int64
           type: integer
@@ -32168,7 +32080,7 @@ paths:
                 properties:
                   data:
                     allOf:
-                      - $ref: '#/components/schemas/document_templates.TemplateRuntimeResponse'
+                      - $ref: '#/components/schemas/document_templates.TemplateResponse'
                     nullable: true
                   meta:
                     properties:

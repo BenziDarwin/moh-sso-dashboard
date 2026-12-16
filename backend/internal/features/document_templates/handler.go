@@ -111,48 +111,46 @@ func (h *Handler) CreateTemplate(c *gin.Context) {
  * Get Template
  * ========================================================= */
 
+// GetTemplate serves GET /document-templates/:id.
 func (h *Handler) GetTemplate(c *gin.Context) {
-
-	code := c.Param("code")
-
-	if code == "" {
-
-		response.Fail(
-			c,
-			http.StatusBadRequest,
-			"MISSING_TEMPLATE_CODE",
-			"Template code is required",
-		)
-
-		return
-	}
-
-	template, err := h.service.GetTemplateRuntime(
-		c.Request.Context(),
-		code,
-	)
+	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
-
-		response.Fail(
-			c,
-			http.StatusNotFound,
-			"TEMPLATE_NOT_FOUND",
-			"Template not found",
-		)
-
+		response.Fail(c, http.StatusBadRequest, "INVALID_TEMPLATE_ID", "Invalid template ID")
 		return
 	}
 
-	response.OK(c, http.StatusOK, toTemplateRuntimeResponse(template))
+	template, err := h.service.GetTemplate(c.Request.Context(), id)
+	if err != nil || template == nil {
+		response.Fail(c, http.StatusNotFound, "TEMPLATE_NOT_FOUND", "Template not found")
+		return
+	}
+
+	response.OK(c, http.StatusOK, toTemplateResponse(template))
 }
 
 /* =========================================================
  * Get Template Structure
  * ========================================================= */
 
+// GetTemplateStructure serves GET /document-templates/code/:code/structure
+// and GET /document-templates/:id/structure.
 func (h *Handler) GetTemplateStructure(c *gin.Context) {
 
 	code := c.Param("code")
+
+	if code == "" && c.Param("id") != "" {
+		id, err := uuid.Parse(c.Param("id"))
+		if err != nil {
+			response.Fail(c, http.StatusBadRequest, "INVALID_TEMPLATE_ID", "Invalid template ID")
+			return
+		}
+		template, err := h.service.GetTemplate(c.Request.Context(), id)
+		if err != nil || template == nil {
+			response.Fail(c, http.StatusNotFound, "TEMPLATE_NOT_FOUND", "Template structure not found")
+			return
+		}
+		code = template.Code
+	}
 
 	if code == "" {
 
