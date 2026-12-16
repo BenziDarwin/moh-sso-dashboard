@@ -1,5 +1,22 @@
 # @moh-sso/auth
 
+## 1.28.4
+
+### Patch Changes
+
+- Automatic patch release of all frontend apps and shared packages.
+- Updated dependencies
+  - @moh-sso/api@1.28.4
+  - @moh-sso/config@1.28.4
+  - @moh-sso/state@1.28.4
+
+<!-- scoped-source-changes -->
+### Source changes
+
+Changes since `frontend/v1.27.3`.
+
+- No direct source changes; this release updates version or dependency metadata.
+
 ## 1.28.3
 
 ### Patch Changes
@@ -11,6 +28,7 @@
   - @moh-sso/state@1.28.3
 
 <!-- scoped-source-changes -->
+
 ### Source changes
 
 Changes since `frontend/v1.27.2`.

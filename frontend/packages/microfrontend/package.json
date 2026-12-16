@@ -3,7 +3,7 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "version": "1.28.3",
+  "version": "1.28.4",
   "license": "UNLICENSED",
   "module": "./dist/index.js",
   "files": [
@@ -31,11 +31,11 @@
     "access": "public"
   },
   "dependencies": {
-    "@moh-sso/extensions": "^1.28.3",
-    "@moh-sso/state": "^1.28.3",
-    "@moh-sso/ui": "^1.28.3",
-    "@moh-sso/auth": "^1.28.3",
-    "@moh-sso/config": "^1.28.3"
+    "@moh-sso/extensions": "^1.28.4",
+    "@moh-sso/state": "^1.28.4",
+    "@moh-sso/ui": "^1.28.4",
+    "@moh-sso/auth": "^1.28.4",
+    "@moh-sso/config": "^1.28.4"
   },
   "private": false,
   "repository": {
