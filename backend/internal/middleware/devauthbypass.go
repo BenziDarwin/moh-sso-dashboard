@@ -53,11 +53,17 @@ func DevAuthBypassRoutes() gin.HandlerFunc {
 	}
 }
 
+// DevBypassUserID is the synthetic administrator's user id. It is a UUID
+// because handlers store the caller's id in uuid columns (uploaded_by,
+// created_by, ...) and reject anything else; a fixed value keeps the
+// records of one development database attributed to the same user.
+const DevBypassUserID = "00000000-0000-4000-8000-00000000de70"
+
 // devBypassUser is the synthetic administrator injected on every request while
 // the bypass is active.
 func devBypassUser() *keycloak.AuthUser {
 	return &keycloak.AuthUser{
-		ID:            "dev-bypass-user",
+		ID:            DevBypassUserID,
 		Username:      "dev.admin",
 		Email:         "dev.admin@localhost",
 		FirstName:     "Dev",
