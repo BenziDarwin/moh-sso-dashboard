@@ -41,6 +41,15 @@ async function openIdentitySync(page, clientId = "clims") {
   await expect(page.getByRole("heading", { name: "Integration" })).toBeVisible();
 }
 
+/** Confirms an identity-sync action in the portal's modal (it replaced window.confirm). */
+async function confirmModal(page, title, action) {
+  // Found by its heading: the portal's modal does not name the dialog.
+  const modal = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+  await expect(modal).toBeVisible();
+  await modal.getByRole("button", { name: action, exact: true }).click();
+  await expect(modal).toBeHidden();
+}
+
 function rowFor(page, accountId) {
   return page.getByRole("table", { name: "Run rows" }).getByRole("row").filter({ hasText: accountId });
 }
@@ -48,7 +57,6 @@ function rowFor(page, accountId) {
 test("an admin reviews and applies a run, and clears a revocation, from the RBAC workspace", async () => {
   const context = await newContext();
   const page = await context.newPage();
-  page.on("dialog", (dialog) => dialog.accept());
   await portalSignIn(page, "e2e.admin");
   await openIdentitySync(page);
 
@@ -83,6 +91,7 @@ test("an admin reviews and applies a run, and clears a revocation, from the RBAC
 
   // Apply in the background; the row updates when it finishes.
   await page.getByRole("button", { name: "Apply approved rows" }).click();
+  await confirmModal(page, "Apply approved rows", "Apply");
   await expect(row).toContainText("linked / granted", { timeout: 60_000 });
   await expect(page.getByRole("button", { name: "Apply approved rows" })).toBeDisabled();
   expect(await directClientRoles(SUBJECT, "clims")).toContain("clims_access");
@@ -115,6 +124,7 @@ test("an admin reviews and applies a run, and clears a revocation, from the RBAC
   await expect(revocation.getByRole("button", { name: "Clear revocation" })).toBeDisabled();
   await removals.getByLabel("Reason for clearing a revocation").fill("e2e: cleared in the portal");
   await revocation.getByRole("button", { name: "Clear revocation" }).click();
+  await confirmModal(page, "Clear revocation", "Clear revocation");
   await expect(removals.getByText("Revocation cleared. Access was not granted again.")).toBeVisible();
   await removals.getByText("Active only").click();
   await expect(removals.getByRole("row").filter({ hasText: SUBJECT })).toContainText(`Restored by ${ADMIN_ACTOR}`);
