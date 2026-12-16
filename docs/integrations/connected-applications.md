@@ -232,10 +232,11 @@ application's emails are trusted, and keep it empty for the pilot.
 
 ## 6. Adding another application
 
-1. The application implements the [contract](identity-sync-contract.md). A Go
-   application can use the adapter in `backend/core/identitysync`; any language
-   can be checked with the conformance suite
-   ([adapter guide](identity-sync-adapter.md)).
+1. The application team follows
+   [Build a connected application](build-a-connected-application.md): a Go
+   application uses the core module for sign-in, identity sync and logout,
+   and every application must pass the conformance suite. Digital Timesheets
+   is the example.
 2. Add its interactive client, sync client, roles, audience mapper, scope
    mapping and service-account role to import files in the application's own
    repository, as CLIMS and POES do, and register it in the portal by importing

@@ -64,6 +64,8 @@ If the independently deployed application keeps its own user accounts and should
 be linked to Keycloak users by the dashboard (as CLIMS and POES are), follow
 [Onboarding a client application](integrations/client-onboarding.md), which
 covers the application-side build, identity sync and troubleshooting end to end.
+Developers build the application side on the portal's core module by
+following [Build a connected application](integrations/build-a-connected-application.md).
 
 **Keycloak or portal?** Some steps change Keycloak (the client, its client roles,
 who holds them), others the portal database (the registry entry, lifecycle,

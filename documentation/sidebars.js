@@ -79,8 +79,13 @@ export default {
         },
         {
           type: 'category',
-          label: 'Identity sync (CLIMS, POES)',
+          label: 'Connected applications (sign-in, identity sync)',
           items: [
+            {
+              type: 'doc',
+              id: 'docs/integrations/build-a-connected-application',
+              label: 'Build a connected application (start here)',
+            },
             {
               type: 'doc',
               id: 'docs/integrations/client-onboarding',

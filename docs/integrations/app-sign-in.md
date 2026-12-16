@@ -1,5 +1,13 @@
 # Portal sign-in and back-channel logout for applications
 
+:::info[New to connecting an application?]
+
+Start with [Build a connected application](build-a-connected-application.md),
+the step-by-step guide. This page is the reference for two of the packages it
+uses.
+
+:::
+
 This guide is for teams connecting a confidential application to the
 Integrated Health Portal. It covers the two `backend/core` packages that hold
 the rules for browser sign-in and Keycloak logout, so every application
@@ -145,27 +153,7 @@ sign-in tests:
 - back-channel logout ends the session;
 - a portal revoke ends the session.
 
-### Pitfalls found on the way
+### Pitfalls
 
-- **The issuer must be HTTPS.** The adapter refuses an `http://` issuer, even
-  locally. Run the test Keycloak over HTTPS. Give the application an extra CA
-  bundle setting (Timesheets: `OIDC_CA_FILE`), because Go on macOS ignores
-  `SSL_CERT_FILE`.
-- **Global session middleware and the probe.** If session middleware runs on
-  every route, scs `Load` returns the request's own (empty) session and not
-  the one the probe names. Load probe sessions from a context that holds no
-  session.
-- **Router wildcards.** Gin can't hold `/api/v1/*any` and
-  `/api/v1/internal/identity-sync` for the same method. Mount the adapter on
-  every method the app's own catch-all doesn't own. The adapter answers
-  unsupported methods itself.
-- **Conformance links fixtures.** The suite links the two linkable fixture
-  accounts to synthetic subjects. Clear those links before using the same
-  accounts for sign-in tests, or a real link is (correctly) refused as a
-  conflict.
-- **Test tokens.** The suite needs a sync-client token without the
-  `identity_sync` role. Make the `roles` client scope optional on the sync
-  client in the test realm. A token requested with `scope=roles` then has the
-  role, and one requested without it doesn't. The user token needs the
-  application in `aud` (an audience mapper), or it is refused with 401 rather
-  than the expected 403.
+The mistakes found while building Timesheets, and their fixes, are in
+[Build a connected application → Common mistakes](build-a-connected-application.md#8-common-mistakes).

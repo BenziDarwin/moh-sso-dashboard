@@ -85,3 +85,7 @@ Application sign-in lives in `appauth`:
   logout with logout-token checks and replay protection.
 
 See [the sign-in guide](../../docs/integrations/app-sign-in.md).
+
+Connecting a new application? Follow
+[Build a connected application](../../docs/integrations/build-a-connected-application.md),
+which uses all of these together.
