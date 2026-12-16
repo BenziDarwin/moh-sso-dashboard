@@ -116,8 +116,8 @@ func (c *KeyAdminClient) ReconcileClientProfile(client *model.Client) error {
 	if err != nil {
 		return err
 	}
-	if actual.Enabled || actual.PublicClient != client.PublicClient || actual.StandardFlowEnabled != client.StandardFlow || actual.ImplicitFlowEnabled || actual.DirectAccessGrantsEnabled || actual.ServiceAccountsEnabled != client.ServiceAccounts || actual.FullScopeAllowed || !slices.Equal(actual.RedirectURIs, client.RedirectUris) || !slices.Equal(actual.WebOrigins, client.WebOrigins) {
-		return fmt.Errorf("client security verification failed; leave client disabled (enabled=%t, public=%t/%t, code=%t/%t, service=%t/%t, fullScope=%t, implicit=%t, direct=%t, redirects=%t, origins=%t)", actual.Enabled, actual.PublicClient, client.PublicClient, actual.StandardFlowEnabled, client.StandardFlow, actual.ServiceAccountsEnabled, client.ServiceAccounts, actual.FullScopeAllowed, actual.ImplicitFlowEnabled, actual.DirectAccessGrantsEnabled, slices.Equal(actual.RedirectURIs, client.RedirectUris), slices.Equal(actual.WebOrigins, client.WebOrigins))
+	if actual.Enabled || actual.PublicClient != client.PublicClient || actual.StandardFlowEnabled != client.StandardFlow || actual.ImplicitFlowEnabled || actual.DirectAccessGrantsEnabled || actual.ServiceAccountsEnabled != client.ServiceAccounts || actual.FullScopeAllowed || !sameURLSet(actual.RedirectURIs, client.RedirectUris) || !sameURLSet(actual.WebOrigins, client.WebOrigins) {
+		return fmt.Errorf("client security verification failed; leave client disabled (enabled=%t, public=%t/%t, code=%t/%t, service=%t/%t, fullScope=%t, implicit=%t, direct=%t, redirects=%t, origins=%t)", actual.Enabled, actual.PublicClient, client.PublicClient, actual.StandardFlowEnabled, client.StandardFlow, actual.ServiceAccountsEnabled, client.ServiceAccounts, actual.FullScopeAllowed, actual.ImplicitFlowEnabled, actual.DirectAccessGrantsEnabled, sameURLSet(actual.RedirectURIs, client.RedirectUris), sameURLSet(actual.WebOrigins, client.WebOrigins))
 	}
 	for kind, wanted := range map[string][]string{"default": client.DefaultClientScopes, "optional": client.OptionalClientScopes} {
 		actualScopes := actual.DefaultClientScopes
@@ -155,4 +155,15 @@ func (c *KeyAdminClient) ReconcileClientProfile(client *model.Client) error {
 		}
 	}
 	return nil
+}
+
+// sameURLSet reports whether two URL lists hold the same entries. Keycloak
+// keeps redirect URIs and web origins as sets and returns them in its own
+// order, so a client with several redirect URIs could otherwise fail
+// verification although Keycloak stored exactly what was asked.
+func sameURLSet(actual, wanted []string) bool {
+	a, w := slices.Clone(actual), slices.Clone(wanted)
+	slices.Sort(a)
+	slices.Sort(w)
+	return slices.Equal(slices.Compact(a), slices.Compact(w))
 }
