@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -81,7 +82,14 @@ func NewS3Storage(cfg S3Config) (Storage, error) {
 }
 
 func (s *s3Storage) Upload(ctx context.Context, objectKey string, r io.Reader, size int64, contentType string) error {
-	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
+	body, cleanup, err := s.uploadBody(r)
+	if err != nil {
+		return err
+	}
+	defer cleanup()
+	r = body
+
+	_, err = s.client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket:        aws.String(s.bucket),
 		Key:           aws.String(objectKey),
 		Body:          r,
@@ -89,6 +97,35 @@ func (s *s3Storage) Upload(ctx context.Context, objectKey string, r io.Reader, s
 		ContentType:   aws.String(defaultContentType(contentType)),
 	})
 	return err
+}
+
+// uploadBody makes the body seekable when the endpoint is plain HTTP. The
+// SDK signs the payload's SHA-256 there, which needs a seekable body; over
+// HTTPS it streams with a trailing checksum instead. Callers such as the
+// document upload hash the file while uploading through an io.TeeReader, so
+// a non-seekable body is spooled to a temporary file first.
+func (s *s3Storage) uploadBody(r io.Reader) (io.Reader, func(), error) {
+	noop := func() {}
+	if _, ok := r.(io.ReadSeeker); ok || !strings.HasPrefix(strings.ToLower(s.endpoint), "http://") {
+		return r, noop, nil
+	}
+	tmp, err := os.CreateTemp("", "s3-upload-*")
+	if err != nil {
+		return nil, noop, fmt.Errorf("spool upload: %w", err)
+	}
+	cleanup := func() {
+		_ = tmp.Close()
+		_ = os.Remove(tmp.Name())
+	}
+	if _, err := io.Copy(tmp, r); err != nil {
+		cleanup()
+		return nil, noop, fmt.Errorf("spool upload: %w", err)
+	}
+	if _, err := tmp.Seek(0, io.SeekStart); err != nil {
+		cleanup()
+		return nil, noop, fmt.Errorf("spool upload: %w", err)
+	}
+	return tmp, cleanup, nil
 }
 
 func (s *s3Storage) Download(ctx context.Context, objectKey string) (io.ReadCloser, error) {
