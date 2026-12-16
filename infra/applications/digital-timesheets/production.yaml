@@ -1,0 +1,31 @@
+# Digital Timesheets (Health Workforce Portal) as a launcher tile that opens
+# the Timesheet application in a new tab: the entry the portal's startup seed
+# created until it stopped registering it.
+# Import in Admin → Systems → Import manifest; see README.md for the checklist.
+#
+# No navigation: the Timesheet application is not a hosted module, and an
+# external application gets a launcher tile only.
+apiVersion: portal.moh.go.ug/v1alpha1
+kind: Application
+metadata:
+  # The Keycloak client in the MoH realm that holds the access role below.
+  id: digital-timesheets
+  name: Health Workforce Portal
+  # The portal tracks no Timesheet release: raise this when the entry changes.
+  version: 1.0.0
+  description: Digital timesheets and clinical training
+spec:
+  environment: production
+  owner:
+    team: Health Workforce Portal team
+    name: Health Workforce Portal administrator
+    # The portal's own support until the Timesheet team gives its contacts.
+    email: admin@moh.go.ug
+  supportUrl: https://portals.health.go.ug/settings/about
+  icon: users
+  category: Workforce
+  launch:
+    mode: external
+    url: https://timesheet.health.go.ug
+  access:
+    roles: [digital-timesheets_access]

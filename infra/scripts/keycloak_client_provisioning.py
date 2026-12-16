@@ -15,7 +15,6 @@ spec.loader.exec_module(transport)
 Keycloak = transport.Keycloak
 quote = transport.quote
 ROOT = Path(__file__).resolve().parents[2]
-MANIFEST = ROOT / 'infra/keycloak/clients/digital-timesheets.json'
 
 
 def lookup(api, client_id):

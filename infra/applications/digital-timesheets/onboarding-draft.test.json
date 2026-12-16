@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "clientId": "digital-timesheets-test",
+  "name": "Health Workforce Portal (laptop test)",
+  "description": "Laptop test client for the Timesheet application, in the isolated moh-test realm. Public client (PKCE S256) on the loopback address.",
+  "owner": "Health Workforce Portal team",
+  "supportEmail": "admin@moh.go.ug",
+  "profile": "public-web",
+  "environment": "test",
+  "rootUrl": "http://127.0.0.1:8081",
+  "redirectUris": [
+    "http://127.0.0.1:8081/auth/sso"
+  ],
+  "logoutUris": [
+    "http://127.0.0.1:8081/login"
+  ],
+  "webOrigins": [
+    "http://127.0.0.1:8081"
+  ],
+  "launcher": false
+}

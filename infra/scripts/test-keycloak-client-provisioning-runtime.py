@@ -18,7 +18,7 @@ import urllib.parse
 import urllib.request
 
 spec = importlib.util.spec_from_file_location(
-    'timesheets', Path(__file__).with_name('reconcile-digital-timesheets.py'))
+    'keycloak_client_provisioning', Path(__file__).with_name('keycloak_client_provisioning.py'))
 setup = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(setup)
 
@@ -48,7 +48,7 @@ def jwt_payload(token):
 
 
 def run():
-    container = 'timesheets-oidc-test-' + secrets.token_hex(5)
+    container = 'client-provisioning-oidc-test-' + secrets.token_hex(5)
     password = 'Fixture-Aa1!' + secrets.token_urlsafe(24)
     subprocess.run(['docker', 'run', '--detach', '--name', container,
                     '-p', '127.0.0.1::8080',
@@ -146,8 +146,9 @@ def run():
         print('PASS: Go provisioning create/update verification for public, confidential and service profiles', flush=True)
 
         api = API()
-        manifests = [json.loads(setup.MANIFEST.read_text()),
-                     json.loads(setup.MANIFEST.with_name('digital-timesheets-test.json').read_text())]
+        fixtures = Path(__file__).with_name('fixtures')
+        manifests = [json.loads((fixtures / 'sample-public-client.json').read_text()),
+                     json.loads((fixtures / 'sample-public-client-test.json').read_text())]
         for manifest in manifests:
             api.realm = manifest['realm']
             with tempfile.TemporaryDirectory() as directory:

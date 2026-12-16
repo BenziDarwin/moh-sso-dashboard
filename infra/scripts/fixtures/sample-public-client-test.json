@@ -1,9 +1,10 @@
 {
-  "realm": "moh-realm",
+  "_comment": "A public web client (PKCE) the client-provisioning engine tests reconcile. Not a real application.",
+  "realm": "moh-test",
   "clients": [
     {
-      "clientId": "digital-timesheets",
-      "name": "Health Workforce Portal",
+      "clientId": "sample-public-app-test",
+      "name": "Sample public app (laptop test)",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": true,
@@ -15,13 +16,13 @@
       "fullScopeAllowed": false,
       "frontchannelLogout": false,
       "consentRequired": false,
-      "rootUrl": "https://timesheet.health.go.ug",
-      "baseUrl": "https://timesheet.health.go.ug",
+      "rootUrl": "http://127.0.0.1:8081",
+      "baseUrl": "http://127.0.0.1:8081",
       "redirectUris": [
-        "https://timesheet.health.go.ug/auth/sso"
+        "http://127.0.0.1:8081/auth/sso"
       ],
       "webOrigins": [
-        "https://timesheet.health.go.ug"
+        "http://127.0.0.1:8081"
       ],
       "defaultClientScopes": [
         "profile",
@@ -30,7 +31,7 @@
       "optionalClientScopes": [],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "https://timesheet.health.go.ug/login",
+        "post.logout.redirect.uris": "http://127.0.0.1:8081/login",
         "access.token.signed.response.alg": "RS256",
         "id.token.signed.response.alg": "RS256",
         "portal.system": "false",
@@ -76,6 +77,44 @@
             "introspection.token.claim": "true"
           }
         }
+      ]
+    }
+  ],
+  "testUsers": [
+    {
+      "username": "sample-test-trainee",
+      "email": "sample-test-trainee@example.invalid",
+      "enabled": false,
+      "emailVerified": true,
+      "requiredActions": [
+        "UPDATE_PASSWORD"
+      ]
+    },
+    {
+      "username": "sample-test-supervisor",
+      "email": "sample-test-supervisor@example.invalid",
+      "enabled": false,
+      "emailVerified": true,
+      "requiredActions": [
+        "UPDATE_PASSWORD"
+      ]
+    },
+    {
+      "username": "sample-test-coordinator",
+      "email": "sample-test-coordinator@example.invalid",
+      "enabled": false,
+      "emailVerified": true,
+      "requiredActions": [
+        "UPDATE_PASSWORD"
+      ]
+    },
+    {
+      "username": "sample-test-unverified",
+      "email": "sample-test-unverified@example.invalid",
+      "enabled": false,
+      "emailVerified": false,
+      "requiredActions": [
+        "UPDATE_PASSWORD"
       ]
     }
   ]

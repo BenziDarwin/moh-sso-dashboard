@@ -8,11 +8,13 @@ import stat
 import tempfile
 import unittest
 
-spec = importlib.util.spec_from_file_location('timesheets', Path(__file__).with_name('reconcile-digital-timesheets.py'))
+spec = importlib.util.spec_from_file_location(
+    'keycloak_client_provisioning', Path(__file__).with_name('keycloak_client_provisioning.py'))
 setup = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(setup)
-MANIFEST = json.loads(setup.MANIFEST.read_text())
-TEST_USERS = json.loads(setup.MANIFEST.with_name('digital-timesheets-test.json').read_text())['testUsers']
+FIXTURES = Path(__file__).with_name('fixtures')
+MANIFEST = json.loads((FIXTURES / 'sample-public-client.json').read_text())
+TEST_USERS = json.loads((FIXTURES / 'sample-public-client-test.json').read_text())['testUsers']
 
 
 class FakeKeycloak:
@@ -74,12 +76,9 @@ class FakeKeycloak:
 
 
 class ClientContracts(unittest.TestCase):
-    def test_exports_and_exact_client_security_profile(self):
-        for filename in ('realm-export.json', 'realm-export-prod.json'):
-            realm = json.loads((setup.ROOT / 'infra/keycloak' / filename).read_text())
-            for desired in MANIFEST['clients']:
-                client = next(c for c in realm['clients'] if c['clientId'] == desired['clientId'])
-                self.assertEqual(client, desired)
+    def test_fixture_has_the_public_client_security_profile(self):
+        for fixture in ('sample-public-client.json', 'sample-public-client-test.json'):
+            for client in json.loads((FIXTURES / fixture).read_text())['clients']:
                 self.assertTrue(client['publicClient'])
                 self.assertTrue(client['standardFlowEnabled'])
                 for key in ('implicitFlowEnabled', 'directAccessGrantsEnabled', 'serviceAccountsEnabled', 'fullScopeAllowed', 'frontchannelLogout'):
@@ -135,13 +134,13 @@ class ClientContracts(unittest.TestCase):
         api = FakeKeycloak()
         with tempfile.TemporaryDirectory() as tmp:
             setup.apply_plan(api, setup.build_plan(api, MANIFEST), Path(tmp) / 'create.json')
-            item = api.clients['digital-timesheets']
+            item = api.clients['sample-public-app']
             item['client']['attributes']['operator.note'] = 'keep'
             item['client']['attributes']['access.token.lifespan'] = '999'
             item['client']['implicitFlowEnabled'] = True
             item['mappers'][0]['config'] = {'access.token.claim': 'false'}
             setup.apply_plan(api, setup.build_plan(api, MANIFEST), Path(tmp) / 'repair.json')
-        actual = api.clients['digital-timesheets']['client']
+        actual = api.clients['sample-public-app']['client']
         self.assertEqual(actual['attributes']['operator.note'], 'keep')
         self.assertNotIn('access.token.lifespan', actual['attributes'])
         self.assertFalse(actual['implicitFlowEnabled'])
