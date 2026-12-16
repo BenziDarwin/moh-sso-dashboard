@@ -52,7 +52,6 @@ export default {
         'docs/identity-environments',
         'docs/cross-application-sso',
         'docs/external-app-header',
-        'docs/keycloak-digital-timesheets',
         'docs/templates/application-onboarding-record',
         'docs/images/platform-onboarding/README',
       ],

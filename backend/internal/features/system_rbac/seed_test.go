@@ -298,9 +298,9 @@ func TestNormalizeSystemBehaviorMapsLegacyPortalPaths(t *testing.T) {
 	}
 }
 
-// CLIMS and POES are registered only from their imported manifests, never by
-// the startup seed, so deleting or changing them in the portal is not undone at
-// the next start.
+// CLIMS, POES and Digital Timesheets are registered only from their imported
+// manifests, never by the startup seed, so deleting or changing them in the
+// portal is not undone at the next start.
 func TestConfiguredSeedDoesNotRegisterManifestApplications(t *testing.T) {
 	seed, err := LoadSeedFile("../../../config/system-rbac.seed.yaml")
 	if err != nil {
@@ -309,7 +309,7 @@ func TestConfiguredSeedDoesNotRegisterManifestApplications(t *testing.T) {
 	if err := ValidateSeed(seed); err != nil {
 		t.Fatal(err)
 	}
-	manifestOnly := map[string]bool{"clims": true, "poesgo": true}
+	manifestOnly := map[string]bool{"clims": true, "poesgo": true, "digital-timesheets": true}
 	for _, system := range seed.Systems {
 		if manifestOnly[system.ClientID] {
 			t.Errorf("the seed must not register %s; it comes from its application manifest", system.ClientID)

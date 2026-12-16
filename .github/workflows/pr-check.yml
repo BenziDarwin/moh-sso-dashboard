@@ -255,8 +255,8 @@ jobs:
         run: |
           python3 infra/scripts/test-bootstrap-keycloak-realms.py
           python3 infra/scripts/test-keycloak-environments.py
-          python3 infra/scripts/test-digital-timesheets.py
-          python3 infra/scripts/test-digital-timesheets-runtime.py
+          python3 infra/scripts/test-keycloak-client-provisioning.py
+          python3 infra/scripts/test-keycloak-client-provisioning-runtime.py
 
       - name: Backend version consistency
         working-directory: backend

@@ -49,7 +49,7 @@ def render(environment, portal_url, api_url):
             attrs['pkce.code.challenge.method'] = 'S256'
             attrs['post.logout.redirect.uris'] = portal_url.rstrip('/')
     # The external applications are onboarded independently for each environment.
-    external = {'digital-timesheets', 'digital-timesheets-test', 'datawarehouse-report-browser'}
+    external = {'datawarehouse-report-browser'}
     realm['clients'] = [c for c in realm['clients'] if c['clientId'] not in external]
     def scrub(value):
         if isinstance(value, dict):
