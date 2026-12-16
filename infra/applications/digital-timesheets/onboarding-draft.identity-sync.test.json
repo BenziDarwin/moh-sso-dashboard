@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "clientId": "digital-timesheets-test-identity-sync",
+  "name": "digital-timesheets-test identity sync",
+  "description": "MoH SSO Dashboard reconciler: lists digital-timesheets-test accounts, records Keycloak identity links and ends sessions",
+  "owner": "MoH SSO Dashboard",
+  "supportEmail": "admin@moh.go.ug",
+  "profile": "service",
+  "environment": "test",
+  "rootUrl": "",
+  "redirectUris": [],
+  "logoutUris": [],
+  "webOrigins": [],
+  "launcher": false
+}

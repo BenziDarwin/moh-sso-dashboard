@@ -2,14 +2,14 @@
   "version": 1,
   "clientId": "digital-timesheets",
   "name": "Health Workforce Portal",
-  "description": "Digital timesheets and clinical training. Public client (PKCE S256): the Timesheet application signs users in with scope openid profile email; roles stay in the application.",
+  "description": "Digital timesheets and clinical training. Confidential client (code flow, PKCE S256): holds the digital-timesheets_access and identity_sync roles. The Timesheet server signs in only accounts linked by identity sync.",
   "owner": "Health Workforce Portal team",
   "supportEmail": "admin@moh.go.ug",
-  "profile": "public-web",
+  "profile": "confidential-web",
   "environment": "production",
   "rootUrl": "https://timesheet.health.go.ug",
   "redirectUris": [
-    "https://timesheet.health.go.ug/auth/sso"
+    "https://timesheet.health.go.ug/auth/sso/callback"
   ],
   "logoutUris": [
     "https://timesheet.health.go.ug/login"
