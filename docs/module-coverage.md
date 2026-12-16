@@ -42,28 +42,28 @@ The shell is built from the checkout. This table covers every publishable applic
 
 | Package | Kind | Stage | Production version | Backend features |
 | --- | --- | --- | --- | --- |
-| @moh-sso/announcements | application | published | 1.27.3 | announcements |
-| @moh-sso/api | shared | published | 1.28.3 | frontend/shared or external integration |
-| @moh-sso/audit | application | published | 1.27.3 | audit |
-| @moh-sso/auth | shared | published | 1.28.3 | auth, authsession |
-| @moh-sso/clients | application | published | 1.27.3 | clients, rbac |
-| @moh-sso/config | shared | published | 1.28.3 | frontend/shared or external integration |
-| @moh-sso/data-validation | application | published | 1.27.3 | data_quality |
-| @moh-sso/data-visualizer | application | published | 1.27.3 | visualiser |
-| @moh-sso/documents | application | published | 1.27.3 | documents, document_templates, storage_locations |
-| @moh-sso/e-services | application | published | 1.27.3 | clients, rbac |
-| @moh-sso/email | application | published | 1.27.3 | email |
-| @moh-sso/extensions | shared | published | 1.28.3 | frontend/shared or external integration |
-| @moh-sso/framework | shared | published | 1.28.3 | frontend/shared or external integration |
-| @moh-sso/issue-tracker | application | published | 1.27.3 | data_quality |
-| @moh-sso/microfrontend | shared | published | 1.28.3 | frontend/shared or external integration |
-| @moh-sso/rbac | application | published | 1.27.3 | rbac, health_context |
-| @moh-sso/report-browser | application | published | 1.27.3 | frontend/shared or external integration |
-| @moh-sso/report-scheduler | application | published | 0.28.3 | report_scheduler |
-| @moh-sso/state | shared | published | 1.28.3 | frontend/shared or external integration |
-| @moh-sso/surveillance | application | published | 1.27.3 | surveillance, geojson |
-| @moh-sso/types | shared | published | 1.28.3 | frontend/shared or external integration |
-| @moh-sso/ui | shared | published | 1.28.3 | frontend/shared or external integration |
-| @moh-sso/users | application | published | 1.27.3 | users |
-| @moh-sso/utilities | application | published | 1.27.3 | frontend/shared or external integration |
-| @moh-sso/utils | shared | published | 1.28.3 | frontend/shared or external integration |
+| @moh-sso/announcements | application | published | 1.27.4 | announcements |
+| @moh-sso/api | shared | published | 1.28.4 | frontend/shared or external integration |
+| @moh-sso/audit | application | published | 1.27.4 | audit |
+| @moh-sso/auth | shared | published | 1.28.4 | auth, authsession |
+| @moh-sso/clients | application | published | 1.27.4 | clients, rbac |
+| @moh-sso/config | shared | published | 1.28.4 | frontend/shared or external integration |
+| @moh-sso/data-validation | application | published | 1.27.4 | data_quality |
+| @moh-sso/data-visualizer | application | published | 1.27.4 | visualiser |
+| @moh-sso/documents | application | published | 1.27.4 | documents, document_templates, storage_locations |
+| @moh-sso/e-services | application | published | 1.27.4 | clients, rbac |
+| @moh-sso/email | application | published | 1.27.4 | email |
+| @moh-sso/extensions | shared | published | 1.28.4 | frontend/shared or external integration |
+| @moh-sso/framework | shared | published | 1.28.4 | frontend/shared or external integration |
+| @moh-sso/issue-tracker | application | published | 1.27.4 | data_quality |
+| @moh-sso/microfrontend | shared | published | 1.28.4 | frontend/shared or external integration |
+| @moh-sso/rbac | application | published | 1.27.4 | rbac, health_context |
+| @moh-sso/report-browser | application | published | 1.27.4 | frontend/shared or external integration |
+| @moh-sso/report-scheduler | application | published | 0.28.4 | report_scheduler |
+| @moh-sso/state | shared | published | 1.28.4 | frontend/shared or external integration |
+| @moh-sso/surveillance | application | published | 1.27.4 | surveillance, geojson |
+| @moh-sso/types | shared | published | 1.28.4 | frontend/shared or external integration |
+| @moh-sso/ui | shared | published | 1.28.4 | frontend/shared or external integration |
+| @moh-sso/users | application | published | 1.27.4 | users |
+| @moh-sso/utilities | application | published | 1.27.4 | frontend/shared or external integration |
+| @moh-sso/utils | shared | published | 1.28.4 | frontend/shared or external integration |
