@@ -51,7 +51,7 @@ test("one portal sign-in opens CLIMS and POES in the right local accounts with t
   // CLIMS tile: Keycloak SSO (no second login), handoff, the account's role home.
   const clims = await launchTile(context, page, "CLIMS");
   await clims.popup.waitForURL(`${CLIMS}/moh`, { timeout: 60_000 });
-  await expect(clims.popup.getByRole("heading", { name: "MOH dashboard" })).toBeVisible();
+  await expect(clims.popup.getByRole("heading", { name: "Reports and analytics" })).toBeVisible();
   // The account menu names the local CLIMS account and its existing role.
   await expect(clims.popup.getByRole("button", { name: /Both Apps.*moh.*account menu/s })).toBeVisible();
   const climsSession = await clims.popup.evaluate(() => JSON.parse(localStorage.getItem("clims.session")));

@@ -366,11 +366,9 @@ services:
       POSTGRES_PASSWORD: e2e-fake-poes-db-password
     tmpfs: ["/var/lib/postgresql"]
     volumes:
-      # Synthetic base schema, then POES's own migrations, then synthetic accounts.
-      - ./seed/poes-01-base-schema.sql:/docker-entrypoint-initdb.d/01-base-schema.sql:ro
-      - ${POES_REPO:?set POES_REPO to the poesGo checkout}/infra/database/migrations/000002_user_oidc_identities.up.sql:/docker-entrypoint-initdb.d/02-user-oidc-identities.sql:ro
-      - ${POES_REPO:?set POES_REPO to the poesGo checkout}/infra/database/migrations/000003_user_session_versions.up.sql:/docker-entrypoint-initdb.d/03-user-session-versions.sql:ro
-      - ./seed/poes-04-seed.sql:/docker-entrypoint-initdb.d/04-seed.sql:ro
+      # POES's own baseline (the legacy MySQL-dump schema, no data). Its
+      # migrations run next in poes-migrate, then poes-seed adds the accounts.
+      - ${POES_REPO:?set POES_REPO to the poesGo checkout}/infra/database/seed/001_baseline_schema.sql:/docker-entrypoint-initdb.d/01-baseline-schema.sql:ro
     networks: [poes_net]
     healthcheck:
       test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
@@ -378,11 +376,49 @@ services:
       timeout: 3s
       retries: 30
 
-  poes-backend:
+  # Every POES migration, with POES's own migrate command from the backend image.
+  poes-migrate:
+    image: idsync-e2e-poes-backend:local
+    logging: *logging
+    entrypoint: [/usr/local/bin/migrate]
+    command: [up]
+    read_only: true
+    environment:
+      JWT_SECRET: e2e-fake-poes-jwt-secret-0123456789abcdef
+      POSTGRES_HOST: poes-postgres
+      POSTGRES_DB: poesgo_e2e
+      POSTGRES_USER: poesgo_e2e
+      POSTGRES_PASSWORD: e2e-fake-poes-db-password
+    networks: [poes_net]
+    depends_on:
+      poes-postgres: { condition: service_healthy }
+      poes-backend-image: { condition: service_completed_successfully }
+
+  # Builds the POES image once for poes-migrate and poes-backend.
+  poes-backend-image:
     image: idsync-e2e-poes-backend:local
     build:
       context: ${POES_REPO:?set POES_REPO to the poesGo checkout}/backend
       dockerfile: ../infra/docker/backend/Dockerfile.prod
+    logging: *logging
+    entrypoint: ["true"]
+    networks: [poes_net]
+
+  # Synthetic accounts, once the migrations have made their tables.
+  poes-seed:
+    image: postgres:18-alpine
+    logging: *logging
+    command: [psql, -v, ON_ERROR_STOP=1, -h, poes-postgres, -U, poesgo_e2e, -d, poesgo_e2e, -f, /seed/poes-04-seed.sql]
+    environment:
+      PGPASSWORD: e2e-fake-poes-db-password
+    volumes:
+      - ./seed/poes-04-seed.sql:/seed/poes-04-seed.sql:ro
+    networks: [poes_net]
+    depends_on:
+      poes-migrate: { condition: service_completed_successfully }
+
+  poes-backend:
+    image: idsync-e2e-poes-backend:local
     logging: *logging
     init: true
     read_only: true
@@ -407,7 +443,7 @@ services:
       - e2e_ca:/e2e-ca:ro
     networks: [edge, poes_net]
     depends_on:
-      poes-postgres: { condition: service_healthy }
+      poes-seed: { condition: service_completed_successfully }
       keycloak: { condition: service_healthy }
       ca-export: { condition: service_completed_successfully }
     healthcheck:

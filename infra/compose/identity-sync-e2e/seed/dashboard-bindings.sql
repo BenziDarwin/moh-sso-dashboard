@@ -25,6 +25,17 @@ UPDATE ihp_systems SET launch_url = CASE client_id
     updated_at = now()
 WHERE client_id IN ('clims', 'poesgo');
 
+-- POES is registered from its application manifest, so it starts in the
+-- 'registered' lifecycle state, disabled. Make it active the way an approved
+-- lifecycle transition does (POST /rbac/systems/poesgo/lifecycle): the status,
+-- enabled, and a system.lifecycle.changed audit event.
+INSERT INTO ihp_rbac_audit_events (actor_user_id, action, resource_type, resource_id, system_client_id, details)
+SELECT 'e2e-seed', 'system.lifecycle.changed', 'system', id::text, client_id,
+       jsonb_build_object('from', lifecycle_status, 'to', 'active', 'outcome', 'accepted', 'reason', 'identity-sync e2e seed')
+FROM ihp_systems WHERE client_id IN ('clims', 'poesgo') AND lifecycle_status <> 'active';
+UPDATE ihp_systems SET lifecycle_status = 'active', enabled = TRUE, updated_at = now()
+WHERE client_id IN ('clims', 'poesgo') AND lifecycle_status <> 'active';
+
 INSERT INTO ihp_rbac_audit_events (actor_user_id, action, resource_type, resource_id, system_client_id, details)
 SELECT 'e2e-seed', 'system.updated', 'system', client_id, client_id,
        jsonb_build_object('launchUrl', launch_url, 'reason', 'identity-sync e2e seed')
@@ -32,4 +43,4 @@ FROM ihp_systems WHERE client_id IN ('clims', 'poesgo');
 COMMIT;
 
 SELECT application_client_id, oauth_client_id, enabled FROM ihp_application_identities ORDER BY 1;
-SELECT client_id, launch_url FROM ihp_systems WHERE client_id IN ('clims', 'poesgo') ORDER BY 1;
+SELECT client_id, launch_url, lifecycle_status, enabled FROM ihp_systems WHERE client_id IN ('clims', 'poesgo') ORDER BY 1;
