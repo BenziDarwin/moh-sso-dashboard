@@ -1,5 +1,5 @@
-# Partners Portal on a local portal (ENVIRONMENT=development), loading the
-# published package from jsDelivr: for trying the portal's hosted-module support
+# Partners Portal on a local portal (ENVIRONMENT=development) at
+# http://localhost:3000, loading the published package from jsDelivr: for trying the portal's hosted-module support
 # (the rail's extension section, the launcher, access roles) without the
 # partners-portal repository. Screens only: there is no partners API, so pages
 # that load data show errors. To work on the module itself, use development.yaml.
@@ -26,8 +26,11 @@ spec:
     entryUrl: https://cdn.jsdelivr.net/npm/@moh-sso/partners-portal@1.0.3/dist/single-spa.js
     config:
       assetsBaseUrl: https://cdn.jsdelivr.net/npm/@moh-sso/partners-portal@1.0.3/dist
-      keycloakUrl: https://localhost:8443
-      keycloakRealm: moh-dev
+      # The dev stack's Keycloak and realm (infra/env/dev.env.example). With a
+      # moh-dev realm or local HTTPS, change these to match KEYCLOAK_EXTERNAL_URL
+      # and KEYCLOAK_REALM in infra/env/dev.env.
+      keycloakUrl: http://localhost:8081
+      keycloakRealm: moh-realm
       keycloakClientId: partners
   access:
     roles: [partners_portal_access]

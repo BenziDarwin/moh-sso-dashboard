@@ -9,8 +9,8 @@
   "environment": "production",
   "rootUrl": "https://portals.health.go.ug/apps/extensions/partners",
   "redirectUris": [
-    "https://portals.health.go.ug/silent-check-sso.html",
-    "https://portals.health.go.ug/apps/extensions/partners"
+    "https://portals.health.go.ug/apps/extensions/partners",
+    "https://portals.health.go.ug/silent-check-sso.html"
   ],
   "logoutUris": ["https://portals.health.go.ug/"],
   "webOrigins": ["https://portals.health.go.ug"],

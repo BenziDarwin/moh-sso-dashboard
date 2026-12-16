@@ -11,7 +11,7 @@ loads the module from its entry URL at `/apps/extensions/partners`.
 | [`development.yaml`](development.yaml) | The manifest for a local portal, with the module and its API on the developer's machine. |
 | [`development-cdn.yaml`](development-cdn.yaml) | The manifest for a local portal with the published module from jsDelivr, to try it without the partners-portal repository (screens only). |
 | [`onboarding-draft.production.json`](onboarding-draft.production.json) | Creates the `partners` Keycloak client through **Admin → Clients → Onboard application → Import a draft**. |
-| [`onboarding-draft.development.json`](onboarding-draft.development.json) | The same for a local portal at `http://localhost:5173`. |
+| [`onboarding-draft.development.json`](onboarding-draft.development.json) | The same for a local portal at `http://localhost:3000`. |
 
 The portal entry and Keycloak client are named `partners`. The first production
 entry, `partners-portal`, was retired on 2026-12-12. Retirement is permanent and
@@ -56,21 +56,41 @@ redirect URIs, and onboarding then failed because the client already existed. If
 **Admin → Clients** shows `partners` as *Confidential*, delete that client first,
 then follow step 1. Later releases leave the client to onboarding.
 
-1. **Create the Keycloak client from the portal.**
+Each step says which system it changes: **Keycloak** (the client, its roles and
+who holds them) or the **portal** (the application entry, its review and access
+roles). Some portal screens change Keycloak for you. The role
+`partners_portal_access` must exist in **both**, and the manifest import creates
+only the portal's copy, so **don't skip step 1b**. Why, and how to check each
+side: [Keycloak or portal: where each onboarding step happens](../../../docs/onboarding-keycloak-and-portal.md).
+
+1. **Keycloak: create the client, its role, and enable it** (from the portal).
+
+   **a. Create the client.**
    - Open **Admin → Clients → Onboard application**.
    - Under **Import a draft from another environment**, choose
      [`onboarding-draft.production.json`](onboarding-draft.production.json).
      It fills in a public client with PKCE (S256) and these exact URLs:
-     - redirect URIs: the portal's silent sign-in page and the module's home;
+     - redirect URIs: the module's home and the portal's silent sign-in page.
+       Keep them in that order: portal releases up to 1.27.6 compare them in
+       the order Keycloak returns them, and fail the other way round (see
+       [Troubleshooting](#troubleshooting));
      - logout URI: the portal;
      - web origin: the portal.
 
      Leave **Register an external portal launcher entry** off: the manifest
      creates the portal entry in step 3.
-   - Continue to **Review**, confirm the URLs and apply.
-   - Under **Configure client roles**, add `partners_portal_access`.
-   - Enable the client from **Clients**.
-2. **Check the module against production:**
+   - Continue to **Review**, confirm the URLs and apply. The result says
+     *Provisioned and verified. Client is disabled*.
+
+   **b. Create the client role. Required, despite the label.**
+   - On the result screen expand **Configure client roles (optional)**, or later
+     open **Admin → Clients → `partners` → Client roles**.
+   - **Add role**, name `partners_portal_access` (exactly), a description such as
+     *Opens the Partners Portal*, save.
+   - Check it is listed. Without it, step 5 fails and no one sees the tile.
+
+   **c. Enable the client.** **Admin → Clients**, switch on `partners`.
+2. **Check the module against production** (no system changes):
 
    ```sh
    make module-check \
@@ -78,15 +98,37 @@ then follow step 1. Later releases leave the client to onboarding.
      PORTAL=https://portals.health.go.ug MOUNT=1
    ```
 
-   Version 1.0.3 passes, mounts and unmounts.
-3. **Import the manifest.** In the portal, open **Admin → Systems → Import manifest**
+   Version 1.0.3 loads its shared imports from the portal, mounts and unmounts.
+   The check still reports one problem and one warning, both in the package, not
+   in these files:
+   - **CSS that would restyle the portal.** The package's stylesheet has global
+     rules (`*`, `ag-grid`, `body.evd-map-expanded`, …). The shell still loads the
+     module, but while it is open those rules can change the portal's own pages.
+     The fix is in the partners-portal repository: scope the rules under the
+     module's root class and build with `hostedModuleConfig` from
+     `@moh-sso/framework/vite`.
+   - **`assets/leaflet.css` returns 404.** The module refers to it but the package
+     doesn't ship it, so maps may render without Leaflet's styles.
+3. **Portal: import the manifest.** Open **Admin → Systems → Import manifest**
    and paste `production.yaml`. The preview should show **Proposed create** for
-   `partners`, with `partners_portal_access` as the access role.
-4. **Review the application** through configured → validated → approved → active.
-5. **Grant access.** Give users or groups the `partners_portal_access` role on the
-   `partners` client. The module still applies its own permissions to each
-   page.
-6. **Open** `https://portals.health.go.ug/apps/extensions/partners`.
+   `partners`, with `partners_portal_access` as the access role and under
+   **Local role definitions to create**: that is the portal's copy, not the
+   Keycloak role from step 1b.
+4. **Portal: review the application.** On **Admin → RBAC**, select `partners`. An
+   import leaves it *registered*; in **Application lifecycle** take it through
+   configured → validated → approved → active, one step at a time. Approving and
+   activating need the RBAC roles-write permission as well as RBAC write.
+   Validation doesn't check Keycloak, so it passes even if step 1b was skipped.
+5. **Keycloak: grant access.** **Admin → Users →** user **→ Roles and access →
+   Application roles**, expand *Partners Portal*, tick `partners_portal_access`,
+   save. The list shows only active applications, so do this after step 4.
+   Saving writes to Keycloak and fails if the role from step 1b doesn't exist.
+   For many users grant it to a group. Users who hold the realm role `user` (the
+   default) need nothing else; otherwise map `portal:access`, `systems:read` and
+   `systems:launch` to the role on **Admin → RBAC → System Roles** (portal).
+   The module still applies its own permissions to each page.
+6. **Check.** The user signs out and in again, the Partners tile appears, and
+   `https://portals.health.go.ug/apps/extensions/partners` opens.
 
 ## Sign-in fallback
 
@@ -102,7 +144,8 @@ the client.
 
 - **New module version:** change `1.0.3` in `entryUrl`, `assetsBaseUrl` and
   `metadata.version`, run `make module-check` on the new URL, then suspend the
-  application, import the manifest and take it through review again.
+  application, import the manifest and take it through review again
+  (suspended → configured → validated → approved → active).
 - **Other manifest changes** (API URL, realm, roles, navigation) follow the same
   suspend, import and review steps.
 - **No portal release is needed** for either.
@@ -115,10 +158,50 @@ the client.
 2. Run its API on port 7088.
 3. In the local portal, onboard the client from
    [`onboarding-draft.development.json`](onboarding-draft.development.json), as in
-   step 1 of the checklist. If your local portal does not run at
-   `http://localhost:5173`, change the four addresses in the draft first. Add the
-   role `partners_portal_access` and assign it to your test user.
+   step 1 of the checklist. It expects the portal at `http://localhost:3000`, as
+   the dev stack runs it; otherwise change the four addresses in the draft first.
+   Add the role `partners_portal_access` and assign it to your test user.
 4. Import [`development.yaml`](development.yaml) into the local portal and activate it.
+   Its `keycloakUrl` and `keycloakRealm` are the dev example's
+   (`http://localhost:8081`, `moh-realm`). If your `infra/env/dev.env` uses
+   another Keycloak address or the `moh-dev` realm, change them to match
+   `KEYCLOAK_EXTERNAL_URL` and `KEYCLOAK_REALM`, or the module can't sign in.
 
 This replaces wiring the package into the shell's build, as
 [#479](https://github.com/mohuganda/moh-sso-dashboard/pull/479) proposed.
+
+## Troubleshooting
+
+Each entry below was reproduced against a disposable portal and Keycloak built
+from the portal's release code, in production mode with the production realm
+export, and in development mode.
+
+### Onboarding
+
+When onboarding stops at **Apply** with *Provisioning did not complete*, the
+portal backend logs the reason on a line starting `[CLIENT ONBOARDING]`, and the
+`client.onboarding_failed` audit event records it (from the release after
+1.27.6; earlier releases log nothing).
+
+| What you see | Cause | What to do |
+| --- | --- | --- |
+| **Apply:** *Provisioning did not complete. The client remains disabled; review its draft and retry.* Retrying fails the same way. | Releases up to 1.27.6 compare the redirect URIs in the order Keycloak returns them, and Keycloak reorders them. With the redirect URIs the other way round, Keycloak returns them reversed and verification fails. The log says `client security verification failed … redirects=false`. | Use the draft as it is in this folder (module home first). It also repairs a client left behind by a failed attempt: preview shows **update**, and apply succeeds. Later releases accept any order. |
+| **Apply:** *Provisioning did not complete* and the log says `required client scope is missing: email` (or `profile`). | The realm has no `email` or `profile` client scope. Onboarding assigns both. | Create the missing client scope in Keycloak (**Client scopes**), then apply again. |
+| **Preview:** *select this deployment's environment before reviewing* | The draft's `environment` isn't this portal's, for example the development draft on production. | Use the draft for this environment. |
+| **Preview:** *URLs must be absolute HTTP(S) URLs without wildcards, credentials or fragments* | A redirect, logout or origin URL has `*`, `#…` or `user@`, or is relative. Plain `http://` is accepted only for loopback addresses on development and test portals. | List each exact URL. |
+| **Apply:** *Configuration changed; preview and review it again* | The draft changed after preview, or the review is stale. | Preview again, then apply. |
+| **Preview** shows **update** instead of **create** | A `partners` client already exists in the realm: an earlier attempt, or a confidential client created by a backend restart on releases up to 1.23.0. | A disabled client left by a failed attempt is updated in place. Delete a *Confidential* `partners` client first (see the checklist). |
+| The Partners Portal tile doesn't appear | The user doesn't hold `partners_portal_access` on the `partners` client in Keycloak, the client is disabled, or the application isn't *active*. The portal's own copy of the role isn't enough. | Add the client role (Keycloak, step 1b), enable the client (Keycloak, 1c), activate the application (portal, step 4), and grant the role (Keycloak, step 5). The user then signs in again. |
+| Saving the user's access fails with *Unable to update user access* | The Keycloak client role `partners_portal_access` doesn't exist (step 1b skipped). | Create it on **Admin → Clients → `partners` → Client roles**, then save again. |
+| Partners isn't listed under the user's **Application roles** | The application isn't *active* in the portal. | Finish step 4. |
+
+### Manifest import
+
+| What you see | Cause | What to do |
+| --- | --- | --- |
+| *suspend the existing application before changing its manifest; retired applications cannot be updated* | The application is active and the manifest changed. | Suspend it, import, then review again. Importing an unchanged manifest does nothing and needs no review. |
+| *invalid application lifecycle transition; reload the application* | A review step was skipped. After an import the application is *registered* (or still *suspended*), and the next step is *configured*. | Go one step at a time: configured → validated → approved → active. |
+| *microfrontend requires a unique scoped appName and route /apps/extensions/<metadata.id>* | `launch.appName` is in the `@moh-sso` scope, the route isn't `/apps/extensions/partners`, or another application uses the same name or route. The retired `partners-portal` entry keeps its id, route and name. | Keep `appName: "@moh-extensions/partners"` and `route: /apps/extensions/partners`. |
+| *launch.entryUrl: HTTPS is required, with loopback HTTP allowed for development and test* | An `http://` entry URL on production. | Use the `https://` jsDelivr URL, or your own HTTPS host. |
+| *manifest environment must match this deployment* | `spec.environment` isn't this portal's, for example `development.yaml` on production. | Import `production.yaml` on production. |
+| The module opens but its pages show errors | `apiBaseUrl` isn't set yet (screens-only trial), or the partners API refuses the portal's origin or token. | See [Values to confirm](#values-to-confirm-with-the-partners-portal-team). |

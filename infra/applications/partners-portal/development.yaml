@@ -1,4 +1,5 @@
-# Partners Portal on a developer machine, for a local portal (ENVIRONMENT=development).
+# Partners Portal on a developer machine, for a local portal (ENVIRONMENT=development)
+# at http://localhost:3000.
 # Serve the module's dist/ with CORS on port 4116 (for example `vite preview`)
 # from the partners-portal repository, and its API on port 7088.
 apiVersion: portal.moh.go.ug/v1alpha1
@@ -27,8 +28,11 @@ spec:
     config:
       apiBaseUrl: http://localhost:7088
       assetsBaseUrl: http://localhost:4116
-      keycloakUrl: https://localhost:8443
-      keycloakRealm: moh-dev
+      # The dev stack's Keycloak and realm (infra/env/dev.env.example). With a
+      # moh-dev realm or local HTTPS, change these to match KEYCLOAK_EXTERNAL_URL
+      # and KEYCLOAK_REALM in infra/env/dev.env.
+      keycloakUrl: http://localhost:8081
+      keycloakRealm: moh-realm
       keycloakClientId: partners
   access:
     roles: [partners_portal_access]

@@ -18,7 +18,9 @@ func TestOnboardingKeycloakRuntime(t *testing.T) {
 			spec := OnboardingSpec{Version: 1, ClientID: "runtime-" + profile, Name: "Runtime fixture", Owner: "Test team", SupportEmail: "fixture@example.invalid", Profile: profile, Environment: "production"}
 			if profile != "service" {
 				spec.RootURL = "https://app.example.invalid"
-				spec.RedirectURIs = []string{spec.RootURL + "/callback"}
+				// Two redirect URIs in an order Keycloak does not keep: it stores them as a
+				// set, and verification must not depend on the order it returns them in.
+				spec.RedirectURIs = []string{spec.RootURL + "/silent-check-sso.html", spec.RootURL + "/apps/extensions/partners"}
 				spec.LogoutURIs = []string{spec.RootURL + "/login", spec.RootURL + "/signed-out"}
 				spec.WebOrigins = []string{spec.RootURL}
 			}
