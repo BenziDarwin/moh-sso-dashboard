@@ -7,12 +7,12 @@
   "supportEmail": "partners-portal@example.org",
   "profile": "public-web",
   "environment": "development",
-  "rootUrl": "http://localhost:5173/apps/extensions/partners",
+  "rootUrl": "http://localhost:3000/apps/extensions/partners",
   "redirectUris": [
-    "http://localhost:5173/silent-check-sso.html",
-    "http://localhost:5173/apps/extensions/partners"
+    "http://localhost:3000/apps/extensions/partners",
+    "http://localhost:3000/silent-check-sso.html"
   ],
-  "logoutUris": ["http://localhost:5173/"],
-  "webOrigins": ["http://localhost:5173"],
+  "logoutUris": ["http://localhost:3000/"],
+  "webOrigins": ["http://localhost:3000"],
   "launcher": false
 }
