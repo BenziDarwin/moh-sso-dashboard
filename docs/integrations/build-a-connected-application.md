@@ -77,6 +77,9 @@ your application. You pick the OIDC library (Timesheets uses
 
 For an application that isn't written in Go, see [section 9](#9-not-written-in-go).
 
+To see each flow step by step, with what core does and what you do at each
+step, read [What core does: every flow](core-flows.md).
+
 ## 3. Agree the names first
 
 Every name derives from your Keycloak client ID, written `<app>` below (for
@@ -426,6 +429,7 @@ Use a maintained OIDC library and copy the check order exactly.
 
 | Page | For |
 | --- | --- |
+| [What core does: every flow](core-flows.md) | Every flow step by step: sign-in, sync, revoke and logout, probe, platform client, conformance |
 | [Portal sign-in and back-channel logout](app-sign-in.md) | `appauth/signin` and `appauth/backchannel` in detail |
 | [Identity-sync adapter and conformance suite](identity-sync-adapter.md) | `identitysync/adapter`, the store, the probe, running the suite |
 | [Identity-sync contract (v1.1)](identity-sync-contract.md) | The exact HTTP contract |

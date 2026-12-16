@@ -3,8 +3,9 @@
 :::info[New to connecting an application?]
 
 Start with [Build a connected application](build-a-connected-application.md),
-the step-by-step guide. This page is the reference for two of the packages it
-uses.
+the step-by-step guide. For every flow core implements, see
+[What core does: every flow](core-flows.md). This page is the reference for
+two of the packages.
 
 :::
 

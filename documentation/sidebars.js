@@ -88,6 +88,11 @@ export default {
             },
             {
               type: 'doc',
+              id: 'docs/integrations/core-flows',
+              label: 'What core does: every flow',
+            },
+            {
+              type: 'doc',
               id: 'docs/integrations/client-onboarding',
               label: 'Onboarding a client application',
             },

@@ -86,6 +86,9 @@ Application sign-in lives in `appauth`:
 
 See [the sign-in guide](../../docs/integrations/app-sign-in.md).
 
+Every flow these packages implement, step by step:
+[What core does for connected applications](../../docs/integrations/core-flows.md).
+
 Connecting a new application? Follow
 [Build a connected application](../../docs/integrations/build-a-connected-application.md),
 which uses all of these together.
