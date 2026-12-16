@@ -1,117 +1,117 @@
 {
-  "generatedAt": "2026-12-15T19:22:38.812Z",
+  "generatedAt": "2026-12-16T13:23:59.665Z",
   "service": {
     "name": "moh-sso-dashboard-frontend",
-    "version": "1.27.3",
+    "version": "1.27.4",
     "commit": "none",
     "buildTime": "unknown"
   },
   "apps": {
     "announcements": {
       "name": "@moh-sso/announcements",
-      "version": "1.27.3"
+      "version": "1.27.4"
     },
     "audit": {
       "name": "@moh-sso/audit",
-      "version": "1.27.3"
+      "version": "1.27.4"
     },
     "clients": {
       "name": "@moh-sso/clients",
-      "version": "1.27.3"
+      "version": "1.27.4"
     },
     "data-validation": {
       "name": "@moh-sso/data-validation",
-      "version": "1.27.3"
+      "version": "1.27.4"
     },
     "data-visualizer": {
       "name": "@moh-sso/data-visualizer",
-      "version": "1.27.3"
+      "version": "1.27.4"
     },
     "documents": {
       "name": "@moh-sso/documents",
-      "version": "1.27.3"
+      "version": "1.27.4"
     },
     "e-services": {
       "name": "@moh-sso/e-services",
-      "version": "1.27.3"
+      "version": "1.27.4"
     },
     "email": {
       "name": "@moh-sso/email",
-      "version": "1.27.3"
+      "version": "1.27.4"
     },
     "issue-tracker": {
       "name": "@moh-sso/issue-tracker",
-      "version": "1.27.3"
+      "version": "1.27.4"
     },
     "rbac": {
       "name": "@moh-sso/rbac",
-      "version": "1.27.3"
+      "version": "1.27.4"
     },
     "report-browser": {
       "name": "@moh-sso/report-browser",
-      "version": "1.27.3"
+      "version": "1.27.4"
     },
     "report-scheduler": {
       "name": "@moh-sso/report-scheduler",
-      "version": "0.28.3"
+      "version": "0.28.4"
     },
     "shell": {
       "name": "@moh-sso/shell",
-      "version": "1.27.3"
+      "version": "1.27.4"
     },
     "surveillance": {
       "name": "@moh-sso/surveillance",
-      "version": "1.27.3"
+      "version": "1.27.4"
     },
     "users": {
       "name": "@moh-sso/users",
-      "version": "1.27.3"
+      "version": "1.27.4"
     },
     "utilities": {
       "name": "@moh-sso/utilities",
-      "version": "1.27.3"
+      "version": "1.27.4"
     }
   },
   "packages": {
     "api": {
       "name": "@moh-sso/api",
-      "version": "1.28.3"
+      "version": "1.28.4"
     },
     "auth": {
       "name": "@moh-sso/auth",
-      "version": "1.28.3"
+      "version": "1.28.4"
     },
     "config": {
       "name": "@moh-sso/config",
-      "version": "1.28.3"
+      "version": "1.28.4"
     },
     "extensions": {
       "name": "@moh-sso/extensions",
-      "version": "1.28.3"
+      "version": "1.28.4"
     },
     "framework": {
       "name": "@moh-sso/framework",
-      "version": "1.28.3"
+      "version": "1.28.4"
     },
     "microfrontend": {
       "name": "@moh-sso/microfrontend",
-      "version": "1.28.3"
+      "version": "1.28.4"
     },
     "state": {
       "name": "@moh-sso/state",
-      "version": "1.28.3"
+      "version": "1.28.4"
     },
     "types": {
       "name": "@moh-sso/types",
-      "version": "1.28.3"
+      "version": "1.28.4"
     },
     "ui": {
       "name": "@moh-sso/ui",
-      "version": "1.28.3"
+      "version": "1.28.4"
     },
     "utils": {
       "name": "@moh-sso/utils",
-      "version": "1.28.3"
+      "version": "1.28.4"
     }
   }
 }

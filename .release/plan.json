@@ -1,7 +1,7 @@
 {
   "component": "both",
   "bump": "patch",
-  "sourceCommit": "97580c5322a3b4d04b8a0d39568c56200dcd3d0f",
-  "backendVersion": "1.27.5",
-  "frontendVersion": "1.27.3"
+  "sourceCommit": "2f001b17645abd3f39bf61edfc0ce26b0f16c368",
+  "backendVersion": "1.27.6",
+  "frontendVersion": "1.27.4"
 }

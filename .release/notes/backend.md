@@ -1,11 +1,10 @@
-# Backend 1.27.5
+# Backend 1.27.6
 
 <!-- scoped-source-changes -->
 ### Source changes
 
-Changes since `backend/v1.27.4`.
+Changes since `backend/v1.27.5`.
 
-- Add CLIMS and POES manifests and onboarding drafts (`ba3988c9`)
-- Register POES only from its application manifest (`4754c74a`)
-- Remove CLIMS from the Keycloak realm exports (`f55666a2`)
-- Register CLIMS only from its application manifest (`26532fc6`)
+- Merge pull request #559 from jabahum/chore/remove-timesheets-seed (`2f001b17`)
+- Create Digital Timesheets from onboarding drafts and a manifest (`a3e7fa8c`)
+- Register CLIMS only as a hosted module (`6e1804db`)
