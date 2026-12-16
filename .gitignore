@@ -33,3 +33,6 @@ frontend/test-results/
 
 # Deployment-specific portal customisation (infra/portal/README.md)
 infra/portal/portal-config.json
+
+# Throwaway Keycloak for app testing (infra/scripts/app-auth-lab.py)
+.app-auth-lab/

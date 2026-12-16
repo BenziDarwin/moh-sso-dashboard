@@ -7,7 +7,20 @@ dashboard's identity sync. It covers what the application team builds, what
 the Keycloak, portal and dashboard administrators configure, how to go live,
 and how to troubleshoot each stage.
 
-CLIMS is the reference implementation throughout. Its code is in the CLIMS
+:::tip[Developers: start with the build guide]
+
+**Build a Go application on the portal's core module. Don't hand-write
+sign-in, identity sync or logout.**
+[Build a connected application](build-a-connected-application.md) walks
+through it step by step, with Digital Timesheets as the example. This page
+covers the rest of onboarding: Keycloak, portal registration, linking people,
+go-live and operations. Section 3 also lists the rules core enforces, which a
+non-Go application must follow by hand.
+
+:::
+
+CLIMS was the first implementation, written by hand before core had sign-in and
+logout packages; its examples below still show the rules. Its code is in the CLIMS
 repository (`backend/internal/features/auth/sso.go` for sign-in,
 `identity_sync.go` for the dashboard API), with its own guide in
 `docs/sso-and-identity-sync.md` and runbook in `infra/sso/README.md`. POES
@@ -17,6 +30,8 @@ Related pages:
 
 | Page | Use it for |
 | --- | --- |
+| [Build a connected application](build-a-connected-application.md) | **Start here as a developer:** the step-by-step build on the core module |
+| [Portal sign-in and back-channel logout](app-sign-in.md) | Reference for the core `appauth` packages |
 | [Connected applications](connected-applications.md) | CLIMS and POES values side by side, registration commands |
 | [Platform API for application backends](platform-api.md) | Calling the portal from your backend: tokens, scopes, endpoints, errors |
 | [Connect a backend with the platform client](platform-client.md) | Install and use the Go client for shared services and current user access |
@@ -101,6 +116,20 @@ several places, and a mismatch is the most common onboarding fault.
 | Sync base URL | `<origin>/api/v1/internal/identity-sync` | as pattern | as pattern |
 
 ## 3. What the application team builds
+
+:::note
+
+In Go, the core module does everything in 3.1 and 3.3, and back-channel logout:
+- `appauth/signin`: sign-in, including the check order below;
+- `identitysync/adapter`: the identity-sync API;
+- `appauth/backchannel`: back-channel logout.
+
+You write only the parts marked *yours* in
+[Build a connected application](build-a-connected-application.md#2-what-core-gives-you-and-what-you-write).
+The subsections below are the rules themselves. Use them to understand what
+core checks, or to build a non-Go application.
+
+:::
 
 ### 3.1 Sign-in endpoints
 

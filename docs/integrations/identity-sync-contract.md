@@ -174,6 +174,10 @@ access in Keycloak takes effect:
 - Local sessions SHOULD be no longer than the agreed revocation window, or the
   application MUST implement `POST /sessions/revoke`.
 
+In Go, `backend/core/appauth/signin` enforces these requirements and
+`appauth/backchannel` handles Keycloak logout. See
+[Build a connected application](build-a-connected-application.md).
+
 ## Errors and retries
 
 The status codes above are normative. A JSON body
@@ -199,6 +203,10 @@ authorization refusals, pagination, idempotent linking, both conflict cases,
 session revocation, retry safety (repeated reads, and duplicate link and revoke
 requests sent at once), and the response headers and limits. Run it with synthetic
 accounts. Some checks create links.
+
+On a laptop, `infra/scripts/app-auth-lab.py` starts a Keycloak with every
+client and token the suite needs, and runs it
+([how](build-a-connected-application.md#5-test-it-on-your-laptop)).
 
 ## Appendix: Test-only session probe
 

@@ -6,6 +6,22 @@ stable within a minor version.
 
 ## v0.2.0 (unreleased)
 
+### Application sign-in
+
+- `appauth/signin`: the code flow values (`NewFlow`, with state, nonce and a
+  PKCE S256 verifier; `ParseFlow`; constant-time `MatchState`/`MatchNonce`),
+  `AuthorizationURL`, and `Gate.Admit`, which checks a verified ID token's
+  issuer, subject, nonce, audience and `azp`, the `<client>_roles` access
+  role, the portal's access decision (optional, through `platform/client`)
+  and the linked account from the application's `Accounts`. It returns the
+  account ID or a refusal (`invalid`, `denied`, `unavailable`, `failed`).
+  `ErrRevoked` refuses a token issued before the account's sessions were
+  revoked.
+- `appauth/backchannel`: an `http.Handler` for OpenID Connect back-channel
+  logout. It checks the event, the absence of a nonce, `jti`, `sub`/`sid`,
+  audience and `iat`, refuses replays (in-memory `ReplayStore` by default)
+  and frees the `jti` when revoking fails so a retry works.
+
 ### Platform API conformance
 
 - `platform/conformance`: checks a portal's platform API against its contract

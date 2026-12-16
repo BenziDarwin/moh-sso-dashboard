@@ -79,8 +79,18 @@ export default {
         },
         {
           type: 'category',
-          label: 'Identity sync (CLIMS, POES)',
+          label: 'Connected applications (sign-in, identity sync)',
           items: [
+            {
+              type: 'doc',
+              id: 'docs/integrations/build-a-connected-application',
+              label: 'Build a connected application (start here)',
+            },
+            {
+              type: 'doc',
+              id: 'docs/integrations/core-flows',
+              label: 'What core does: every flow',
+            },
             {
               type: 'doc',
               id: 'docs/integrations/client-onboarding',
@@ -113,6 +123,11 @@ export default {
             },
             'docs/integrations/identity-sync-contract',
             'docs/integrations/identity-sync-adapter',
+            {
+              type: 'doc',
+              id: 'docs/integrations/app-sign-in',
+              label: 'Portal sign-in and back-channel logout',
+            },
             'docs/architecture/identity-sync',
             'docs/operations/identity-sync-pilot',
           ],

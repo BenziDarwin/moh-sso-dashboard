@@ -1,5 +1,13 @@
 # Identity-sync adapter and conformance suite
 
+:::info[New to connecting an application?]
+
+Start with [Build a connected application](build-a-connected-application.md).
+It puts this adapter together with sign-in and logout, step by step. This page
+is the reference for the adapter and the suite.
+
+:::
+
 This guide is for application teams implementing the
 [identity-sync contract](identity-sync-contract.md) (v1.1). It covers:
 
