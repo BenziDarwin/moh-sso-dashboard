@@ -4,7 +4,7 @@ Release tags use the `backend/core/vX.Y.Z` prefix. Below 1.0 a minor version
 may contain breaking changes. Check IDs in `identitysync/conformance` are
 stable within a minor version.
 
-## v0.2.0 (unreleased)
+## v0.2.0 (2026-12-16)
 
 ### Application sign-in
 
