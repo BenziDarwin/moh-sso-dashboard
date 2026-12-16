@@ -74,3 +74,14 @@ Identity sync (contract 1.1) lives in `identitysync`:
   application's base URL and returns pass, fail or skip per check.
 
 See [the adapter guide](../../docs/integrations/identity-sync-adapter.md).
+
+Application sign-in lives in `appauth`:
+
+- `appauth/signin` builds the code flow (state, nonce, PKCE S256) and its
+  `Gate` decides whether a verified ID token opens a local account: issuer,
+  audience, nonce, the `<client>_access` role, the portal's access decision
+  and a linked, eligible account, never matched by email.
+- `appauth/backchannel` is a `net/http` handler for Keycloak back-channel
+  logout with logout-token checks and replay protection.
+
+See [the sign-in guide](../../docs/integrations/app-sign-in.md).

@@ -113,6 +113,11 @@ export default {
             },
             'docs/integrations/identity-sync-contract',
             'docs/integrations/identity-sync-adapter',
+            {
+              type: 'doc',
+              id: 'docs/integrations/app-sign-in',
+              label: 'Portal sign-in and back-channel logout',
+            },
             'docs/architecture/identity-sync',
             'docs/operations/identity-sync-pilot',
           ],
