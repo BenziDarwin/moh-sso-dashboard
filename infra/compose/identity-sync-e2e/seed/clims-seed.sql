@@ -32,10 +32,12 @@ INSERT INTO users (id, firstname, lastname, email, username, password, phone_num
     -- Portal screens suite: approved and applied through the RBAC workspace.
     ('c1000000-0000-4000-8000-000000000015', 'Screens', 'Unlinked', 'screens.unlinked@e2e.test', 'screens.unlinked', '!e2e-no-password', '', 'active',   now(), now());
 
--- Every account except the roleless one holds one existing CLIMS role.
+-- Every account except the roleless one holds one existing CLIMS web role.
+-- Not a field role (vht, hotspot manager, delivery agent): CLIMS sends those
+-- to its mobile app and refuses them web sign-in with ?sso_error=mobile.
 INSERT INTO role_user (user_id, role_id)
 SELECT u.id, r.id FROM users u
-JOIN roles r ON r.name = CASE u.username WHEN 'clims.linked' THEN 'store incharge' WHEN 'both.apps' THEN 'moh' ELSE 'vht' END
+JOIN roles r ON r.name = CASE u.username WHEN 'both.apps' THEN 'moh' ELSE 'store incharge' END
 WHERE u.id::text LIKE 'c1000000-%' AND u.username <> 'clims.roleless';
 
 INSERT INTO user_oidc_identities (issuer, subject, user_id) VALUES

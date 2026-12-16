@@ -91,7 +91,9 @@ Do not edit `/etc/hosts`. Map the names per command instead:
 | `clims-seed` | One-shot: `seed/clims-seed.sql`, applied after those migrations |
 | `clims-frontend` | `$CLIMS_REPO/infra/docker/frontend/Dockerfile.prod`. Has the `backend` alias on its private network, as its rewrites expect |
 | `poes-backend` | `$POES_REPO/infra/docker/backend/Dockerfile.prod`, `AUTH_PROVIDER=oidc` |
-| `poes-postgres` | Init scripts: `seed/poes-01-base-schema.sql` (synthetic stand-in for the MySQL-dump schema), POES migrations `000002` and `000003` from `$POES_REPO`, then `seed/poes-04-seed.sql` |
+| `poes-postgres` | Starts from POES's own baseline schema, `$POES_REPO/infra/database/seed/001_baseline_schema.sql` (the legacy dump's tables, no data) |
+| `poes-migrate` | One-shot: POES's `migrate up` from the POES image applies every migration in `backend/migrations` |
+| `poes-seed` | One-shot: `seed/poes-04-seed.sql`, the synthetic accounts, once the migrations are done |
 | `cli` | Profile `tools`: `docker compose … run --rm cli identity-sync <subcommand>` |
 
 ## Portal

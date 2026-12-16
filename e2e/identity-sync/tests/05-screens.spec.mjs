@@ -25,9 +25,15 @@ async function openIdentitySync(page, clientId = "clims") {
   await expect(scope).toBeVisible({ timeout: 60_000 });
   if ((await scope.getAttribute("aria-pressed")) !== "true") await scope.click();
   const app = page.getByRole("combobox", { name: "Selected application" });
-  await app.fill(clientId);
-  await page.getByRole("option", { name: new RegExp(`\\(${clientId}\\)$`) }).click();
-  await expect(app).toHaveValue(new RegExp(`\\(${clientId}\\)$`));
+  const chosen = new RegExp(`\\(${clientId}\\)$`);
+  // The page selects an application once its list loads, which replaces any
+  // text typed before then: wait for that, then switch only if it is another.
+  await expect(app).not.toHaveValue("", { timeout: 60_000 });
+  if (!chosen.test(await app.inputValue())) {
+    await app.fill(clientId);
+    await page.getByRole("option", { name: chosen }).click();
+  }
+  await expect(app).toHaveValue(chosen);
   await page
     .getByRole("tablist", { name: "Application sections" })
     .getByRole("tab", { name: "Identity sync", exact: true })
