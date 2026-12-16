@@ -1,9 +1,8 @@
-# CLIMS in the Integrated Health Portal, as a hosted module: the portal loads
-# CLIMS's screens at /apps/extensions/clims instead of opening CLIMS's own site.
+# CLIMS in the Integrated Health Portal, as a hosted module only: the portal
+# loads CLIMS's screens at /apps/extensions/clims. CLIMS is not registered as an
+# external launcher tile; this file is the only CLIMS manifest, and it replaces
+# the external tile the portal's startup seed used to create.
 # Import in Admin → Systems → Import manifest; see README.md for the checklist.
-# external.production.yaml registers the same id as a launcher tile instead
-# (the entry the portal's startup seed used to create): importing either one
-# replaces the other.
 apiVersion: portal.moh.go.ug/v1alpha1
 kind: Application
 metadata:

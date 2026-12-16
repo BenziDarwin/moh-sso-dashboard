@@ -2,7 +2,7 @@
   "version": 1,
   "clientId": "clims",
   "name": "CLIMS",
-  "description": "Condom distribution, stock and hotspot management. Confidential server client: CLIMS's API runs the OIDC code flow at /api/v1/auth/sso and holds the clims_access and identity_sync roles.",
+  "description": "Condom distribution, stock and hotspot management. Holds the clims_access and identity_sync roles and is the audience CLIMS's API checks; CLIMS itself is reached only inside the portal, as a hosted module.",
   "owner": "CLIMS team",
   "supportEmail": "admin@moh.go.ug",
   "profile": "confidential-web",

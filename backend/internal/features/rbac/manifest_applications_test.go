@@ -34,3 +34,33 @@ func TestApplicationManifestsInInfraApplicationsParse(t *testing.T) {
 		}
 	}
 }
+
+// CLIMS is reached only inside the portal, as a hosted module: every CLIMS
+// manifest must register the module at /apps/extensions/clims, never an
+// external launcher tile.
+func TestCLIMSManifestsAreHostedModulesOnly(t *testing.T) {
+	paths, err := filepath.Glob(filepath.Join("..", "..", "..", "..", "infra", "applications", "clims", "*.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(paths) == 0 {
+		t.Fatal("no CLIMS manifest found under infra/applications/clims")
+	}
+	for _, path := range paths {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		manifest, input, err := parseApplicationManifest(string(raw), "production", nil)
+		if err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		if manifest.Metadata.ID != "clims" || manifest.Spec.Launch.Mode != "microfrontend" {
+			t.Errorf("%s: id %q, launch mode %q; want clims as a microfrontend", path, manifest.Metadata.ID, manifest.Spec.Launch.Mode)
+		}
+		if input.IntegrationType != "hosted_module" || input.LaunchMode != "internal" || input.LaunchURL != "/apps/extensions/clims" {
+			t.Errorf("%s: integration %q, launch mode %q, launch URL %q; want hosted_module, internal, /apps/extensions/clims",
+				path, input.IntegrationType, input.LaunchMode, input.LaunchURL)
+		}
+	}
+}
