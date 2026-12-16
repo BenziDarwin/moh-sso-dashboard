@@ -109,10 +109,10 @@ go get github.com/mohuganda/moh-sso-dashboard/backend/core@v0.2.0
 go get github.com/coreos/go-oidc/v3/oidc golang.org/x/oauth2
 ```
 
-Core needs Go 1.25.4 or later. Until `backend/core/v0.2.0` is tagged, point at
-a checkout of this repository with a `replace` line in `go.mod`. A `replace`
-to a local path builds only on your machine, so swap it for the tag before
-you push.
+Core needs Go 1.25.4 or later. To try unreleased core changes, point at a
+checkout of this repository with a `replace` line in `go.mod`. A `replace` to
+a local path builds only on your machine, so swap it for a released version
+before you push.
 
 ### Step 2: Store the links
 
